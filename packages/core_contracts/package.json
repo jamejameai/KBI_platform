@@ -1,0 +1,17 @@
+{
+  "name": "@cambodia-superapp/core-contracts",
+  "version": "1.0.0",
+  "description": "Shared domain models, enums, state machines and currency helpers for Cambodia Super App",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "keywords": ["cambodia", "superapp", "contracts"],
+  "author": "Cambodia Super App Founding Team",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}
+
