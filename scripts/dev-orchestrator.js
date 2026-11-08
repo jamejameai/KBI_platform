@@ -224,6 +224,51 @@ function startDeveloperHub() {
 
     </div>
 
+    <!-- Native Mobile Simulator Quick Launcher -->
+    <div class="bg-white border border-[#E5E9E5] rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-semibold text-sm text-[#171A18]">Run as Mobile App Simulator (iOS & Android)</h3>
+          <p class="text-xs text-[#858C87] mt-0.5">Run native Flutter apps in Apple iOS Simulator or Google Pixel Android Emulator</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#DCEBDD] text-[#171A18]">
+          Apple Xcode 27 & Android SDK Ready
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+        <!-- iOS Simulator -->
+        <div class="border border-[#E5E9E5] rounded-xl p-4 bg-[#F3F5F3]/50 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-[#171A18]">Apple iOS Simulator (iPhone 17)</span>
+            <span class="text-[10px] uppercase font-mono px-1.5 py-0.5 bg-[#FFFFFF] rounded border border-[#E5E9E5] text-[#858C87]">iOS</span>
+          </div>
+          <p class="text-[11px] text-[#858C87]">In terminal, run either shortcut:</p>
+          <div class="space-y-1 font-mono text-[11px] bg-white p-2.5 rounded-lg border border-[#E5E9E5] text-[#171A18]">
+            <div class="text-[#858C87]"># Customer App</div>
+            <div>pnpm run sim:ios:customer</div>
+            <div class="text-[#858C87] pt-1"># Driver App</div>
+            <div>pnpm run sim:ios:driver</div>
+          </div>
+        </div>
+
+        <!-- Android Emulator -->
+        <div class="border border-[#E5E9E5] rounded-xl p-4 bg-[#F3F5F3]/50 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-[#171A18]">Android Emulator (Pixel 10a)</span>
+            <span class="text-[10px] uppercase font-mono px-1.5 py-0.5 bg-[#FFFFFF] rounded border border-[#E5E9E5] text-[#858C87]">Android</span>
+          </div>
+          <p class="text-[11px] text-[#858C87]">In terminal, run either shortcut:</p>
+          <div class="space-y-1 font-mono text-[11px] bg-white p-2.5 rounded-lg border border-[#E5E9E5] text-[#171A18]">
+            <div class="text-[#858C87]"># Customer App</div>
+            <div>pnpm run sim:android:customer</div>
+            <div class="text-[#858C87] pt-1"># Driver App</div>
+            <div>pnpm run sim:android:driver</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Quick Actions Bar -->
     <div class="border border-[#E5E9E5] rounded-2xl p-5 flex flex-col sm:flex-row justify-between items-center gap-4 bg-[#F3F5F3]">
       <div class="text-xs text-[#858C87]">

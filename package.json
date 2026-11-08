@@ -9,7 +9,11 @@
     "build:contracts": "pnpm --filter @cambodia-superapp/core-contracts build",
     "build:web": "pnpm --filter @cambodia-superapp/merchant-portal build && pnpm --filter @cambodia-superapp/admin-portal build",
     "test:mobile": "cd apps/customer_app && flutter test && cd ../driver_app && flutter test",
-    "test": "pnpm run test:mobile"
+    "test": "pnpm run test:mobile",
+    "sim:ios:customer": "open -b com.apple.dt.Devices 2>/dev/null || open -a Simulator 2>/dev/null; cd apps/customer_app && flutter run -d ios",
+    "sim:ios:driver": "open -b com.apple.dt.Devices 2>/dev/null || open -a Simulator 2>/dev/null; cd apps/driver_app && flutter run -d ios",
+    "sim:android:customer": "flutter emulators --launch Pixel_10a 2>/dev/null || true; cd apps/customer_app && flutter run -d android",
+    "sim:android:driver": "flutter emulators --launch Pixel_10a 2>/dev/null || true; cd apps/driver_app && flutter run -d android"
   },
   "keywords": ["cambodia", "superapp", "khmer", "delivery"],
   "author": "Cambodia Super App Founders"
