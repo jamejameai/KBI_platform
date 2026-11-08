@@ -41,3 +41,4 @@ UPDATE drivers
 SET status = 'approved', availability = 'online' 
 WHERE id = '<driver-uuid>';
 ```
+

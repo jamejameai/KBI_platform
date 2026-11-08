@@ -53,3 +53,4 @@ Deploy both the **Merchant Portal** and **Admin Portal** as static single-page a
    cd apps/customer_app
    flutter build ipa --release
    ```
+

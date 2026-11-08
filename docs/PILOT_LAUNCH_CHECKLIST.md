@@ -27,3 +27,4 @@ Before launching the delivery pilot in Phnom Penh (BKK1 & Chamkarmon cluster), v
 - [ ] Driver confirms pickup -> Customer receives real-time progress update.
 - [ ] Driver completes delivery -> Cash collection amount accurately verified.
 - [ ] Event history recorded in `order_status_history` and `delivery_status_history`.
+

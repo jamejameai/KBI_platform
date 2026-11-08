@@ -1,0 +1,16 @@
+{
+  "name": "@cambodia-superapp/monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Production-minded, Khmer-first Cambodia Super App Monorepo",
+  "scripts": {
+    "start": "node scripts/dev-orchestrator.js",
+    "dev": "node scripts/dev-orchestrator.js",
+    "build:contracts": "pnpm --filter @cambodia-superapp/core-contracts build",
+    "build:web": "pnpm --filter @cambodia-superapp/merchant-portal build && pnpm --filter @cambodia-superapp/admin-portal build",
+    "test:mobile": "cd apps/customer_app && flutter test && cd ../driver_app && flutter test",
+    "test": "pnpm run test:mobile"
+  },
+  "keywords": ["cambodia", "superapp", "khmer", "delivery"],
+  "author": "Cambodia Super App Founders"
+}

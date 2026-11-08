@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/app_locale.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../cart/presentation/cart_controller.dart';
+import '../../cart/presentation/checkout_sheet.dart';
 import '../../catalog/domain/models.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -273,6 +274,16 @@ class HomeScreen extends ConsumerWidget {
         selectedItemColor: AppTheme.primaryTeal,
         unselectedItemColor: AppTheme.secondarySlate,
         type: BottomNavigationBarType.fixed,
+        onTap: (index) {
+          if (index == 2) {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (_) => const CheckoutSheet(),
+            );
+          }
+        },
         items: [
           BottomNavigationBarItem(icon: const Icon(Icons.home), label: strings.homeNav),
           BottomNavigationBarItem(icon: const Icon(Icons.explore), label: strings.exploreNav),
