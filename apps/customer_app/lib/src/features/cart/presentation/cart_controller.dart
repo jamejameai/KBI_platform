@@ -28,6 +28,10 @@ class CartState {
   int get totalAmountKhr => itemsSubtotalKhr + (items.isEmpty ? 0 : deliveryFeeKhr);
   double get totalAmountUsd => itemsSubtotalUsd + (items.isEmpty ? 0.0 : deliveryFeeUsd);
 
+  int get totalItems => items.fold(0, (sum, i) => sum + i.quantity);
+  String get formattedTotal =>
+      '${totalAmountKhr.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]},')} ៛ (\$${totalAmountUsd.toStringAsFixed(2)})';
+
   int get platformFeeKhr => 0; // Strictly 0
   double get platformFeeUsd => 0.0; // Strictly 0
 }

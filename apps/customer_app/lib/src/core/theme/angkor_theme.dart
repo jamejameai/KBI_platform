@@ -10,6 +10,7 @@ class AngkorTheme {
   static const Color gray = Color(0xFF858C87);
   static const Color lightGray = Color(0xFFF3F5F3);
   static const Color lightGreen = Color(0xFFA9D2B4);
+  static const Color green = lightGreen;
   static const Color paleGreen = Color(0xFFDCEBDD);
   static const Color border = Color(0xFFE5E9E5);
   static const Color mutedText = Color(0xFF858C87);
@@ -208,5 +209,8 @@ class AngkorTheme {
       ),
     );
   }
+
+  /// Central Khmer / English Typography System
+  static TextTheme khmerTextTheme() => lightTheme.textTheme;
 }
 

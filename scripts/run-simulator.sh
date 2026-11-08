@@ -51,3 +51,4 @@ else
   echo "Unknown platform: ${PLATFORM}. Use 'ios' or 'android'."
   exit 1
 fi
+
