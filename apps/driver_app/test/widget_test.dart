@@ -10,8 +10,8 @@ void main() {
       ),
     );
 
-    // Verify driver ID and online status widget
-    expect(find.text('បង សុខា (#DRV-102)'), findsOneWidget);
+    // Verify driver ID and earnings summary widget
+    expect(find.text('Driver ID: #DRV-102 • Sokha'), findsOneWidget);
     expect(find.text('45,000 ៛ (\$11.25)'), findsOneWidget);
   });
 }

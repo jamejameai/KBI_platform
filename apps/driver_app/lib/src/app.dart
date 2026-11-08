@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'core/theme/app_theme.dart';
+import 'core/theme/angkor_theme.dart';
 import 'features/jobs/presentation/jobs_screen.dart';
 
 class DriverApp extends ConsumerWidget {
@@ -9,11 +9,10 @@ class DriverApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
-      title: 'Cambodia Super App — Driver',
+      title: 'ANGKOR Driver',
       debugShowCheckedModeBanner: false,
-      theme: DriverAppTheme.lightTheme,
+      theme: AngkorTheme.lightTheme,
       home: const JobsScreen(),
     );
   }
 }
-

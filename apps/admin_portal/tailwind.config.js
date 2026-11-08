@@ -7,21 +7,20 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: '#f0fdfa',
-          100: '#ccfbf1',
-          500: '#14b8a6',
-          700: '#0f766e',
-          800: '#115e59',
-          900: '#134e4a',
+        angkor: {
+          white: '#FFFFFF',
+          dark: '#171A18',
+          gray: '#858C87',
+          'light-gray': '#F3F5F3',
+          green: '#A9D2B4',
+          'pale-green': '#DCEBDD',
+          border: '#E5E9E5',
         }
       },
       fontFamily: {
-        sans: ['"Kantumruy Pro"', '"Plus Jakarta Sans"', 'sans-serif'],
-        heading: ['Battambang', 'sans-serif']
+        sans: ['"Kantumruy Pro"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
       }
     },
   },
   plugins: [],
 }
-

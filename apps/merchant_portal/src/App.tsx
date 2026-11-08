@@ -3,16 +3,10 @@ import {
   Store, 
   ShoppingBag, 
   Clock, 
-  Bell, 
-  CheckCircle2, 
-  XCircle, 
-  AlertCircle, 
   Volume2, 
   VolumeX, 
   ChefHat, 
-  PackageCheck,
-  TrendingUp,
-  PhoneCall
+  Plus
 } from 'lucide-react';
 
 interface OrderItem {
@@ -50,14 +44,14 @@ const INITIAL_ORDERS: Order[] = [
     id: 'ord-101',
     orderNumber: 'ORD-20261108-9914',
     status: 'pending',
-    createdAt: '1 នាទីមុន (1m ago)',
+    createdAt: '1 min ago',
     customerName: 'សុខ ជា (Sok Chea)',
     customerPhone: '+855 12 345 678',
     subtotalKhr: 20000,
     subtotalUsd: 5.00,
     deliveryFeeKhr: 3000,
     deliveryFeeUsd: 0.75,
-    notes: 'សូមដាក់ម្ទេសច្រើនបន្តិច (Please add extra chili)',
+    notes: 'Please add extra soup and chili',
     items: [
       { id: 'item-1', nameKm: 'គុយទាវសាច់គោពិសេស', nameEn: 'Special Beef Noodle', quantity: 1, priceKhr: 14000, priceUsd: 3.50 },
       { id: 'item-2', nameKm: 'កាហ្វេទឹកដោះគោក្តៅ', nameEn: 'Hot Milk Coffee', quantity: 1, priceKhr: 6000, priceUsd: 1.50 }
@@ -67,7 +61,7 @@ const INITIAL_ORDERS: Order[] = [
     id: 'ord-102',
     orderNumber: 'ORD-20261108-9910',
     status: 'preparing',
-    createdAt: '8 នាទីមុន (8m ago)',
+    createdAt: '8 min ago',
     customerName: 'លីណា វ៉ាន់ (Lina Van)',
     customerPhone: '+855 70 889 900',
     subtotalKhr: 16000,
@@ -75,7 +69,7 @@ const INITIAL_ORDERS: Order[] = [
     deliveryFeeKhr: 3000,
     deliveryFeeUsd: 0.75,
     assignedDriver: {
-      name: 'បង វណ្ណា (#DRV-88)',
+      name: 'Vanna (#DRV-88)',
       phone: '+855 98 112 233',
       plateNumber: '1KC-8921'
     },
@@ -92,12 +86,45 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [lang, setLang] = useState<'km' | 'en'>('km');
 
-  // Play audio alert for pending orders
+  // Web Audio API Synthesizer for kitchen incoming order chime
+  const playChime = () => {
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(587.33, now); // D5
+      osc1.frequency.exponentialRampToValueAtTime(880, now + 0.25); // A5
+
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(880, now); // A5
+      osc2.frequency.exponentialRampToValueAtTime(1174.66, now + 0.25); // D6
+
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.7);
+      osc2.stop(now + 0.7);
+    } catch (e) {
+      console.log('Audio chime ready', e);
+    }
+  };
+
   useEffect(() => {
     const hasPending = orders.some(o => o.status === 'pending');
     if (hasPending && soundEnabled) {
-      // In production, instantiate Web Audio API synthesizer ping
-      console.log('Incoming Order Audible Alert');
+      playChime();
     }
   }, [orders, soundEnabled]);
 
@@ -119,63 +146,72 @@ export default function App() {
   const pendingCount = orders.filter(o => o.status === 'pending').length;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col text-gray-900 font-sans">
-      {/* Top Bar */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-sm">
+    <div className="min-h-screen bg-white flex flex-col text-angkor-dark font-sans">
+      {/* Top Header */}
+      <header className="bg-white border-b border-angkor-border sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-brand-700 flex items-center justify-center text-white font-bold text-lg shadow-sm">
-              🍜
-            </div>
+            <img 
+              src="/angkor_logo.jpg" 
+              alt="ANGKOR" 
+              className="w-8 h-8 rounded-lg object-cover border border-angkor-border"
+            />
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="font-heading font-bold text-lg text-gray-900 leading-tight">
+                <span className="font-semibold text-sm tracking-tight text-angkor-dark">
+                  ANGKOR
+                </span>
+                <span className="text-angkor-gray text-xs">•</span>
+                <h1 className="font-medium text-sm text-angkor-dark">
                   {lang === 'km' ? 'គុយទាវភ្នំពេញ សាខាបឹងកេងកង' : 'Original Phnom Penh Noodle (BKK1)'}
                 </h1>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  {isOpen ? (lang === 'km' ? '● បើកដំណើរការ' : '● Open') : (lang === 'km' ? '○ បិទទ្វារ' : '○ Closed')}
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-angkor-pale-green text-angkor-dark">
+                  {isOpen ? (lang === 'km' ? 'បើកដំណើរការ' : 'Open') : (lang === 'km' ? 'បិទ' : 'Closed')}
                 </span>
               </div>
-              <p className="text-xs text-gray-500">
-                {lang === 'km' ? 'ផ្ទាំងគ្រប់គ្រងអាជីវករ • ០% កម្រៃជើងសារ' : 'Merchant Portal • 0% Platform Commission'}
+              <p className="text-[11px] text-angkor-gray">
+                {lang === 'km' ? 'ផ្ទាំងគ្រប់គ្រងអាជីវករ • ០% កម្រៃជើងសារ' : 'Merchant Operations • 0% Commission'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             {/* Store Open/Close Toggle */}
             <button 
               onClick={() => setIsOpen(!isOpen)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${
                 isOpen 
-                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100' 
-                  : 'bg-red-50 text-red-800 border border-red-300 hover:bg-red-100'
+                  ? 'bg-angkor-light-gray text-angkor-dark hover:bg-gray-200' 
+                  : 'bg-red-50 text-red-800'
               }`}
             >
-              <Clock className="w-3.5 h-3.5" />
-              <span>{isOpen ? (lang === 'km' ? 'បើកលក់' : 'Open for Orders') : (lang === 'km' ? 'ផ្អាកសិន' : 'Paused')}</span>
+              <Clock className="w-3.5 h-3.5 text-angkor-gray" />
+              <span>{isOpen ? (lang === 'km' ? 'បើកលក់' : 'Open') : (lang === 'km' ? 'ផ្អាកសិន' : 'Paused')}</span>
             </button>
 
             {/* Sound Alert Toggle */}
             <button 
-              onClick={() => setSoundEnabled(!soundEnabled)}
-              title={soundEnabled ? 'Sound alerts enabled' : 'Sound alerts muted'}
-              className="p-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-100 transition"
+              onClick={() => {
+                setSoundEnabled(!soundEnabled);
+                if (!soundEnabled) playChime();
+              }}
+              title="Toggle audio alerts"
+              className="p-2 rounded-lg text-angkor-gray hover:text-angkor-dark hover:bg-angkor-light-gray transition"
             >
-              {soundEnabled ? <Volume2 className="w-4 h-4 text-brand-700" /> : <VolumeX className="w-4 h-4 text-gray-400" />}
+              {soundEnabled ? <Volume2 className="w-4 h-4 text-angkor-dark" /> : <VolumeX className="w-4 h-4" />}
             </button>
 
             {/* Language Switch */}
-            <div className="flex bg-gray-100 p-1 rounded-lg text-xs font-semibold">
+            <div className="flex bg-angkor-light-gray p-0.5 rounded-lg text-xs font-medium">
               <button 
                 onClick={() => setLang('km')}
-                className={`px-2.5 py-1 rounded-md transition ${lang === 'km' ? 'bg-brand-700 text-white shadow-sm' : 'text-gray-600'}`}
+                className={`px-2.5 py-1 rounded-md transition ${lang === 'km' ? 'bg-white text-angkor-dark shadow-sm' : 'text-angkor-gray'}`}
               >
                 ខ្មែរ
               </button>
               <button 
                 onClick={() => setLang('en')}
-                className={`px-2.5 py-1 rounded-md transition ${lang === 'en' ? 'bg-brand-700 text-white shadow-sm' : 'text-gray-600'}`}
+                className={`px-2.5 py-1 rounded-md transition ${lang === 'en' ? 'bg-white text-angkor-dark shadow-sm' : 'text-angkor-gray'}`}
               >
                 EN
               </button>
@@ -184,16 +220,16 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1 flex flex-col md:flex-row gap-6">
+      {/* Main Workspace */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1 flex flex-col md:flex-row gap-8">
         {/* Sidebar Nav */}
-        <nav className="w-full md:w-60 shrink-0 space-y-1">
+        <nav className="w-full md:w-56 shrink-0 space-y-1">
           <button 
             onClick={() => setActiveTab('orders')}
-            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
               activeTab === 'orders' 
-                ? 'bg-brand-700 text-white shadow-sm' 
-                : 'text-gray-700 hover:bg-gray-100'
+                ? 'bg-angkor-pale-green text-angkor-dark' 
+                : 'text-angkor-gray hover:text-angkor-dark hover:bg-angkor-light-gray'
             }`}
           >
             <div className="flex items-center gap-2.5">
@@ -201,9 +237,7 @@ export default function App() {
               <span>{lang === 'km' ? 'ការកុម្ម៉ង់' : 'Live Orders'}</span>
             </div>
             {pendingCount > 0 && (
-              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                activeTab === 'orders' ? 'bg-white text-brand-700' : 'bg-red-500 text-white'
-              }`}>
+              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-angkor-dark text-white">
                 {pendingCount}
               </span>
             )}
@@ -211,10 +245,10 @@ export default function App() {
 
           <button 
             onClick={() => setActiveTab('menu')}
-            className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+            className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
               activeTab === 'menu' 
-                ? 'bg-brand-700 text-white shadow-sm' 
-                : 'text-gray-700 hover:bg-gray-100'
+                ? 'bg-angkor-pale-green text-angkor-dark' 
+                : 'text-angkor-gray hover:text-angkor-dark hover:bg-angkor-light-gray'
             }`}
           >
             <ChefHat className="w-4 h-4" />
@@ -223,196 +257,145 @@ export default function App() {
 
           <button 
             onClick={() => setActiveTab('hours')}
-            className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+            className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
               activeTab === 'hours' 
-                ? 'bg-brand-700 text-white shadow-sm' 
-                : 'text-gray-700 hover:bg-gray-100'
+                ? 'bg-angkor-pale-green text-angkor-dark' 
+                : 'text-angkor-gray hover:text-angkor-dark hover:bg-angkor-light-gray'
             }`}
           >
             <Clock className="w-4 h-4" />
-            <span>{lang === 'km' ? 'ម៉ោងបើកលក់' : 'Business Hours'}</span>
+            <span>{lang === 'km' ? 'ម៉ោងបើកលក់' : 'Operating Hours'}</span>
           </button>
 
           <button 
             onClick={() => setActiveTab('profile')}
-            className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${
+            className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
               activeTab === 'profile' 
-                ? 'bg-brand-700 text-white shadow-sm' 
-                : 'text-gray-700 hover:bg-gray-100'
+                ? 'bg-angkor-pale-green text-angkor-dark' 
+                : 'text-angkor-gray hover:text-angkor-dark hover:bg-angkor-light-gray'
             }`}
           >
             <Store className="w-4 h-4" />
             <span>{lang === 'km' ? 'ព័ត៌មានហាង' : 'Shop Profile'}</span>
           </button>
 
-          {/* Direct Settlement Badge */}
-          <div className="mt-8 p-3.5 bg-brand-50 border border-brand-100 rounded-2xl text-xs space-y-1.5">
-            <div className="flex items-center gap-1.5 text-brand-900 font-bold">
-              <CheckCircle2 className="w-4 h-4 text-brand-700" />
-              <span>{lang === 'km' ? 'គោលការណ៍គ្មានកាត់កម្រៃ' : '0% Commission Guarantee'}</span>
-            </div>
-            <p className="text-gray-600 leading-relaxed text-[11px]">
+          <div className="pt-8 text-xs text-angkor-gray space-y-1">
+            <p className="font-medium text-angkor-dark">0% Commission</p>
+            <p className="leading-relaxed">
               {lang === 'km' 
-                ? 'ប្រាក់ថ្លៃទំនិញ ១០០% ត្រូវប្រគល់ជូនហាងផ្ទាល់ដោយអ្នកដឹកជញ្ជូន ឬអតិថិជន។ វេទិកាមិនកាត់កម្រៃជើងសារឡើយ។' 
-                : '100% of product revenue belongs to you. Paid directly by customer/driver.'}
+                ? 'ប្រាក់ចំណូល ១០០% ជារបស់អាជីវករ' 
+                : '100% of product revenue belongs to you.'}
             </p>
           </div>
         </nav>
 
-        {/* Content Area */}
+        {/* Main Content Area */}
         <main className="flex-1 space-y-6">
           {activeTab === 'orders' && (
             <div className="space-y-4">
-              {/* Summary Stats */}
+              {/* Summary Metrics */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm flex items-center justify-between">
-                  <div>
-                    <span className="text-xs text-gray-500 font-medium">
-                      {lang === 'km' ? 'ត្រូវទទួល' : 'Pending Orders'}
-                    </span>
-                    <p className="text-2xl font-bold text-amber-600">{pendingCount}</p>
-                  </div>
-                  <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                    <Bell className="w-5 h-5" />
-                  </div>
+                <div className="p-4 rounded-xl border border-angkor-border bg-white">
+                  <span className="text-xs text-angkor-gray font-medium">
+                    {lang === 'km' ? 'រង់ចាំការយល់ព្រម' : 'Awaiting Confirmation'}
+                  </span>
+                  <p className="text-2xl font-semibold text-angkor-dark mt-1">{pendingCount}</p>
                 </div>
 
-                <div className="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm flex items-center justify-between">
-                  <div>
-                    <span className="text-xs text-gray-500 font-medium">
-                      {lang === 'km' ? 'កំពុងចម្អិន' : 'In Preparation'}
-                    </span>
-                    <p className="text-2xl font-bold text-blue-600">
-                      {orders.filter(o => o.status === 'preparing').length}
-                    </p>
-                  </div>
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                    <ChefHat className="w-5 h-5" />
-                  </div>
+                <div className="p-4 rounded-xl border border-angkor-border bg-white">
+                  <span className="text-xs text-angkor-gray font-medium">
+                    {lang === 'km' ? 'កំពុងចម្អិន' : 'In Preparation'}
+                  </span>
+                  <p className="text-2xl font-semibold text-angkor-dark mt-1">
+                    {orders.filter(o => o.status === 'preparing').length}
+                  </p>
                 </div>
 
-                <div className="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm flex items-center justify-between">
-                  <div>
-                    <span className="text-xs text-gray-500 font-medium">
-                      {lang === 'km' ? 'ចំណូលលក់ថ្ងៃនេះ' : "Today's Gross Sales"}
-                    </span>
-                    <p className="text-2xl font-bold text-brand-700">36,000 ៛ ($9.00)</p>
-                  </div>
-                  <div className="w-10 h-10 rounded-xl bg-teal-50 text-brand-700 flex items-center justify-center">
-                    <TrendingUp className="w-5 h-5" />
-                  </div>
+                <div className="p-4 rounded-xl border border-angkor-border bg-white">
+                  <span className="text-xs text-angkor-gray font-medium">
+                    {lang === 'km' ? 'ចំណូលលក់ថ្ងៃនេះ' : "Today's Gross Sales"}
+                  </span>
+                  <p className="text-2xl font-semibold text-angkor-dark mt-1">36,000 ៛ ($9.00)</p>
                 </div>
               </div>
 
               {/* Orders List */}
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {orders.map(order => (
                   <div 
                     key={order.id} 
-                    className={`bg-white rounded-2xl border transition shadow-sm overflow-hidden ${
+                    className={`rounded-xl border transition ${
                       order.status === 'pending' 
-                        ? 'border-2 border-brand-700 ring-2 ring-brand-100' 
-                        : 'border-gray-200'
+                        ? 'border-angkor-dark bg-white' 
+                        : 'border-angkor-border bg-white'
                     }`}
                   >
-                    {/* Order Header */}
-                    <div className="px-5 py-3.5 bg-gray-50 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+                    <div className="px-5 py-3.5 border-b border-angkor-border flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <span className="font-mono font-bold text-sm text-gray-900">{order.orderNumber}</span>
-                        <span className="text-xs text-gray-500">{order.createdAt}</span>
+                        <span className="font-mono font-medium text-xs text-angkor-dark">{order.orderNumber}</span>
+                        <span className="text-xs text-angkor-gray">{order.createdAt}</span>
                         {order.status === 'pending' && (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200 animate-pulse">
-                            {lang === 'km' ? 'រង់ចាំការយល់ព្រម' : 'Awaiting Acceptance'}
+                          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-angkor-pale-green text-angkor-dark">
+                            {lang === 'km' ? 'ថ្មី' : 'New'}
                           </span>
                         )}
                         {order.status === 'preparing' && (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">
-                            {lang === 'km' ? 'កំពុងចម្អិន' : 'Preparing'}
-                          </span>
-                        )}
-                        {order.status === 'ready' && (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                            {lang === 'km' ? 'រួចរាល់សម្រាប់អ្នកដឹក' : 'Ready for Pickup'}
+                          <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-angkor-light-gray text-angkor-dark">
+                            {lang === 'km' ? 'កំពុងចម្អិន' : 'Cooking'}
                           </span>
                         )}
                       </div>
 
                       <div className="text-right">
-                        <span className="text-xs text-gray-500 block">{lang === 'km' ? 'ថ្លៃទំនិញសរុប' : 'Product Total'}:</span>
-                        <span className="font-bold text-brand-800 text-sm">
+                        <span className="text-xs font-semibold text-angkor-dark">
                           {order.subtotalKhr.toLocaleString()} ៛ (${order.subtotalUsd.toFixed(2)})
                         </span>
                       </div>
                     </div>
 
-                    {/* Order Details */}
-                    <div className="p-5 space-y-4">
-                      {/* Customer & Driver info */}
-                      <div className="flex flex-wrap items-center justify-between text-xs text-gray-600 gap-2 pb-3 border-b border-gray-100">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-gray-800">{lang === 'km' ? 'អតិថិជន' : 'Customer'}:</span>
-                          <span>{order.customerName}</span>
-                          <span className="text-gray-400">|</span>
-                          <span className="flex items-center gap-1 text-brand-700">
-                            <PhoneCall className="w-3 h-3" />
-                            {order.customerPhone}
-                          </span>
-                        </div>
-
+                    <div className="p-5 space-y-3">
+                      <div className="flex justify-between items-center text-xs text-angkor-gray">
+                        <span>{order.customerName} • {order.customerPhone}</span>
                         {order.assignedDriver && (
-                          <div className="flex items-center gap-1.5 bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-lg border border-emerald-200">
-                            <PackageCheck className="w-3.5 h-3.5" />
-                            <span>{lang === 'km' ? 'អ្នកដឹក' : 'Driver'}: <strong>{order.assignedDriver.name}</strong> ({order.assignedDriver.plateNumber})</span>
-                          </div>
+                          <span className="text-angkor-dark font-medium">
+                            Driver: {order.assignedDriver.name}
+                          </span>
                         )}
                       </div>
 
-                      {/* Items */}
-                      <div className="space-y-2">
+                      <div className="space-y-1 py-1">
                         {order.items.map(item => (
-                          <div key={item.id} className="flex justify-between items-center text-sm py-1">
-                            <div className="flex items-center gap-2">
-                              <span className="w-6 h-6 rounded-md bg-gray-100 text-gray-800 flex items-center justify-center text-xs font-bold">
-                                {item.quantity}x
-                              </span>
-                              <span className="font-medium text-gray-900">
-                                {lang === 'km' ? item.nameKm : item.nameEn}
-                              </span>
-                            </div>
-                            <span className="text-gray-700 font-semibold text-xs">
-                              {item.priceKhr.toLocaleString()} ៛ (${item.priceUsd.toFixed(2)})
+                          <div key={item.id} className="flex justify-between items-center text-sm">
+                            <span className="text-angkor-dark font-normal">
+                              {item.quantity}x {lang === 'km' ? item.nameKm : item.nameEn}
+                            </span>
+                            <span className="text-angkor-gray text-xs">
+                              {item.priceKhr.toLocaleString()} ៛
                             </span>
                           </div>
                         ))}
                       </div>
 
                       {order.notes && (
-                        <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
-                          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
-                          <div>
-                            <strong className="block font-semibold">{lang === 'km' ? 'សម្គាល់ពីអតិថិជន' : 'Customer Note'}:</strong>
-                            <span>{order.notes}</span>
-                          </div>
-                        </div>
+                        <p className="text-xs text-angkor-gray bg-angkor-light-gray p-2.5 rounded-lg">
+                          <strong className="text-angkor-dark">Note:</strong> {order.notes}
+                        </p>
                       )}
 
-                      {/* Actions */}
-                      <div className="pt-2 flex flex-wrap items-center justify-end gap-3">
+                      <div className="pt-2 flex justify-end gap-2">
                         {order.status === 'pending' && (
                           <>
                             <button 
                               onClick={() => handleRejectOrder(order.id)}
-                              className="px-4 py-2 bg-white border border-red-300 text-red-600 hover:bg-red-50 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+                              className="px-4 py-2 bg-angkor-light-gray hover:bg-gray-200 text-angkor-dark rounded-lg text-xs font-medium transition"
                             >
-                              <XCircle className="w-4 h-4" />
-                              <span>{lang === 'km' ? 'បដិសេធ' : 'Reject'}</span>
+                              {lang === 'km' ? 'បដិសេធ' : 'Decline'}
                             </button>
                             <button 
                               onClick={() => handleAcceptOrder(order.id)}
-                              className="px-5 py-2.5 bg-brand-700 hover:bg-brand-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+                              className="px-5 py-2 bg-angkor-dark hover:bg-black text-white rounded-lg text-xs font-medium transition"
                             >
-                              <CheckCircle2 className="w-4 h-4" />
-                              <span>{lang === 'km' ? 'យល់ព្រមទទួល & ចម្អិន' : 'Accept & Cook'}</span>
+                              {lang === 'km' ? 'យល់ព្រម & ចម្អិន' : 'Accept & Cook'}
                             </button>
                           </>
                         )}
@@ -420,10 +403,9 @@ export default function App() {
                         {order.status === 'preparing' && (
                           <button 
                             onClick={() => handleMarkReady(order.id)}
-                            className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+                            className="px-5 py-2 bg-angkor-dark hover:bg-black text-white rounded-lg text-xs font-medium transition"
                           >
-                            <PackageCheck className="w-4 h-4" />
-                            <span>{lang === 'km' ? 'រួចរាល់សម្រាប់ប្រគល់' : 'Mark Ready for Driver'}</span>
+                            {lang === 'km' ? 'រួចរាល់សម្រាប់អ្នកដឹក' : 'Mark Ready for Pickup'}
                           </button>
                         )}
                       </div>
@@ -435,39 +417,42 @@ export default function App() {
           )}
 
           {activeTab === 'menu' && (
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 space-y-4 shadow-sm">
-              <h2 className="font-heading font-bold text-lg text-gray-900">
-                {lang === 'km' ? 'គ្រប់គ្រងមុខទំនិញ និងតម្លៃ' : 'Product & Price Management'}
-              </h2>
-              <p className="text-xs text-gray-500">
-                {lang === 'km' ? 'តម្លៃត្រូវបានបង្ហាញទាំងប្រាក់រៀល និងដុល្លារ ត្រឹមត្រូវតាមច្បាប់' : 'Display prices in both KHR and USD.'}
-              </p>
-              {/* Product items table */}
-              <div className="border border-gray-200 rounded-xl overflow-hidden text-xs">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50 font-semibold text-gray-600">
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <h2 className="font-semibold text-lg text-angkor-dark">
+                  {lang === 'km' ? 'បញ្ជីមុខទំនិញ និងតម្លៃ' : 'Products & Pricing'}
+                </h2>
+                <button className="px-3.5 py-2 bg-angkor-dark hover:bg-black text-white rounded-lg text-xs font-medium transition flex items-center gap-1.5">
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{lang === 'km' ? 'បន្ថែមមុខទំនិញ' : 'Add Item'}</span>
+                </button>
+              </div>
+
+              <div className="border border-angkor-border rounded-xl overflow-hidden">
+                <table className="min-w-full divide-y divide-angkor-border text-xs">
+                  <thead className="bg-angkor-light-gray font-medium text-angkor-gray">
                     <tr>
-                      <th className="px-4 py-3 text-left">មុខទំនិញ (Product)</th>
-                      <th className="px-4 py-3 text-left">តម្លៃរៀល (KHR)</th>
-                      <th className="px-4 py-3 text-left">តម្លៃដុល្លារ (USD)</th>
-                      <th className="px-4 py-3 text-center">ស្ថានភាព</th>
+                      <th className="px-4 py-3 text-left">Product</th>
+                      <th className="px-4 py-3 text-left">KHR Price</th>
+                      <th className="px-4 py-3 text-left">USD Price</th>
+                      <th className="px-4 py-3 text-center">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100 font-medium">
+                  <tbody className="divide-y divide-angkor-border font-normal text-angkor-dark">
                     <tr>
-                      <td className="px-4 py-3">គុយទាវសាច់គោពិសេស (Special Beef Noodle)</td>
-                      <td className="px-4 py-3 font-bold text-gray-900">14,000 ៛</td>
-                      <td className="px-4 py-3 text-gray-600">$3.50</td>
+                      <td className="px-4 py-3 font-medium">គុយទាវសាច់គោពិសេស (Special Beef Noodle)</td>
+                      <td className="px-4 py-3">14,000 ៛</td>
+                      <td className="px-4 py-3 text-angkor-gray">$3.50</td>
                       <td className="px-4 py-3 text-center">
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">មានលក់ (In Stock)</span>
+                        <span className="px-2 py-0.5 rounded bg-angkor-pale-green text-angkor-dark text-[11px] font-medium">In Stock</span>
                       </td>
                     </tr>
                     <tr>
-                      <td className="px-4 py-3">កាហ្វេទឹកដោះគោក្តៅ (Hot Milk Coffee)</td>
-                      <td className="px-4 py-3 font-bold text-gray-900">6,000 ៛</td>
-                      <td className="px-4 py-3 text-gray-600">$1.50</td>
+                      <td className="px-4 py-3 font-medium">កាហ្វេទឹកដោះគោក្តៅ (Hot Milk Coffee)</td>
+                      <td className="px-4 py-3">6,000 ៛</td>
+                      <td className="px-4 py-3 text-angkor-gray">$1.50</td>
                       <td className="px-4 py-3 text-center">
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">មានលក់ (In Stock)</span>
+                        <span className="px-2 py-0.5 rounded bg-angkor-pale-green text-angkor-dark text-[11px] font-medium">In Stock</span>
                       </td>
                     </tr>
                   </tbody>
@@ -477,39 +462,34 @@ export default function App() {
           )}
 
           {activeTab === 'hours' && (
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 space-y-4 shadow-sm">
-              <h2 className="font-heading font-bold text-lg text-gray-900">
-                {lang === 'km' ? 'ម៉ោងប្រតិបត្តិការហាង' : 'Shop Operating Hours'}
+            <div className="space-y-4">
+              <h2 className="font-semibold text-lg text-angkor-dark">
+                {lang === 'km' ? 'ម៉ោងប្រតិបត្តិការ' : 'Operating Schedule'}
               </h2>
-              <p className="text-xs text-gray-500">
-                {lang === 'km' ? 'កំណត់ម៉ោងបើកនិងបិទទ្វារស្វ័យប្រវត្តិតាមថ្ងៃនីមួយៗ' : 'Automatic open and closing schedule.'}
-              </p>
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
-                  <span className="font-semibold text-gray-800">ចន្ទ - អាទិត្យ (Mon - Sun):</span>
-                  <span className="font-bold text-brand-700">6:30 AM – 8:30 PM</span>
-                </div>
+              <div className="p-4 rounded-xl border border-angkor-border flex justify-between text-xs">
+                <span className="text-angkor-gray font-medium">Monday – Sunday:</span>
+                <span className="text-angkor-dark font-medium">06:30 AM – 08:30 PM</span>
               </div>
             </div>
           )}
 
           {activeTab === 'profile' && (
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 space-y-4 shadow-sm">
-              <h2 className="font-heading font-bold text-lg text-gray-900">
-                {lang === 'km' ? 'ព័ត៌មានអាជីវកម្ម និងទីតាំង' : 'Merchant Business Profile'}
+            <div className="space-y-4">
+              <h2 className="font-semibold text-lg text-angkor-dark">
+                {lang === 'km' ? 'ព័ត៌មានអាជីវកម្ម' : 'Merchant Profile'}
               </h2>
-              <div className="space-y-3 text-xs">
+              <div className="p-4 rounded-xl border border-angkor-border space-y-3 text-xs">
                 <div>
-                  <label className="text-gray-500 block mb-1">ឈ្មោះហាង (Store Name):</label>
-                  <p className="font-bold text-gray-900">គុយទាវភ្នំពេញ សាខាបឹងកេងកង (BKK1)</p>
+                  <span className="text-angkor-gray block">Store Name:</span>
+                  <span className="text-angkor-dark font-medium">គុយទាវភ្នំពេញ សាខាបឹងកេងកង (BKK1)</span>
                 </div>
                 <div>
-                  <label className="text-gray-500 block mb-1">លេខទូរស័ព្ទទាក់ទង (Contact Phone):</label>
-                  <p className="font-bold text-gray-900">+855 12 889 911</p>
+                  <span className="text-angkor-gray block">Phone:</span>
+                  <span className="text-angkor-dark font-medium">+855 12 889 911</span>
                 </div>
                 <div>
-                  <label className="text-gray-500 block mb-1">អាសយដ្ឋាន (Address):</label>
-                  <p className="font-bold text-gray-900">ផ្ទះលេខ 24, ផ្លូវ 310, សង្កាត់បឹងកេងកង 1, ខណ្ឌបឹងកេងកង, រាជធានីភ្នំពេញ</p>
+                  <span className="text-angkor-gray block">Address:</span>
+                  <span className="text-angkor-dark font-medium">Street 310, Boeung Keng Kang 1, Phnom Penh</span>
                 </div>
               </div>
             </div>
@@ -519,4 +499,3 @@ export default function App() {
     </div>
   );
 }
-

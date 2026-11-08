@@ -19,27 +19,29 @@ class DriverStrings {
 
   bool get isKm => lang == AppLanguage.km;
 
-  String get appTitle => isKm ? 'កម្មវិធីអ្នកដឹកជញ្ជូន' : 'Cambodia Super App — Driver';
-  String get online => isKm ? 'បើកដំណើរការ (Online)' : 'Online (Ready)';
-  String get offline => isKm ? 'បិទសម្រាក (Offline)' : 'Offline';
+  // ANGKOR Driver
+  String get brandName => isKm ? 'អង្គរ • អ្នកដឹកជញ្ជូន' : 'ANGKOR • Driver';
+  String get online => isKm ? 'បើកដំណើរការ' : 'Online';
+  String get offline => isKm ? 'បិទសម្រាក' : 'Offline';
   String get todayEarnings => isKm ? 'ចំណូលថ្ងៃនេះ' : "Today's Earnings";
-  String get availableJobs => isKm ? 'ការងារដឹកជញ្ជូនថ្មី' : 'Available Delivery Jobs';
-  String get pickupFrom => isKm ? 'ទីតាំងយកទំនិញ (Pickup)' : 'Pickup Location';
-  String get dropoffAt => isKm ? 'ទីតាំងប្រគល់ទំនិញ (Drop-off)' : 'Drop-off Destination';
-  String get deliveryFee => isKm ? 'ថ្លៃសេវាដឹកជញ្ជូន' : 'Delivery Fee';
-  String get collectFromCustomer => isKm ? 'ប្រាក់ទទួលផ្ទាល់ពីអតិថិជន' : 'Collect Cash from Customer';
-  String get acceptJob => isKm ? 'ទទួលយកការងារនេះ' : 'Accept Delivery Job';
-  String get rejectJob => isKm ? 'រំលង' : 'Decline';
-  String get arrivedMerchant => isKm ? 'បានមកដល់ហាងហើយ' : 'Arrived at Merchant';
-  String get confirmPickup => isKm ? 'បានទទួលទំនិញរួចរាល់' : 'Confirm Order Pickup';
-  String get arrivedCustomer => isKm ? 'បានមកដល់ទីតាំងអតិថិជន' : 'Arrived at Destination';
-  String get completeDelivery => isKm ? 'បានប្រគល់ទំនិញជោគជ័យ' : 'Confirm Delivery Complete';
+  String get availableJobs => isKm ? 'ការងារដឹកជញ្ជូន' : 'Available Deliveries';
+  String get pickupFrom => isKm ? 'ទីតាំងយកទំនិញ' : 'Pickup';
+  String get dropoffAt => isKm ? 'ទីតាំងប្រគល់ទំនិញ' : 'Drop-off';
+  String get deliveryFee => isKm ? 'ថ្លៃដឹកជញ្ជូន' : 'Delivery Fee';
+  String get collectFromCustomer => isKm ? 'ប្រាក់ត្រូវទទួលពីអតិថិជន' : 'Amount to Collect';
+  String get acceptJob => isKm ? 'ទទួលការងារ' : 'Accept Delivery';
+  String get rejectJob => isKm ? 'បដិសេធ' : 'Decline';
+  String get arrivedMerchant => isKm ? 'មកដល់ហាង' : 'Arrived at Merchant';
+  String get confirmPickup => isKm ? 'បញ្ជាក់ការទទួលទំនិញ' : 'Confirm Order Pickup';
+  String get arrivedCustomer => isKm ? 'មកដល់ទីតាំងអតិថិជន' : 'Arrived at Destination';
+  String get completeDelivery => isKm ? 'បញ្ជាក់ការប្រគល់ជោគជ័យ' : 'Confirm Delivery Completed';
+
   String get jobsNav => isKm ? 'ការងារ' : 'Jobs';
   String get activeDeliveryNav => isKm ? 'ដំណើរការ' : 'Active';
   String get earningsNav => isKm ? 'ចំណូល' : 'Earnings';
-  String get profileNav => isKm ? 'ប្រវត្តិរូប' : 'Profile';
-  String get zeroCommissionGuarantee => isKm 
-    ? 'កម្រៃសេវា ០% — អ្នកដឹកជញ្ជូនទទួលបានប្រាក់ ១០០% ពេញ!' 
-    : '0% Platform Commission — You keep 100% of the delivery fee!';
-}
+  String get profileNav => isKm ? 'គណនី' : 'Account';
 
+  String get zeroCommissionGuarantee => isKm 
+    ? 'កម្រៃសេវា ០% — អ្នកដឹកជញ្ជូនទទួលបានប្រាក់ ១០០%' 
+    : '0% Platform Commission — You keep 100% of the delivery fee.';
+}

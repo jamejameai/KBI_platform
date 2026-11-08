@@ -20,3 +20,4 @@ chmod +x scripts/dev-orchestrator.js
 (sleep 2 && open "http://localhost:3000" 2>/dev/null || true) &
 
 exec node scripts/dev-orchestrator.js
+

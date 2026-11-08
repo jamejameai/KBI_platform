@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 // ============================================================================
-// CAMBODIA SUPER APP — UNIFIED MONOREPO RUNNER & DEVELOPER HUB GATEWAY
-// Starts and hosts all apps with ONE command:
+// ANGKOR — MASTER MONOREPO RUNNER & CENTRAL DEVELOPER HUB
+// "Cambodia, connected."
 // 1. Merchant Portal (React + Vite)       -> http://localhost:5173
 // 2. Super Admin Portal (React + Vite)    -> http://localhost:5174
 // 3. Customer Mobile Web App (Flutter)   -> http://localhost:5175
@@ -79,7 +79,7 @@ function startProcess(name, color, command, args, cwd) {
 }
 
 // ----------------------------------------------------------------------------
-// 1. DEVELOPER MISSION CONTROL GATEWAY (PORT 3000)
+// 1. ANGKOR CENTRAL DEVELOPER HUB (PORT 3000)
 // ----------------------------------------------------------------------------
 function startDeveloperHub() {
   const server = http.createServer((req, res) => {
@@ -90,138 +90,133 @@ function startDeveloperHub() {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🇰🇭 Cambodia Super App — Central Developer Hub</title>
+  <title>ANGKOR • Cambodia, connected. (Developer Control Center)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Kantumruy Pro', sans-serif; }
-    .font-heading { font-family: 'Battambang', sans-serif; }
+    body { font-family: 'Kantumruy Pro', -apple-system, BlinkMacSystemFont, sans-serif; }
   </style>
 </head>
-<body class="bg-gray-900 text-gray-100 min-h-screen p-6 antialiased">
-  <div class="max-w-6xl mx-auto space-y-6">
+<body class="bg-[#FFFFFF] text-[#171A18] min-h-screen p-6 md:p-10 antialiased selection:bg-[#DCEBDD]">
+  <div class="max-w-5xl mx-auto space-y-8">
 
     <!-- Top Header -->
-    <header class="bg-gray-800/80 border border-gray-700 backdrop-blur rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <header class="border-b border-[#E5E9E5] pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="flex items-center gap-4">
-        <span class="w-14 h-14 rounded-2xl bg-teal-600 flex items-center justify-center text-3xl shadow-lg">🇰🇭</span>
+        <div class="w-12 h-12 rounded-xl bg-white border border-[#E5E9E5] p-1 flex items-center justify-center shadow-sm">
+          <svg viewBox="0 0 100 100" class="w-full h-full">
+            <!-- Modern abstract architectural letter A with sage green accent curve -->
+            <path d="M 50 15 L 20 85 L 36 85 L 50 50 L 64 85 L 80 85 Z" fill="#171A18"/>
+            <path d="M 20 70 Q 50 45 82 50 Q 50 58 20 70 Z" fill="#A9D2B4"/>
+          </svg>
+        </div>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="font-heading font-bold text-2xl text-white">Cambodia Super App</h1>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-500/20 text-teal-400 border border-teal-500/30">
-              Delivery MVP
+            <h1 class="font-semibold text-xl tracking-tight text-[#171A18]">ANGKOR</h1>
+            <span class="text-[#858C87] text-sm">•</span>
+            <span class="text-sm font-medium text-[#171A18]">អង្គរ</span>
+            <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-[#DCEBDD] text-[#171A18]">
+              Cambodia, connected.
             </span>
           </div>
-          <p class="text-sm text-gray-400">Unified Developer Control Center & Multi-App Host</p>
+          <p class="text-xs text-[#858C87] mt-0.5">Central Developer Gateway & Server Hub</p>
         </div>
       </div>
       <div class="flex items-center gap-3">
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-[#F3F5F3] text-[#171A18] border border-[#E5E9E5]">
+          <span class="w-2 h-2 rounded-full bg-[#A9D2B4]"></span>
           All 5 Servers Online
         </span>
-        <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-          Commission: $0 (0%)
+        <span class="px-3 py-1 rounded-full text-xs font-medium bg-[#F3F5F3] text-[#858C87] border border-[#E5E9E5]">
+          Pilot Model: 0% Commission
         </span>
       </div>
     </header>
 
-    <!-- App Cards Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- App Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
       <!-- 1. Customer Mobile App -->
-      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-6 shadow-lg flex flex-col justify-between hover:border-teal-500/50 transition">
+      <div class="bg-white border border-[#E5E9E5] rounded-2xl p-6 flex flex-col justify-between hover:border-[#171A18] transition">
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <span class="text-2xl p-2.5 bg-teal-500/10 text-teal-400 rounded-xl border border-teal-500/20">📱</span>
-              <div>
-                <h3 class="font-heading font-bold text-lg text-white">កម្មវិធីអតិថិជន (Customer App)</h3>
-                <p class="text-xs text-gray-400">Flutter Mobile + Web • Riverpod • Kantumruy Pro</p>
-              </div>
+            <div>
+              <span class="text-xs text-[#858C87] font-medium block">Customer Mobile Application</span>
+              <h3 class="font-semibold text-base text-[#171A18] mt-0.5">កម្មវិធីអតិថិជន (Customer App)</h3>
             </div>
-            <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-gray-700 text-teal-400">:5175</span>
+            <span class="px-2 py-0.5 rounded text-xs font-mono bg-[#F3F5F3] text-[#858C87]">:5175</span>
           </div>
-          <p class="text-xs text-gray-300 leading-relaxed">
-            Khmer-first ordering experience, dual KHR/USD prices, shop browsing, cart, and live order status tracker.
+          <p class="text-xs text-[#858C87] leading-relaxed">
+            Khmer-first ordering experience, dual KHR/USD prices, shop catalog, cart checkout sheet, live status tracking.
           </p>
         </div>
-        <div class="pt-5 flex items-center gap-3">
-          <a href="http://localhost:${PORT_CUSTOMER}" target="_blank" class="flex-1 py-2.5 px-4 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-center font-bold text-xs shadow transition">
+        <div class="pt-6">
+          <a href="http://localhost:${PORT_CUSTOMER}" target="_blank" class="block w-full py-2.5 px-4 bg-[#171A18] hover:bg-black text-white rounded-xl text-center font-medium text-xs transition">
             Launch Customer App ↗
           </a>
         </div>
       </div>
 
       <!-- 2. Driver Mobile App -->
-      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-6 shadow-lg flex flex-col justify-between hover:border-emerald-500/50 transition">
+      <div class="bg-white border border-[#E5E9E5] rounded-2xl p-6 flex flex-col justify-between hover:border-[#171A18] transition">
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <span class="text-2xl p-2.5 bg-emerald-500/10 text-emerald-400 rounded-xl border border-emerald-500/20">🛵</span>
-              <div>
-                <h3 class="font-heading font-bold text-lg text-white">កម្មវិធីអ្នកដឹក (Driver App)</h3>
-                <p class="text-xs text-gray-400">Flutter Mobile + Web • Large Accessible Controls</p>
-              </div>
+            <div>
+              <span class="text-xs text-[#858C87] font-medium block">Driver Mobile Application</span>
+              <h3 class="font-semibold text-base text-[#171A18] mt-0.5">កម្មវិធីអ្នកដឹក (Driver App)</h3>
             </div>
-            <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-gray-700 text-emerald-400">:5176</span>
+            <span class="px-2 py-0.5 rounded text-xs font-mono bg-[#F3F5F3] text-[#858C87]">:5176</span>
           </div>
-          <p class="text-xs text-gray-300 leading-relaxed">
-            Online/offline availability, incoming delivery job broadcast, cash collection reconciliation, 0% platform commission retention.
+          <p class="text-xs text-[#858C87] leading-relaxed">
+            Large accessible touch targets, online/offline availability, job offers feed, step-by-step progress, 100% earnings retention.
           </p>
         </div>
-        <div class="pt-5 flex items-center gap-3">
-          <a href="http://localhost:${PORT_DRIVER}" target="_blank" class="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-center font-bold text-xs shadow transition">
+        <div class="pt-6">
+          <a href="http://localhost:${PORT_DRIVER}" target="_blank" class="block w-full py-2.5 px-4 bg-[#171A18] hover:bg-black text-white rounded-xl text-center font-medium text-xs transition">
             Launch Driver App ↗
           </a>
         </div>
       </div>
 
       <!-- 3. Merchant Web Portal -->
-      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-6 shadow-lg flex flex-col justify-between hover:border-amber-500/50 transition">
+      <div class="bg-white border border-[#E5E9E5] rounded-2xl p-6 flex flex-col justify-between hover:border-[#171A18] transition">
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <span class="text-2xl p-2.5 bg-amber-500/10 text-amber-400 rounded-xl border border-amber-500/20">🏪</span>
-              <div>
-                <h3 class="font-heading font-bold text-lg text-white">ផ្ទាំងគ្រប់គ្រងហាង (Merchant Portal)</h3>
-                <p class="text-xs text-gray-400">React + TypeScript + Vite + Tailwind</p>
-              </div>
+            <div>
+              <span class="text-xs text-[#858C87] font-medium block">Merchant Web Portal</span>
+              <h3 class="font-semibold text-base text-[#171A18] mt-0.5">ផ្ទាំងអាជីវករ (Merchant Portal)</h3>
             </div>
-            <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-gray-700 text-amber-400">:5173</span>
+            <span class="px-2 py-0.5 rounded text-xs font-mono bg-[#F3F5F3] text-[#858C87]">:5173</span>
           </div>
-          <p class="text-xs text-gray-300 leading-relaxed">
+          <p class="text-xs text-[#858C87] leading-relaxed">
             Audible order alerts, accept/reject incoming orders, preparation time tracking, menu stock & dual currency manager.
           </p>
         </div>
-        <div class="pt-5 flex items-center gap-3">
-          <a href="http://localhost:${PORT_MERCHANT}" target="_blank" class="flex-1 py-2.5 px-4 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-center font-bold text-xs shadow transition">
+        <div class="pt-6">
+          <a href="http://localhost:${PORT_MERCHANT}" target="_blank" class="block w-full py-2.5 px-4 bg-[#171A18] hover:bg-black text-white rounded-xl text-center font-medium text-xs transition">
             Launch Merchant Portal ↗
           </a>
         </div>
       </div>
 
       <!-- 4. Super Admin Dispatch Portal -->
-      <div class="bg-gray-800 border border-gray-700 rounded-2xl p-6 shadow-lg flex flex-col justify-between hover:border-purple-500/50 transition">
+      <div class="bg-white border border-[#E5E9E5] rounded-2xl p-6 flex flex-col justify-between hover:border-[#171A18] transition">
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <span class="text-2xl p-2.5 bg-purple-500/10 text-purple-400 rounded-xl border border-purple-500/20">⚡</span>
-              <div>
-                <h3 class="font-heading font-bold text-lg text-white">ផ្ទាំងស្ថាបនិក (Super Admin)</h3>
-                <p class="text-xs text-gray-400">Founder 1 & Founder 2 Central Mission Control</p>
-              </div>
+            <div>
+              <span class="text-xs text-[#858C87] font-medium block">Super Admin Dashboard</span>
+              <h3 class="font-semibold text-base text-[#171A18] mt-0.5">ផ្ទាំងស្ថាបនិក (Super Admin)</h3>
             </div>
-            <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-gray-700 text-purple-400">:5174</span>
+            <span class="px-2 py-0.5 rounded text-xs font-mono bg-[#F3F5F3] text-[#858C87]">:5174</span>
           </div>
-          <p class="text-xs text-gray-300 leading-relaxed">
-            Live dispatch board, driver verification queue (National ID, license, vehicle reg), merchant approvals, operational audit logs.
+          <p class="text-xs text-[#858C87] leading-relaxed">
+            Founder 1 & Founder 2 access, live order dispatch board, driver verification queue (National ID, license, vehicle reg), audit logs.
           </p>
         </div>
-        <div class="pt-5 flex items-center gap-3">
-          <a href="http://localhost:${PORT_ADMIN}" target="_blank" class="flex-1 py-2.5 px-4 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-center font-bold text-xs shadow transition">
+        <div class="pt-6">
+          <a href="http://localhost:${PORT_ADMIN}" target="_blank" class="block w-full py-2.5 px-4 bg-[#171A18] hover:bg-black text-white rounded-xl text-center font-medium text-xs transition">
             Launch Super Admin ↗
           </a>
         </div>
@@ -229,15 +224,15 @@ function startDeveloperHub() {
 
     </div>
 
-    <!-- Quick Links & System Info -->
-    <div class="bg-gray-800/60 border border-gray-700 rounded-2xl p-6 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-gray-400">
-      <div class="space-y-1">
-        <p class="font-bold text-gray-200">🚀 Monorepo Environment Ready</p>
-        <p>Phnom Penh Pilot Cluster (BKK1 & Chamkarmon) • Supabase PostgreSQL • 23 Relational Tables • RLS Enforced</p>
+    <!-- Quick Actions Bar -->
+    <div class="border border-[#E5E9E5] rounded-2xl p-5 flex flex-col sm:flex-row justify-between items-center gap-4 bg-[#F3F5F3]">
+      <div class="text-xs text-[#858C87]">
+        <strong class="text-[#171A18] font-medium">ANGKOR Monorepo Environment:</strong>
+        <span class="ml-1">Apple-inspired visual design system • Exact tokens applied across all 4 platforms</span>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="window.open('http://localhost:${PORT_MERCHANT}'); window.open('http://localhost:${PORT_ADMIN}'); window.open('http://localhost:${PORT_CUSTOMER}'); window.open('http://localhost:${PORT_DRIVER}');" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-xl font-bold transition">
-          Open All 4 Apps in Tabs ↗
+      <div>
+        <button onclick="window.open('http://localhost:${PORT_MERCHANT}'); window.open('http://localhost:${PORT_ADMIN}'); window.open('http://localhost:${PORT_CUSTOMER}'); window.open('http://localhost:${PORT_DRIVER}');" class="px-4 py-2 bg-white border border-[#E5E9E5] hover:border-[#171A18] text-[#171A18] rounded-xl text-xs font-medium transition shadow-sm">
+          Open All 4 Applications in Tabs ↗
         </button>
       </div>
     </div>
@@ -249,7 +244,7 @@ function startDeveloperHub() {
   });
 
   server.listen(PORT_HUB, () => {
-    log('DEVELOPER HUB', ANSI.green, `Mission Control running at: http://localhost:${PORT_HUB}`);
+    log('ANGKOR HUB', ANSI.green, `Mission Control running at: http://localhost:${PORT_HUB}`);
   });
 }
 
@@ -258,30 +253,23 @@ function startDeveloperHub() {
 // ----------------------------------------------------------------------------
 console.log(`
 ${ANSI.teal}${ANSI.bold}======================================================================
-  🇰🇭 CAMBODIA SUPER APP — DELIVERY MVP: ALL-IN-ONE ORCHESTRATOR
+  🇰🇭 ANGKOR — CAMBODIA, CONNECTED. (ONE-COMMAND SERVER RUNNER)
 ======================================================================${ANSI.reset}
 `);
 
-// Start Developer Hub
 startDeveloperHub();
 
-// Start Merchant Portal
 startProcess('MERCHANT PORTAL', ANSI.yellow, 'npx', ['vite', '--port', PORT_MERCHANT, '--host'], path.join(ROOT_DIR, 'apps/merchant_portal'));
-
-// Start Super Admin Portal
 startProcess('SUPER ADMIN', ANSI.magenta, 'npx', ['vite', '--port', PORT_ADMIN, '--host'], path.join(ROOT_DIR, 'apps/admin_portal'));
 
-// Start Customer Mobile App (Web Server)
 startProcess('CUSTOMER APP', ANSI.teal, 'flutter', ['run', '-d', 'web-server', '--web-port', PORT_CUSTOMER, '--web-hostname', 'localhost'], path.join(ROOT_DIR, 'apps/customer_app'));
 
-// Stagger Driver App by 3 seconds to avoid concurrent flutter lock contention
 setTimeout(() => {
   startProcess('DRIVER APP', ANSI.green, 'flutter', ['run', '-d', 'web-server', '--web-port', PORT_DRIVER, '--web-hostname', 'localhost'], path.join(ROOT_DIR, 'apps/driver_app'));
 }, 3000);
 
-// Graceful Shutdown
 function shutdown() {
-  console.log(`\n${ANSI.yellow}Shutting down all Cambodia Super App servers...${ANSI.reset}`);
+  console.log(`\n${ANSI.yellow}Shutting down all ANGKOR servers...${ANSI.reset}`);
   for (const { name, proc } of processes) {
     try {
       proc.kill('SIGINT');
