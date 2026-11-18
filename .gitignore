@@ -60,3 +60,15 @@ supabase/.temp/
 *.sublime-project
 *.sublime-workspace
 
+
+# Supabase local env files (Digital Menu backend)
+supabase/.env*
+# Customer web menu: per-deploy config (copy config.example.js)
+web_menu/config.js
+
+# Python AI Studio virtualenv & caches
+ai_studio/.venv/
+ai_studio/**/__pycache__/
+__pycache__/
+*.pyc
+.pytest_cache/

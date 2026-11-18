@@ -1,0 +1,1330 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../app_scope.dart';
+import '../../data/models.dart';
+import '../i18n/strings.dart';
+import '../money.dart';
+import '../services/product_photos.dart';
+import '../services/shop_photos.dart';
+import '../theme/angkor_theme.dart';
+
+/// Money in is green with "+", money out stays black with "−".
+/// The sign always carries the meaning; colour is only a hint.
+Color moneyColor(TxnType t) =>
+    t == TxnType.sale ? AngkorTheme.success : AngkorTheme.dark;
+
+String signedAmount(Txn t) =>
+    '${t.isSale ? '+' : '−'}${Money.usd(t.amountCents)}';
+
+bool get _isApple =>
+    defaultTargetPlatform == TargetPlatform.iOS ||
+    defaultTargetPlatform == TargetPlatform.macOS;
+
+/// Official logo lockup: logo tile + "KBI" wordmark + tagline.
+class AngkorLogo extends StatelessWidget {
+  const AngkorLogo({
+    super.key,
+    this.size = 64,
+    // The logo image already reads "KBI": the name and tagline below it
+    // are off unless a screen asks for them.
+    this.showName = false,
+    this.showTagline = false,
+  });
+
+  final double size;
+  final bool showName;
+  final bool showTagline;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: S.appName,
+      container: true,
+      child: ExcludeSemantics(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                color: AngkorTheme.white,
+                borderRadius: BorderRadius.circular(size * 0.22),
+              ),
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(size * 0.22),
+                border: Border.all(color: AngkorTheme.border, width: 0.9),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Image.asset(
+                'assets/images/app_logo.png',
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => Container(
+                  width: size,
+                  height: size,
+                  color: AngkorTheme.white,
+                  alignment: Alignment.center,
+                  child: Text('KBI',
+                      style: TextStyle(
+                          color: AngkorTheme.dark,
+                          fontSize: size * 0.3,
+                          fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ),
+            if (showName) ...[
+              const SizedBox(height: 12),
+              const Text(
+                S.brand,
+                style: TextStyle(
+                  fontFamily: AngkorTheme.fontEnglish,
+                  fontFamilyFallback: AngkorTheme.fontFallbackEn,
+                  color: AngkorTheme.dark,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 22,
+                  letterSpacing: 2.2,
+                  leadingDistribution: TextLeadingDistribution.even,
+                ),
+              ),
+            ],
+            if (showTagline) ...[
+              const SizedBox(height: 4),
+              const Text(
+                S.tagline,
+                style: TextStyle(
+                  fontFamily: AngkorTheme.fontEnglish,
+                  fontFamilyFallback: AngkorTheme.fontFallbackEn,
+                  color: AngkorTheme.textSecondary,
+                  fontSize: 10,
+                  letterSpacing: 2.6,
+                  fontWeight: FontWeight.w600,
+                  leadingDistribution: TextLeadingDistribution.even,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Circular portrait avatar for Angkor Intelligence with optional live status dot.
+class AngkorAiAvatar extends StatelessWidget {
+  const AngkorAiAvatar({
+    super.key,
+    this.size = 40,
+    this.showStatusDot = false,
+    this.isOnline = true,
+  });
+
+  final double size;
+  final bool showStatusDot;
+  final bool isOnline;
+
+  @override
+  Widget build(BuildContext context) {
+    final dotSize = (size * 0.28).clamp(8.0, 14.0);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AngkorTheme.paleGreen,
+              border: Border.all(
+                color: AngkorTheme.border,
+                width: size >= 48 ? 1.5 : 1,
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Image.asset(
+              'assets/images/angkor_ai_avatar.png',
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              alignment: const Alignment(0, -0.22),
+              excludeFromSemantics: true,
+              errorBuilder: (_, _, _) => Container(
+                color: AngkorTheme.dark,
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.auto_awesome,
+                  size: size * 0.48,
+                  color: AngkorTheme.lightGreen,
+                ),
+              ),
+            ),
+          ),
+          if (showStatusDot)
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                width: dotSize,
+                height: dotSize,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isOnline ? AngkorTheme.success : AngkorTheme.warning,
+                  border: Border.all(color: AngkorTheme.white, width: 2),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// White rounded surface on the grey grouped background. No border, no shadow.
+class AppCard extends StatelessWidget {
+  const AppCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.color = AngkorTheme.white,
+    this.onTap,
+    this.borderColor = Colors.transparent,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color color;
+
+  /// Kept for compatibility; cards are borderless by default.
+  final Color borderColor;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AngkorTheme.radiusLarge),
+        side: borderColor == Colors.transparent
+            ? BorderSide.none
+            : BorderSide(color: borderColor),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
+}
+
+/// iOS "inset grouped" section: optional small header, white card, rows
+/// separated by hairlines, optional footer note.
+class GroupSection extends StatelessWidget {
+  const GroupSection({
+    super.key,
+    required this.children,
+    this.header,
+    this.footer,
+    this.dividerIndent = 16,
+  });
+
+  final List<Widget> children;
+  final String? header;
+  final String? footer;
+  final double dividerIndent;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (header != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+            child: Semantics(
+              header: true,
+              child: Text(header!, style: tt.bodySmall),
+            ),
+          ),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) Divider(indent: dividerIndent),
+                children[i],
+              ],
+            ],
+          ),
+        ),
+        if (footer != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            child: Text(footer!, style: tt.bodySmall),
+          ),
+      ],
+    );
+  }
+}
+
+/// Bold section title (Apple "Title 3"), with an optional text action.
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.title, {super.key, this.action, this.onAction});
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 28, bottom: 8, left: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(title, style: tt.headlineSmall),
+            ),
+          ),
+          if (action != null && onAction != null)
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                foregroundColor: AngkorTheme.textSecondary,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(action!),
+                const Icon(Icons.chevron_right, size: 20),
+              ]),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Small label + value. Place several in a [StatsCard].
+class StatTile extends StatelessWidget {
+  const StatTile({
+    super.key,
+    required this.label,
+    required this.value,
+    this.valueColor = AngkorTheme.dark,
+    this.icon,
+  });
+
+  final String label;
+  final String value;
+  final Color valueColor;
+
+  /// Ignored in the minimal design (kept for compatibility).
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    return Semantics(
+      label: '$label $value',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label,
+              style: tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value,
+                style: tt.titleLarge?.copyWith(color: valueColor)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One white card holding 2–3 [StatTile]s separated by hairlines.
+class StatsCard extends StatelessWidget {
+  const StatsCard(
+      {super.key, required this.stats, this.color = AngkorTheme.white});
+  final List<StatTile> stats;
+
+  /// Use [AngkorTheme.lightGray] when placed on a white sheet.
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      color: color,
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            for (var i = 0; i < stats.length; i++) ...[
+              if (i > 0)
+                const VerticalDivider(width: 1, thickness: 0.6, color: AngkorTheme.border),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: stats[i],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.body,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 44, color: AngkorTheme.gray),
+          const SizedBox(height: 16),
+          Text(title, style: tt.headlineSmall, textAlign: TextAlign.center),
+          const SizedBox(height: 6),
+          Text(body, style: tt.bodyMedium, textAlign: TextAlign.center),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 20),
+            ElevatedButton(onPressed: onAction, child: Text(actionLabel!)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One sale or expense row (use inside a [GroupSection] or [AppCard]).
+class TxnTile extends StatelessWidget {
+  const TxnTile(
+      {super.key, required this.txn, this.onTap, this.showDate = false});
+  final Txn txn;
+  final VoidCallback? onTap;
+  final bool showDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final tt = Theme.of(context).textTheme;
+    final title = txn.note.isEmpty ? s.typeLabel(txn.type) : txn.note;
+    final when = showDate
+        ? '${s.shortDate(txn.date)}, ${s.time(txn.date)}'
+        : s.time(txn.date);
+    final sub = [
+      s.typeLabel(txn.type),
+      when,
+      if (txn.currency == Currency.khr) Money.khr(txn.originalMinor),
+    ].join(' · ');
+    return Semantics(
+      button: onTap != null,
+      label: '${s.typeLabel(txn.type)}, $title, ${signedAmount(txn)}, $when',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 60),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          style: tt.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 1),
+                      Text(sub,
+                          style: tt.bodySmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis),
+                    ],
+                  ),
+                ),
+                if (txn.receiptFile != null)
+                  const Padding(
+                    padding: EdgeInsets.only(right: 8),
+                    child: Icon(Icons.receipt_long_outlined,
+                        size: 18, color: AngkorTheme.gray),
+                  ),
+                Text(signedAmount(txn),
+                    style: tt.titleMedium?.copyWith(
+                        color: moneyColor(txn.type),
+                        fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A plain list row with optional leading icon, value and chevron.
+class RowTile extends StatelessWidget {
+  const RowTile({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.icon,
+    this.value,
+    this.onTap,
+    this.destructive = false,
+    this.trailing,
+    this.showChevron = true,
+  });
+
+  final String title;
+  final String? subtitle;
+  final IconData? icon;
+  final String? value;
+  final VoidCallback? onTap;
+  final bool destructive;
+  final Widget? trailing;
+  final bool showChevron;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    final color = destructive ? AngkorTheme.error : AngkorTheme.dark;
+    final chevron = onTap != null && showChevron && !destructive;
+    // Plain Row (not ListTile) so a long value can shrink with "…"
+    // instead of overflowing on small phones / long Khmer text.
+    return Semantics(
+      button: onTap != null,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+            child: Row(
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, color: color),
+                  const SizedBox(width: 16),
+                ],
+                Expanded(
+                  flex: 3,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: tt.bodyLarge?.copyWith(color: color)),
+                      if (subtitle != null)
+                        Text(subtitle!, style: tt.bodySmall),
+                    ],
+                  ),
+                ),
+                if (value != null) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    flex: 2,
+                    child: Text(
+                      value!,
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: tt.bodyLarge
+                          ?.copyWith(color: AngkorTheme.textSecondary),
+                    ),
+                  ),
+                ],
+                if (trailing != null)
+                  trailing!
+                else if (chevron) ...[
+                  const SizedBox(width: 4),
+                  const Icon(Icons.chevron_right,
+                      color: AngkorTheme.gray, size: 22),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// iOS segmented control (sliding white thumb on a grey track).
+class AppSegmented<T extends Object> extends StatelessWidget {
+  const AppSegmented({
+    super.key,
+    required this.segments,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  /// value → label
+  final Map<T, String> segments;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    return SizedBox(
+      width: double.infinity,
+      child: CupertinoSlidingSegmentedControl<T>(
+        groupValue: selected,
+        backgroundColor: AngkorTheme.border,
+        thumbColor: AngkorTheme.white,
+        padding: const EdgeInsets.all(3),
+        onValueChanged: (v) {
+          if (v != null) onChanged(v);
+        },
+        children: {
+          for (final e in segments.entries)
+            e.key: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+              child: Text(
+                e.value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tt.titleSmall?.copyWith(
+                  fontWeight:
+                      e.key == selected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ),
+        },
+      ),
+    );
+  }
+}
+
+/// Screen with an Apple "large title" that scrolls away; the small title
+/// fades into the top bar once the large one is gone.
+class LargeTitleScaffold extends StatefulWidget {
+  const LargeTitleScaffold({
+    super.key,
+    required this.title,
+    required this.children,
+    this.actions = const [],
+    this.floatingActionButton,
+    this.bottomPadding = 32,
+    this.subtitle,
+    this.brandHeader,
+    this.hideLargeTitle = false,
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<Widget> children;
+  final List<Widget> actions;
+  final Widget? floatingActionButton;
+  final double bottomPadding;
+  final Widget? brandHeader;
+  final bool hideLargeTitle;
+
+  @override
+  State<LargeTitleScaffold> createState() => _LargeTitleScaffoldState();
+}
+
+class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
+  final _scroll = ScrollController();
+  bool _compact = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final c = _scroll.hasClients && _scroll.offset > 44;
+      if (c != _compact) setState(() => _compact = c);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    final showBrand = widget.brandHeader != null && !_compact;
+    return Scaffold(
+      appBar: AppBar(
+        toolbarHeight: widget.brandHeader != null ? 52 : 48,
+        centerTitle: !showBrand,
+        titleSpacing: showBrand ? 16 : null,
+        // Built only once the large title has scrolled away, so the title
+        // exists once for screen readers.
+        title: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 150),
+          child: _compact
+              ? Text(widget.title, key: const ValueKey('t'))
+              : widget.brandHeader != null
+                  ? KeyedSubtree(
+                      key: const ValueKey('brand'),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: widget.brandHeader!,
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+        ),
+        actions: [...widget.actions, const SizedBox(width: 4)],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(0.6),
+          child: AnimatedOpacity(
+            opacity: _compact ? 1 : 0,
+            duration: const Duration(milliseconds: 150),
+            child: const Divider(),
+          ),
+        ),
+      ),
+      floatingActionButton: widget.floatingActionButton,
+      body: ScreenBody(
+        child: ListView(
+          controller: _scroll,
+          padding: EdgeInsets.fromLTRB(16, 0, 16, widget.bottomPadding),
+          children: [
+            if (!widget.hideLargeTitle)
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(widget.title, style: tt.headlineLarge),
+                    ),
+                    if (widget.subtitle != null)
+                      Text(widget.subtitle!, style: tt.bodyMedium),
+                  ],
+                ),
+              ),
+            ...widget.children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Asks before doing something that cannot be undone.
+/// Uses the native Cupertino alert on iPhone.
+Future<bool> confirmAction(
+  BuildContext context, {
+  required String title,
+  required String body,
+  required String confirmLabel,
+  bool destructive = true,
+}) async {
+  final s = context.sRead;
+  final ok = await showAdaptiveDialog<bool>(
+    context: context,
+    builder: (ctx) {
+      Widget action(String label, bool value,
+          {bool isDestructive = false, bool isDefault = false}) {
+        if (_isApple) {
+          return CupertinoDialogAction(
+            isDestructiveAction: isDestructive,
+            isDefaultAction: isDefault,
+            onPressed: () => Navigator.pop(ctx, value),
+            child: Text(label),
+          );
+        }
+        return TextButton(
+          onPressed: () => Navigator.pop(ctx, value),
+          style: TextButton.styleFrom(
+              foregroundColor:
+                  isDestructive ? AngkorTheme.error : AngkorTheme.dark),
+          child: Text(label),
+        );
+      }
+
+      return AlertDialog.adaptive(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          action(s.cancel, false, isDefault: !destructive),
+          action(confirmLabel, true, isDestructive: destructive),
+        ],
+      );
+    },
+  );
+  return ok ?? false;
+}
+
+void showSnack(BuildContext context, String text,
+    {String? actionLabel, VoidCallback? onAction}) {
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(SnackBar(
+    content: Text(text),
+    duration: const Duration(milliseconds: 2500),
+    persist: false,
+    action: actionLabel != null && onAction != null
+        ? SnackBarAction(
+            label: actionLabel,
+            textColor: AngkorTheme.white,
+            onPressed: onAction)
+        : null,
+  ));
+}
+
+/// Decimal amount input. Validates with [Money.parseMinor].
+class AmountField extends StatelessWidget {
+  const AmountField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.currency = Currency.usd,
+    this.allowEmpty = false,
+    this.helper,
+    this.autofocus = false,
+    this.extraValidator,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final Currency currency;
+  final bool allowEmpty;
+  final String? helper;
+  final bool autofocus;
+  final String? Function(int minor)? extraValidator;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return TextFormField(
+      controller: controller,
+      autofocus: autofocus,
+      keyboardType:
+          TextInputType.numberWithOptions(decimal: currency == Currency.usd),
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'[0-9០-៩.,]')),
+      ],
+      decoration: InputDecoration(
+        labelText: label,
+        helperText: helper,
+        helperMaxLines: 2,
+        prefixText: currency == Currency.usd ? '\$ ' : null,
+        suffixText: currency == Currency.khr ? '៛' : null,
+      ),
+      validator: (v) {
+        if ((v ?? '').trim().isEmpty) return allowEmpty ? null : s.required;
+        final minor = Money.parseMinor(v!, currency);
+        if (minor == null) return s.invalidAmount;
+        return extraValidator?.call(minor);
+      },
+    );
+  }
+}
+
+/// Whole-number input (quantities, stock).
+class CountField extends StatelessWidget {
+  const CountField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.min = 0,
+    this.helper,
+    this.autofocus = false,
+    this.extraValidator,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final int min;
+  final String? helper;
+  final bool autofocus;
+  final String? Function(int value)? extraValidator;
+
+  static int? parse(String v) {
+    final t = Money.toLatinDigits(v).replaceAll(',', '').trim();
+    if (!RegExp(r'^\d{1,9}$').hasMatch(t)) return null;
+    return int.parse(t);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    return TextFormField(
+      controller: controller,
+      autofocus: autofocus,
+      keyboardType: TextInputType.number,
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'[0-9០-៩]')),
+      ],
+      decoration: InputDecoration(labelText: label, helperText: helper),
+      validator: (v) {
+        if ((v ?? '').trim().isEmpty) return s.required;
+        final n = parse(v!);
+        if (n == null || n < min) return s.invalidNumber;
+        return extraValidator?.call(n);
+      },
+    );
+  }
+}
+
+/// Max content width so tablets stay readable.
+class ScreenBody extends StatelessWidget {
+  const ScreenBody({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Square product thumbnail with crisp white framing or a quiet placeholder.
+class ProductPhoto extends StatelessWidget {
+  const ProductPhoto({
+    super.key,
+    required this.file,
+    this.size = 48,
+    this.radius = AngkorTheme.radiusMedium,
+  });
+
+  final String? file;
+  final double size;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget placeholder() => Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: AngkorTheme.lightGray,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: AngkorTheme.border, width: 0.6),
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.inventory_2_outlined,
+            size: size * 0.42,
+            color: AngkorTheme.gray,
+          ),
+        );
+
+    if (file == null) return placeholder();
+
+    return FutureBuilder(
+      future: ProductPhotos.ensureReady(),
+      builder: (context, _) {
+        final f = ProductPhotos.file(file);
+        if (f == null) return placeholder();
+        return Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: AngkorTheme.white,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: AngkorTheme.border, width: 0.8),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Image.file(
+            f,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            cacheWidth: (size * 3).round(),
+            errorBuilder: (_, _, _) => placeholder(),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Rounded shop brand logo avatar, falling back to a clean initial tile.
+class ShopLogoAvatar extends StatelessWidget {
+  const ShopLogoAvatar({
+    super.key,
+    required this.file,
+    required this.shopName,
+    this.size = 52,
+    this.radius = 12,
+  });
+
+  final String? file;
+  final String shopName;
+  final double size;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = shopName.trim();
+    final initial = trimmed.isEmpty ? 'S' : trimmed.characters.first.toUpperCase();
+
+    Widget fallback() => Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: AngkorTheme.dark,
+            borderRadius: BorderRadius.circular(radius),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            initial,
+            style: TextStyle(
+              color: AngkorTheme.white,
+              fontSize: size * 0.42,
+              fontWeight: FontWeight.w700,
+              fontFamily: AngkorTheme.fontEnglish,
+              fontFamilyFallback: AngkorTheme.fontFallbackEn,
+            ),
+          ),
+        );
+
+    if (file == null) return fallback();
+
+    return FutureBuilder(
+      future: ShopPhotos.ensureReady(),
+      builder: (context, _) {
+        final f = ShopPhotos.file(file);
+        if (f == null) return fallback();
+        return Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: AngkorTheme.white,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: AngkorTheme.border, width: 0.8),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Image.file(
+            f,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            cacheWidth: (size * 3).round(),
+            errorBuilder: (_, _, _) => fallback(),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Full-width shop cover banner image (returns empty when no file is set).
+class ShopBannerImage extends StatelessWidget {
+  const ShopBannerImage({
+    super.key,
+    required this.file,
+    this.height = 112,
+  });
+
+  final String? file;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    if (file == null) return const SizedBox.shrink();
+    return FutureBuilder(
+      future: ShopPhotos.ensureReady(),
+      builder: (context, _) {
+        final f = ShopPhotos.file(file);
+        if (f == null) return const SizedBox.shrink();
+        return SizedBox(
+          height: height,
+          width: double.infinity,
+          child: Image.file(
+            f,
+            width: double.infinity,
+            height: height,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Shared picker for Shop Brand Logo & Banner used in Onboarding and Shop Info.
+class ShopBrandMediaPicker extends StatefulWidget {
+  const ShopBrandMediaPicker({
+    super.key,
+    required this.logoFile,
+    required this.bannerFile,
+    required this.shopName,
+    required this.onLogoChanged,
+    required this.onBannerChanged,
+    this.onTempFileCreated,
+  });
+
+  final String? logoFile;
+  final String? bannerFile;
+  final String shopName;
+  final ValueChanged<String?> onLogoChanged;
+  final ValueChanged<String?> onBannerChanged;
+  final ValueChanged<String>? onTempFileCreated;
+
+  @override
+  State<ShopBrandMediaPicker> createState() => _ShopBrandMediaPickerState();
+}
+
+class _ShopBrandMediaPickerState extends State<ShopBrandMediaPicker> {
+  bool _picking = false;
+
+  Future<void> _pickMedia({
+    required bool isLogo,
+    required String? current,
+    required ValueChanged<String?> onChanged,
+  }) async {
+    if (_picking) return;
+    final s = context.sRead;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(s.takeProductPhoto),
+              onTap: () => Navigator.pop(ctx, 'camera'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(s.chooseFromGallery),
+              onTap: () => Navigator.pop(ctx, 'gallery'),
+            ),
+            if (current != null)
+              ListTile(
+                leading:
+                    const Icon(Icons.delete_outline, color: AngkorTheme.error),
+                title: Text(s.removePhoto,
+                    style: const TextStyle(color: AngkorTheme.error)),
+                onTap: () => Navigator.pop(ctx, 'remove'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == 'remove') {
+      onChanged(null);
+      return;
+    }
+
+    setState(() => _picking = true);
+    try {
+      final name = await ShopPhotos.pick(
+        camera: choice == 'camera',
+        prefix: isLogo ? 'shop_logo' : 'shop_banner',
+        maxWidth: isLogo ? 800 : 1600,
+      );
+      if (name == null) return;
+      if (!mounted) {
+        await ShopPhotos.delete(name);
+        return;
+      }
+      widget.onTempFileCreated?.call(name);
+      onChanged(name);
+    } catch (_) {
+      if (mounted) showSnack(context, s.photoFailed);
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final tt = Theme.of(context).textTheme;
+    final hasBanner = widget.bannerFile != null;
+    final hasLogo = widget.logoFile != null;
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AngkorTheme.lightGray,
+        borderRadius: BorderRadius.circular(AngkorTheme.radiusLarge),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s.shopBrandOptional, style: tt.titleSmall),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  key: const ValueKey('shop_logo_picker'),
+                  borderRadius:
+                      BorderRadius.circular(AngkorTheme.radiusMedium),
+                  onTap: _picking
+                      ? null
+                      : () => _pickMedia(
+                            isLogo: true,
+                            current: widget.logoFile,
+                            onChanged: widget.onLogoChanged,
+                          ),
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AngkorTheme.white,
+                      borderRadius:
+                          BorderRadius.circular(AngkorTheme.radiusMedium),
+                      border: Border.all(color: AngkorTheme.border, width: 0.7),
+                    ),
+                    child: Row(
+                      children: [
+                        hasLogo
+                            ? ShopLogoAvatar(
+                                file: widget.logoFile,
+                                shopName: widget.shopName,
+                                size: 42,
+                                radius: 10,
+                              )
+                            : Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: AngkorTheme.lightGray,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.storefront_outlined,
+                                  size: 20,
+                                  color: AngkorTheme.gray,
+                                ),
+                              ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                hasLogo ? s.changeLogo : s.addLogo,
+                                style: tt.titleSmall,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                s.shopBrandLogo,
+                                style: tt.bodySmall,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: InkWell(
+                  key: const ValueKey('shop_banner_picker'),
+                  borderRadius:
+                      BorderRadius.circular(AngkorTheme.radiusMedium),
+                  onTap: _picking
+                      ? null
+                      : () => _pickMedia(
+                            isLogo: false,
+                            current: widget.bannerFile,
+                            onChanged: widget.onBannerChanged,
+                          ),
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AngkorTheme.white,
+                      borderRadius:
+                          BorderRadius.circular(AngkorTheme.radiusMedium),
+                      border: Border.all(color: AngkorTheme.border, width: 0.7),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: AngkorTheme.lightGray,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: hasBanner
+                              ? ShopBannerImage(
+                                  file: widget.bannerFile,
+                                  height: 42,
+                                )
+                              : const Icon(
+                                  Icons.panorama_outlined,
+                                  size: 20,
+                                  color: AngkorTheme.gray,
+                                ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                hasBanner ? s.changeBanner : s.addBanner,
+                                style: tt.titleSmall,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                s.shopBanner,
+                                style: tt.bodySmall,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

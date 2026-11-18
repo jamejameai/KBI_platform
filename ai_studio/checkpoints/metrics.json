@@ -1,0 +1,129 @@
+{
+  "arch": "ProductMatteNet-MobileNetV3-ASPP",
+  "device": "mps",
+  "epochs": 10,
+  "img_size": 256,
+  "train_samples": 512,
+  "val_samples": 96,
+  "custom_pairs": 0,
+  "total_seconds": 412.66,
+  "best_metrics": {
+    "iou": 0.9943,
+    "f1": 0.9972,
+    "mae": 0.0635,
+    "boundary_iou": 0.917,
+    "val_loss": 0.3866
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.0686,
+      "iou": 0.963,
+      "f1": 0.9811,
+      "mae": 0.1662,
+      "boundary_iou": 0.6444,
+      "val_loss": 0.8542,
+      "seconds": 57.0
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.8048,
+      "iou": 0.9882,
+      "f1": 0.9941,
+      "mae": 0.1429,
+      "boundary_iou": 0.8332,
+      "val_loss": 0.7431,
+      "seconds": 42.72
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.6993,
+      "iou": 0.9899,
+      "f1": 0.9949,
+      "mae": 0.122,
+      "boundary_iou": 0.8557,
+      "val_loss": 0.6486,
+      "seconds": 39.89
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.6059,
+      "iou": 0.9912,
+      "f1": 0.9956,
+      "mae": 0.0998,
+      "boundary_iou": 0.8759,
+      "val_loss": 0.5562,
+      "seconds": 38.74
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.5397,
+      "iou": 0.9917,
+      "f1": 0.9958,
+      "mae": 0.0876,
+      "boundary_iou": 0.8835,
+      "val_loss": 0.4964,
+      "seconds": 38.91
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.4968,
+      "iou": 0.993,
+      "f1": 0.9965,
+      "mae": 0.0774,
+      "boundary_iou": 0.9005,
+      "val_loss": 0.4506,
+      "seconds": 39.82
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.431,
+      "iou": 0.994,
+      "f1": 0.997,
+      "mae": 0.0684,
+      "boundary_iou": 0.9121,
+      "val_loss": 0.4116,
+      "seconds": 37.97
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.4128,
+      "iou": 0.9938,
+      "f1": 0.9969,
+      "mae": 0.069,
+      "boundary_iou": 0.9109,
+      "val_loss": 0.4097,
+      "seconds": 40.35
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.4064,
+      "iou": 0.9943,
+      "f1": 0.9972,
+      "mae": 0.0635,
+      "boundary_iou": 0.917,
+      "val_loss": 0.3866,
+      "seconds": 37.19
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.4088,
+      "iou": 0.9941,
+      "f1": 0.997,
+      "mae": 0.0672,
+      "boundary_iou": 0.9142,
+      "val_loss": 0.399,
+      "seconds": 38.19
+    }
+  ],
+  "checkpoint": "/Users/macbook/super-app/ai_studio/checkpoints/product_matte_best.pt",
+  "developer_profile": {
+    "developer": "Choeurn Tekchas",
+    "nickname": "JJ",
+    "display_name": "Choeurn Tekchas (JJ)",
+    "role": "Software Engineer",
+    "title": "Software Engineer & Creator of Kampuchea Business Intelligence",
+    "app": "Kampuchea Business Intelligence (KBI Super-App)",
+    "bio": "Choeurn Tekchas (JJ) is the developer and software engineer behind Kampuchea Business Intelligence. He engineered the full super-app architecture: Flutter client, MySQL and Supabase backends, and custom PyTorch AI models (ProductMatteNet) for smart retail and business intelligence."
+  }
+}

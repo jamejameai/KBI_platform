@@ -1,0 +1,3 @@
+# Netlify / Cloudflare Pages: every menu and tracking link loads the app.
+/m/*  /index.html  200
+/o/*  /index.html  200

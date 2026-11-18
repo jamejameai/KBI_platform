@@ -1,0 +1,98 @@
+# ==============================================================================
+# Kampuchea Business Intelligence (KBI) — Full Local Dev Stack
+# Spins up MySQL 8.0, phpMyAdmin, KBI API & Customer Web Menu, and KBI AI Studio.
+#
+# Usage:
+#   docker compose up -d --build
+#   docker compose ps
+#   docker compose logs -f kbi-ai
+# ==============================================================================
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: angkor-mysql
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-angkor_root_pass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-kbi_menu}
+      MYSQL_USER: ${MYSQL_USER:-angkor}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-angkor_dev_pass}
+    ports:
+      - "3308:3306"
+    volumes:
+      - super-app_angkor_mysql_data:/var/lib/mysql
+      - ./database/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pangkor_root_pass"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    container_name: angkor-pma
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: angkor
+      PMA_PASSWORD: angkor_dev_pass
+    ports:
+      - "8082:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  kbi-ai:
+    build:
+      context: .
+      dockerfile: ai_studio/Dockerfile
+    container_name: kbi-ai
+    restart: unless-stopped
+    environment:
+      PORT: 8765
+      HOST: 0.0.0.0
+      KBI_STUDIO_HOST: 0.0.0.0
+      KBI_STUDIO_PORT: 8765
+    ports:
+      - "8765:8765"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8765/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  kbi-api:
+    build:
+      context: .
+      dockerfile: mysql_api/Dockerfile
+    container_name: kbi-api
+    restart: unless-stopped
+    environment:
+      PORT: 4000
+      HOST: 0.0.0.0
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USER: ${MYSQL_USER:-angkor}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-angkor_dev_pass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-kbi_menu}
+      KBI_AI_URL: ${KBI_AI_URL:-http://kbi-ai:8765}
+      # LOCAL DEV ONLY: the send-code response also carries the 6-digit code so
+      # the app can fill it in. Remove (or set to 0) on any public server.
+      KBI_DEV_OTP: ${KBI_DEV_OTP:-1}
+    ports:
+      - "4000:4000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      kbi-ai:
+        condition: service_started
+
+volumes:
+  super-app_angkor_mysql_data:
+    external: true

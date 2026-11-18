@@ -1,0 +1,145 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Portal\Assistant;
+use App\Livewire\Site\AiDemo;
+use App\Models\AiUsageRecord;
+use App\Services\Ai\AssistantService;
+use App\Services\Ai\DemoBusinessData;
+use App\Services\Ai\LiveBusinessData;
+use App\Services\Ai\Tools;
+use App\Services\InventoryService;
+use App\Services\ReportService;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/** Scenario 6: grounded, isolated, honest answers — with or without a provider. */
+class AiTest extends TestCase
+{
+    private function live($b): LiveBusinessData
+    {
+        return new LiveBusinessData($b, null, app(ReportService::class), app(InventoryService::class));
+    }
+
+    private function configureGroq(): void
+    {
+        config(['services.groq.key' => 'test-key', 'services.groq.model' => 'test-model', 'services.ai.provider' => 'groq']);
+    }
+
+    public function test_without_a_provider_answers_come_from_real_records_in_khmer(): void
+    {
+        config(['services.groq.key' => null]);
+        [$b, $owner] = $this->makeBusiness();
+        $v = $this->product($b, $owner, '12.50', '5.00');
+        $o = $this->posSale($b, $owner, [['variant_id' => $v->id, 'quantity' => 2]]);
+
+        $ans = app(AssistantService::class)->ask($this->live($b), 'តើថ្ងៃនេះហាងខ្ញុំលក់បានប៉ុន្មាន?', [], 'business', $b, $owner);
+        $this->assertSame('offline', $ans['source']);
+        $this->assertStringContainsString('$25.00', $ans['text']);
+        $this->assertMatchesRegularExpression('/\p{Khmer}/u', $ans['text']);
+        $this->assertDatabaseHas('ai_usage_records', ['business_id' => $b->id, 'status' => 'fallback']);
+    }
+
+    public function test_missing_data_is_reported_not_invented(): void
+    {
+        config(['services.groq.key' => null]);
+        [$b, $owner] = $this->makeBusiness();
+        $ans = app(AssistantService::class)->ask($this->live($b), 'How much did I sell today?', [], 'business', $b, $owner);
+        $this->assertStringContainsString('No sales or expenses have been recorded', $ans['text']);
+        $this->assertStringNotContainsString('$', $ans['text']);
+    }
+
+    public function test_provider_tool_calling_uses_only_this_businesss_data(): void
+    {
+        $this->configureGroq();
+        [$b, $owner] = $this->makeBusiness(attrs: ['name' => 'Alpha Shop']);
+        [$other, $otherOwner] = $this->makeBusiness(attrs: ['name' => 'Secret Rival']);
+        $v = $this->product($b, $owner, '3.00', '1.00');
+        $this->posSale($b, $owner, [['variant_id' => $v->id, 'quantity' => 1]]);
+        $vo = $this->product($other, $otherOwner, '99.00');
+        $this->posSale($other, $otherOwner, [['variant_id' => $vo->id, 'quantity' => 1]]);
+
+        Http::fake(['api.groq.com/*' => Http::sequence()
+            ->push(['choices' => [['message' => ['role' => 'assistant', 'content' => null, 'tool_calls' => [
+                ['id' => 'c1', 'type' => 'function', 'function' => ['name' => 'sales_summary', 'arguments' => '{"period":"today"}']]]]]],
+                'usage' => ['prompt_tokens' => 120, 'completion_tokens' => 10]])
+            ->push(['choices' => [['message' => ['role' => 'assistant', 'content' => 'You sold $3.00 today (estimated profit $2.00).']]],
+                'usage' => ['prompt_tokens' => 200, 'completion_tokens' => 20]])]);
+
+        $ans = app(AssistantService::class)->ask($this->live($b), 'How much did I sell today?', [], 'business', $b, $owner);
+        $this->assertSame('ai', $ans['source']);
+        $this->assertSame(['sales_summary'], $ans['tools']);
+        Http::assertSentCount(2);
+        Http::assertSent(function (Request $r) {
+            $body = json_encode($r->data(), JSON_UNESCAPED_UNICODE);
+
+            return ! str_contains($body, 'Secret Rival') && ! str_contains($body, '$99.00');
+        });
+        $second = Http::recorded()[1][0]->data();
+        $this->assertStringContainsString('$3.00', collect($second['messages'])->firstWhere('role', 'tool')['content']);
+        $rec = AiUsageRecord::where('business_id', $b->id)->where('status', 'ok')->firstOrFail();
+        $this->assertSame(320, $rec->prompt_tokens);
+        $this->assertSame('test-model', $rec->model);
+    }
+
+    public function test_provider_failure_falls_back_without_breaking(): void
+    {
+        $this->configureGroq();
+        [$b, $owner] = $this->makeBusiness();
+        Http::fake(['api.groq.com/*' => Http::response(['error' => 'boom'], 503)]);
+        $ans = app(AssistantService::class)->ask($this->live($b), 'What stock should I reorder?', [], 'business', $b, $owner);
+        $this->assertSame('offline', $ans['source']);
+        $this->assertDatabaseHas('ai_usage_records', ['business_id' => $b->id, 'status' => 'error', 'error_code' => 'http_503']);
+        $this->assertDatabaseHas('ai_usage_records', ['business_id' => $b->id, 'status' => 'fallback']);
+    }
+
+    public function test_unknown_tools_from_the_model_are_refused(): void
+    {
+        $this->assertSame(['error' => 'Unknown tool'], Tools::run(new DemoBusinessData, 'run_sql', ['q' => 'select * from users']));
+    }
+
+    public function test_monthly_ai_quota_is_enforced(): void
+    {
+        config(['services.groq.key' => null]);
+        [$b, $owner] = $this->makeBusiness();
+        $b->subscription->plan->entitlements()->where('key', 'ai_messages_per_month')->update(['value' => '1']);
+        $this->actAs($owner, $b);
+        Livewire::test(Assistant::class)->set('question', 'How much did I spend this week?')->call('ask')->assertHasNoErrors();
+        Livewire::test(Assistant::class)->set('question', 'And today?')->call('ask')->assertHasErrors('question');
+        $this->assertDatabaseHas('ai_usage_records', ['business_id' => $b->id, 'status' => 'limited']);
+    }
+
+    public function test_public_demo_only_ever_sees_sample_data(): void
+    {
+        $this->configureGroq();
+        [$b, $owner] = $this->makeBusiness(attrs: ['name' => 'Real Merchant']);
+        $v = $this->product($b, $owner, '55.55');
+        $this->posSale($b, $owner, [['variant_id' => $v->id, 'quantity' => 1]]);
+        $this->clearTenant();
+
+        Http::fake(['api.groq.com/*' => Http::sequence()
+            ->push(['choices' => [['message' => ['content' => null, 'tool_calls' => [['id' => 'x', 'type' => 'function', 'function' => ['name' => 'sales_summary', 'arguments' => '{"period":"today"}']]]]]]])
+            ->push(['choices' => [['message' => ['content' => 'Sample shop sold $187.50 today (sample data).']]]])]);
+
+        Livewire::test(AiDemo::class)->set('question', 'How much did we sell today?')->call('ask')->assertSee('$187.50');
+        Http::assertSent(function (Request $r) {
+            $body = json_encode($r->data(), JSON_UNESCAPED_UNICODE);
+
+            return ! str_contains($body, 'Real Merchant') && ! str_contains($body, '55.55');
+        });
+        $this->assertStringContainsString('SAMPLE DEMO DATA', json_encode(Http::recorded()[1][0]->data()));
+        $this->assertDatabaseHas('ai_usage_records', ['scope' => 'demo', 'business_id' => null]);
+    }
+
+    public function test_demo_is_rate_limited_per_visitor(): void
+    {
+        config(['services.groq.key' => null]);
+        foreach (range(1, 6) as $_) {
+            Livewire::test(AiDemo::class)->set('question', 'stock?')->call('ask')->assertHasNoErrors();
+        }
+        Livewire::test(AiDemo::class)->set('question', 'stock?')->call('ask')->assertHasErrors('question');
+    }
+}

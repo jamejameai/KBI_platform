@@ -1,0 +1,42 @@
+services:
+  kbi-ai:
+    build:
+      context: .
+      dockerfile: ai_studio/Dockerfile
+    container_name: kbi-ai
+    restart: unless-stopped
+    environment:
+      PORT: 8765
+      HOST: 0.0.0.0
+      KBI_STUDIO_HOST: 0.0.0.0
+      KBI_STUDIO_PORT: 8765
+    ports:
+      - "8765:8765"
+    networks:
+      - super-app_default
+
+  kbi-api:
+    build:
+      context: .
+      dockerfile: mysql_api/Dockerfile
+    container_name: kbi-api
+    restart: unless-stopped
+    environment:
+      PORT: 4000
+      HOST: 0.0.0.0
+      MYSQL_HOST: ${MYSQL_HOST:-angkor-mysql}
+      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      MYSQL_USER: ${MYSQL_USER:-angkor}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-angkor_dev_pass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-kbi_menu}
+      KBI_AI_URL: ${KBI_AI_URL:-http://kbi-ai:8765}
+    ports:
+      - "4000:4000"
+    depends_on:
+      - kbi-ai
+    networks:
+      - super-app_default
+
+networks:
+  super-app_default:
+    external: true

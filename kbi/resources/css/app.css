@@ -1,0 +1,185 @@
+/*
+ * KBI design system — single source of truth for tokens and primitives.
+ * Direction: minimal, Apple-inspired, original. Colour only carries meaning
+ * (green = money in / positive, red = loss / destructive, orange = low stock).
+ */
+@import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/kantumruy-pro';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../../app/**/*.php';
+
+@theme {
+    /* Brand palette */
+    --color-white: #ffffff;
+    --color-ink: #171a18;          /* primary text, primary buttons */
+    --color-gray: #858c87;         /* brand gray: icons, borders, large text only */
+    --color-muted: #5f6661;        /* secondary text (≥ 5.9:1 on white) */
+    --color-mist: #f3f5f3;         /* grouped background */
+    --color-leaf: #a9d2b4;         /* light green accent (fills only, never text) */
+    --color-sage: #dcebdd;         /* pale green surfaces / selection */
+    --color-line: #e3e7e3;         /* hairline separators */
+
+    /* Semantic (restrained) */
+    --color-positive: #2f7d4f;     /* money in, success text */
+    --color-negative: #b42318;     /* loss, destructive */
+    --color-caution: #c4570a;      /* low-stock dot, warnings */
+
+    /* Typography */
+    --font-sans: 'Plus Jakarta Sans Variable', 'Kantumruy Pro Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-khmer: 'Kantumruy Pro Variable', 'Plus Jakarta Sans Variable', ui-sans-serif, sans-serif;
+
+    /* Radii */
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-card: 14px;
+    --radius-xl: 20px;
+
+    /* Elevation is reserved for floating layers (menus, dialogs, toasts) */
+    --shadow-pop: 0 1px 2px rgb(23 26 24 / 0.06), 0 12px 32px -8px rgb(23 26 24 / 0.18);
+    --shadow-bar: 0 -1px 0 var(--color-line);
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --duration-fast: 140ms;
+    --duration-base: 220ms;
+    --duration-slow: 380ms;
+
+    --animate-fade-up: fade-up var(--duration-slow) var(--ease-out) both;
+    --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
+    --animate-shimmer: shimmer 1.4s linear infinite;
+
+    @keyframes fade-up {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: none; }
+    }
+    @keyframes pulse-soft {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.45; }
+    }
+    @keyframes shimmer {
+        from { background-position: -200% 0; }
+        to { background-position: 200% 0; }
+    }
+}
+
+@layer base {
+    html {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+        font-size: 16px;
+    }
+    html:lang(km) { --font-sans: var(--font-khmer); }
+    html:lang(km) body { line-height: 1.7; }
+    body { @apply bg-white text-ink font-sans; }
+    :lang(km) h1, :lang(km) h2, :lang(km) h3 { line-height: 1.45; letter-spacing: 0; }
+    h1, h2, h3 { letter-spacing: -0.02em; text-wrap: balance; }
+    ::selection { background: var(--color-sage); }
+    :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; border-radius: 6px; }
+    [x-cloak] { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+}
+
+@layer components {
+    /* Buttons — one shape, four intents */
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-[var(--radius-md)] text-[15px] font-semibold
+            whitespace-nowrap select-none cursor-pointer
+            transition-[transform,background-color,color,box-shadow,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)]
+            active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none;
+    }
+    .btn-sm { @apply h-8 px-3 text-sm rounded-[var(--radius-sm)]; }
+    .btn-lg { @apply h-12 px-6 text-base; }
+    .btn-primary { @apply bg-ink text-white hover:bg-black; }
+    .btn-secondary { @apply bg-white text-ink ring-1 ring-inset ring-line hover:bg-mist; }
+    .btn-ghost { @apply bg-transparent text-ink hover:bg-mist; }
+    .btn-accent { @apply bg-leaf text-ink hover:bg-[#9cc9a9]; }
+    .btn-danger { @apply bg-white text-negative ring-1 ring-inset ring-line hover:bg-[#fdf3f2]; }
+    .btn-icon { @apply h-10 w-10 px-0; }
+
+    /* Forms */
+    .label { @apply block text-sm font-medium text-ink mb-1.5; }
+    .hint { @apply mt-1.5 text-[13px] text-muted; }
+    .error { @apply mt-1.5 text-[13px] text-negative; }
+    .input {
+        @apply block w-full h-11 rounded-[var(--radius-md)] bg-white px-3.5 text-[15px] text-ink
+            ring-1 ring-inset ring-line placeholder:text-gray
+            transition-shadow duration-[var(--duration-fast)]
+            focus:outline-none focus:ring-2 focus:ring-ink;
+    }
+    textarea.input { @apply h-auto py-2.5 min-h-24; }
+    select.input { @apply pr-9 appearance-none bg-no-repeat bg-[right_0.75rem_center] bg-[length:16px];
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6661' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+    .input[aria-invalid='true'] { @apply ring-negative; }
+    .checkbox { @apply h-5 w-5 rounded-md accent-ink cursor-pointer; }
+
+    /* Surfaces */
+    .card { @apply bg-white rounded-[var(--radius-card)]; }
+    .card-pad { @apply p-5 sm:p-6; }
+    .divide-hair > * + * { border-top: 1px solid var(--color-line); }
+    .pop { @apply bg-white rounded-[var(--radius-card)] shadow-[var(--shadow-pop)] ring-1 ring-black/5; }
+
+    /* Typography helpers */
+    .page-title { @apply text-[28px] sm:text-[32px] font-bold tracking-tight text-ink; }
+    .section-title { @apply text-[17px] font-semibold text-ink; }
+    .eyebrow { @apply text-[13px] font-semibold uppercase tracking-[0.08em] text-muted; }
+    .stat-value { @apply text-[26px] font-bold tracking-tight tabular-nums text-ink; }
+
+    /* Tables */
+    .table { @apply w-full text-[15px]; }
+    .table th { @apply text-left text-[13px] font-medium text-muted px-4 py-3 whitespace-nowrap; }
+    .table td { @apply px-4 py-3.5 border-t border-line align-middle; }
+    .table tbody tr { @apply transition-colors duration-[var(--duration-fast)]; }
+    .table tbody tr:hover { @apply bg-mist/60; }
+
+    /* Badges — neutral by default, colour only for meaning */
+    .badge { @apply inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[12.5px] font-medium bg-mist text-ink whitespace-nowrap; }
+    .badge-positive { @apply bg-sage text-positive; }
+    .badge-negative { @apply bg-[#fdecea] text-negative; }
+    .badge-dark { @apply bg-ink text-white; }
+    .dot { @apply inline-block h-2 w-2 rounded-full; }
+
+    /* Navigation */
+    .nav-item {
+        @apply flex items-center gap-3 h-10 px-3 rounded-[var(--radius-md)] text-[15px] font-medium text-muted
+            transition-colors duration-[var(--duration-fast)] hover:bg-white hover:text-ink;
+    }
+    .nav-item[aria-current='page'] { @apply bg-white text-ink; }
+    .nav-item svg { @apply h-[18px] w-[18px] shrink-0; }
+
+    /* Segmented control */
+    .segmented { @apply inline-flex p-1 rounded-[var(--radius-md)] bg-mist gap-1; }
+    .segmented > * { @apply h-8 px-3 rounded-[8px] text-sm font-medium text-muted transition-all duration-[var(--duration-fast)] cursor-pointer; }
+    .segmented > [aria-selected='true'] { @apply bg-white text-ink shadow-[0_1px_2px_rgb(23_26_24/0.08)]; }
+
+    /* Loading */
+    .skeleton {
+        @apply rounded-md;
+        background: linear-gradient(90deg, var(--color-mist) 25%, #e9ece9 50%, var(--color-mist) 75%);
+        background-size: 200% 100%;
+        animation: var(--animate-shimmer);
+    }
+
+    /* Marketing scroll reveal (progressive: content is visible without JS) */
+    .js .reveal { opacity: 0; transform: translateY(14px); transition: opacity var(--duration-slow) var(--ease-out), transform var(--duration-slow) var(--ease-out); }
+    .js .reveal.is-visible { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    .js .reveal { opacity: 1; transform: none; }
+}
+
+@media print {
+    .no-print { display: none !important; }
+    body { background: #fff; }
+}
