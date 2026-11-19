@@ -7,7 +7,7 @@
     $nav = [
         [__('Overview'), [
             ['app.dashboard', 'layout-dashboard', __('Dashboard'), $can('dashboard.view')],
-            ['app.assistant', 'sparkles', __('Assistant'), $can('ai.use')],
+            ['app.assistant', 'angkor-ai', __('Assistant'), $can('ai.use')],
         ]],
         [__('Sell'), [
             ['app.pos', 'shopping-cart', __('Point of sale'), $can('pos.use')],

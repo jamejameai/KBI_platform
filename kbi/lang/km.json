@@ -505,5 +505,18 @@
     "Use KBI in your browser": "ប្រើ KBI ក្នុងកម្មវិធីរុករក",
     "Download APK": "ទាញយក APK",
     "Yes": "បាទ/ចាស",
-    "No": "ទេ"
+    "No": "ទេ",
+    "Customers order right from the table.": "អតិថិជនកុម្ម៉ង់ដោយផ្ទាល់ពីតុ។",
+    "They scan the QR code on the table, choose and send — no app to install. The order arrives with the table number.": "ពួកគេស្កេន QR នៅលើតុ ជ្រើសរើស ហើយផ្ញើ — មិនចាំបាច់ដំឡើងកម្មវិធីទេ។ ការកុម្ម៉ង់មកដល់ជាមួយលេខតុ។",
+    "The kitchen sees it instantly.": "ផ្ទះបាយឃើញភ្លាមៗ។",
+    "Sales, stock and profit update on their own.": "ការលក់ ស្តុក និងចំណេញ ធ្វើបច្ចុប្បន្នភាពដោយស្វ័យប្រវត្តិ។",
+    "One order. Every part of your business.": "ការកុម្ម៉ង់មួយ ភ្ជាប់គ្រប់ផ្នែកនៃអាជីវកម្មរបស់អ្នក។",
+    "Chapters": "ជំពូក",
+    "Pause video": "ផ្អាកវីដេអូ",
+    "Play video": "ចាក់វីដេអូ",
+    "KBI film: a table order goes to the kitchen, the dashboard and the AI assistant.": "វីដេអូ KBI៖ ការកុម្ម៉ង់ពីតុ ទៅដល់ផ្ទះបាយ ផ្ទាំងគ្រប់គ្រង និងជំនួយការ AI។",
+    "Every completed order updates revenue, stock and the profit estimate. Low-stock alerts appear before you run out.": "រាល់ការកុម្ម៉ង់ដែលបានបញ្ចប់ ធ្វើបច្ចុប្បន្នភាពចំណូល ស្តុក និងការប៉ាន់ស្មានចំណេញ។ ការជូនដំណឹងស្តុកជិតអស់ បង្ហាញមុនពេលទំនិញអស់។",
+    "Home": "ទំព័រដើម",
+    "Your AI assistant speaks Khmer and English": "ជំនួយការ AI របស់អ្នក និយាយភាសាខ្មែរ និងអង់គ្លេស",
+    "Sales, stock, orders and profit — in Khmer and English.": "ការលក់ ស្តុក ការកុម្ម៉ង់ និងចំណេញ — ជាភាសាខ្មែរ និងអង់គ្លេស។"
 }

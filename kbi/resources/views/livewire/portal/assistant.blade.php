@@ -13,7 +13,7 @@
     <div class="flex-1 space-y-4" aria-live="polite">
         @if ($messages->isEmpty())
             <div class="card card-pad text-center">
-                <span class="inline-grid place-items-center h-12 w-12 rounded-full bg-sage mb-3">{{ icon_svg('sparkles', 'h-5 w-5') }}</span>
+                <x-ai-avatar :size="56" class="mb-3 inline-block" />
                 <p class="section-title">{{ __('What would you like to know?') }}</p>
                 <div class="mt-4 flex flex-wrap justify-center gap-2">
                     @foreach ([__('Summarize today’s business performance'), __('Which products made the most profit this month?'), __('How much did I spend this week?'), __('What stock should I reorder?'), 'តើថ្ងៃនេះហាងខ្ញុំលក់បានប៉ុន្មាន?', 'តើអតិថិជនណាខ្លះជំពាក់?'] as $s)
@@ -30,7 +30,8 @@
             </div>
         @endforeach
         <div wire:loading.flex wire:target="ask" class="justify-start">
-            <div class="bg-white rounded-[18px] rounded-bl-md px-4 py-3 flex gap-1.5" aria-label="{{ __('Thinking') }}">
+            <div class="bg-white rounded-[18px] rounded-bl-md pl-2 pr-4 py-2 flex items-center gap-1.5" role="status" aria-label="{{ __('Thinking') }}">
+                <x-ai-avatar :size="28" :thinking="true" class="mr-1" />
                 <span class="h-2 w-2 rounded-full bg-gray animate-[pulse-soft_1s_ease-in-out_infinite]"></span>
                 <span class="h-2 w-2 rounded-full bg-gray animate-[pulse-soft_1s_ease-in-out_0.2s_infinite]"></span>
                 <span class="h-2 w-2 rounded-full bg-gray animate-[pulse-soft_1s_ease-in-out_0.4s_infinite]"></span>

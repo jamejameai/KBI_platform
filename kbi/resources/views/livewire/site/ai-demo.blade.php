@@ -1,7 +1,7 @@
 <div class="card overflow-hidden flex flex-col {{ $compact ? 'h-[460px]' : 'min-h-[520px]' }}">
     <div class="flex items-center justify-between px-5 py-3.5 border-b border-line">
         <div class="flex items-center gap-2.5">
-            <span class="grid place-items-center h-8 w-8 rounded-full bg-sage">{{ icon_svg('sparkles', 'h-4 w-4') }}</span>
+            <x-ai-avatar :size="36" />
             <div><p class="text-[15px] font-semibold leading-tight">{{ __('KBI Assistant') }}</p><p class="text-[12px] text-muted">{{ __('Sample shop: Sokha Coffee & Num Pang') }}</p></div>
         </div>
         <span class="badge">{{ __('Sample data') }}</span>
@@ -21,7 +21,8 @@
             </div>
         @endforeach
         <div wire:loading.flex wire:target="ask" class="justify-start">
-            <div class="bg-white rounded-[18px] rounded-bl-md px-4 py-3 flex gap-1.5" role="status" aria-label="{{ __('Thinking') }}">
+            <div class="bg-white rounded-[18px] rounded-bl-md pl-2 pr-4 py-2 flex items-center gap-1.5" role="status" aria-label="{{ __('Thinking') }}">
+                <x-ai-avatar :size="28" :thinking="true" class="mr-1" />
                 <span class="h-2 w-2 rounded-full bg-gray animate-[pulse-soft_1s_ease-in-out_infinite]"></span>
                 <span class="h-2 w-2 rounded-full bg-gray animate-[pulse-soft_1s_ease-in-out_0.2s_infinite]"></span>
                 <span class="h-2 w-2 rounded-full bg-gray animate-[pulse-soft_1s_ease-in-out_0.4s_infinite]"></span>

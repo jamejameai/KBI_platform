@@ -9,7 +9,7 @@
         ['admin.cms', 'file-text', __('Website content'), true],
         ['admin.inbox', 'mail', __('Inbox'), true],
         ['admin.releases', 'smartphone', __('App releases'), $super],
-        ['admin.ai', 'sparkles', __('AI'), $super],
+        ['admin.ai', 'angkor-ai', __('AI'), $super],
         ['admin.audit', 'shield', __('Audit log'), true],
     ];
 @endphp

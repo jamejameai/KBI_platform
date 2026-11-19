@@ -7,44 +7,56 @@
 <body class="min-h-screen flex flex-col">
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 btn btn-primary">{{ __('Skip to content') }}</a>
 
-<header x-data="{ open: false, scrolled: false }" @scroll.window="scrolled = window.scrollY > 8"
-        :class="scrolled ? 'bg-white/90 backdrop-blur-md shadow-[0_1px_0_var(--color-line)]' : 'bg-white'"
-        class="sticky top-0 z-40 transition-[background-color,box-shadow] duration-[var(--duration-base)]">
-    <nav class="mx-auto max-w-6xl h-16 px-5 flex items-center gap-6" aria-label="{{ __('Main') }}">
-        <a href="{{ route('home') }}" class="shrink-0" aria-label="KBI home"><x-logo :size="34" /></a>
-        <div class="hidden lg:flex items-center gap-1 text-[15px]">
-            @foreach ([['features', __('Features')], ['solutions', __('Solutions')], ['pricing', __('Pricing')], ['demo', __('AI demo')], ['about', __('About')]] as [$r, $label])
-                <a href="{{ route($r) }}" class="px-3 py-2 rounded-lg font-medium {{ request()->routeIs($r) ? 'text-ink' : 'text-muted hover:text-ink' }} transition-colors"
-                   @if (request()->routeIs($r)) aria-current="page" @endif>{{ $label }}</a>
-            @endforeach
-        </div>
-        <div class="ml-auto hidden sm:flex items-center gap-2">
-            <x-lang-switch />
-            @auth
-                <a href="{{ auth()->user()->isPlatformAdmin() && ! auth()->user()->activeMemberships()->exists() ? route('admin.overview') : route('app.dashboard') }}" class="btn btn-primary btn-sm">{{ __('Open KBI') }}</a>
-            @else
-                <a href="{{ route('login') }}" class="btn btn-ghost btn-sm">{{ __('Log in') }}</a>
-                <a href="{{ route('register') }}" class="btn btn-primary btn-sm">{{ __('Start free') }}</a>
-            @endauth
-        </div>
-        <button type="button" class="ml-auto sm:ml-0 lg:hidden btn btn-ghost btn-icon" @click="open = !open" :aria-expanded="open" aria-controls="mobile-nav" aria-label="{{ __('Menu') }}">
-            <span x-show="!open">{{ icon_svg('menu') }}</span><span x-show="open" x-cloak>{{ icon_svg('x') }}</span>
-        </button>
-    </nav>
-    <div id="mobile-nav" x-show="open" x-cloak x-collapse class="lg:hidden border-t border-line bg-white">
-        <div class="px-5 py-4 flex flex-col gap-1">
-            @foreach ([['features', __('Features')], ['solutions', __('Solutions')], ['pricing', __('Pricing')], ['demo', __('AI demo')], ['about', __('About')], ['contact', __('Contact')]] as [$r, $label])
-                <a href="{{ route($r) }}" class="py-2.5 text-[17px] font-medium">{{ $label }}</a>
-            @endforeach
-            <div class="flex items-center gap-2 pt-3 mt-2 border-t border-line">
-                <x-lang-switch />
+<header x-data="kbiNav" class="site-nav" :class="{ 'is-scrolled': scrolled, 'is-hidden': hidden, 'is-open': open }" @keydown.escape.window="open = false">
+    @php($links = [['features', __('Features')], ['solutions', __('Solutions')], ['pricing', __('Pricing')], ['demo', __('AI demo')], ['about', __('About')]])
+    <div class="site-nav-bar">
+        <nav class="site-nav-inner" aria-label="{{ __('Main') }}">
+            <a href="{{ route('home') }}" class="site-nav-logo" aria-label="KBI — {{ __('Home') }}">
+                <img src="{{ asset('images/kbi-logo-wordmark.png') }}" alt="" width="54" height="30" decoding="async">
+                <span class="site-nav-tagline" aria-hidden="true">Khmer Business<br>Intelligence</span>
+            </a>
+            <div class="site-nav-links" x-ref="links" @mouseleave="pill.o = 0">
+                <span class="site-nav-pill" :style="`transform: translateX(${pill.x}px); width: ${pill.w}px; opacity: ${pill.o}`" aria-hidden="true"></span>
+                @foreach ($links as [$r, $label])
+                    <a href="{{ route($r) }}" class="site-nav-link {{ request()->routeIs($r) ? 'is-active' : '' }}" @mouseenter="hover($el)" @focus="hover($el)"
+                       @if (request()->routeIs($r)) aria-current="page" @endif>{{ $label }}</a>
+                @endforeach
+            </div>
+            <div class="site-nav-actions">
+            <div class="hidden sm:flex items-center gap-1">
+                <x-lang-switch class="!h-9 !px-3 !text-[14px] text-muted hover:text-ink" />
+                <span class="h-5 w-px bg-line mx-1.5" aria-hidden="true"></span>
                 @auth
-                    <a href="{{ route('app.dashboard') }}" class="btn btn-primary btn-sm ml-auto">{{ __('Open KBI') }}</a>
+                    <a href="{{ auth()->user()->isPlatformAdmin() && ! auth()->user()->activeMemberships()->exists() ? route('admin.overview') : route('app.dashboard') }}" class="btn btn-primary btn-sm !h-9 !px-4 group">{{ __('Open KBI') }} <span class="transition-transform duration-[var(--duration-base)] group-hover:translate-x-0.5" aria-hidden="true">→</span></a>
                 @else
-                    <a href="{{ route('login') }}" class="btn btn-secondary btn-sm ml-auto">{{ __('Log in') }}</a>
-                    <a href="{{ route('register') }}" class="btn btn-primary btn-sm">{{ __('Start free') }}</a>
+                    <a href="{{ route('login') }}" class="btn btn-ghost btn-sm !h-9 !px-3.5 !text-[14px]">{{ __('Log in') }}</a>
+                    <a href="{{ route('register') }}" class="btn btn-primary btn-sm !h-9 !px-4 !text-[14px] group">{{ __('Start free') }} <span class="transition-transform duration-[var(--duration-base)] group-hover:translate-x-0.5" aria-hidden="true">→</span></a>
                 @endauth
             </div>
+            <button type="button" class="site-nav-burger sm:ml-2" @click="open = !open" :aria-expanded="open.toString()" aria-controls="mobile-nav" aria-label="{{ __('Menu') }}">
+                <span></span><span></span>
+            </button>
+            </div>
+        </nav>
+    </div>
+
+    <div id="mobile-nav" class="site-nav-sheet" x-show="open" x-cloak
+         x-transition:enter="transition duration-300 ease-[var(--ease-out)]" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+         x-transition:leave="transition duration-200 ease-[var(--ease-in)]" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+        <nav class="flex flex-col" aria-label="{{ __('Menu') }}">
+            @foreach ([...$links, ['contact', __('Contact')]] as $i => [$r, $label])
+                <a href="{{ route($r) }}" class="site-nav-sheet-link" style="--i: {{ $i }}" @click="open = false"
+                   @if (request()->routeIs($r)) aria-current="page" @endif>{{ $label }} <span aria-hidden="true">→</span></a>
+            @endforeach
+        </nav>
+        <div class="mt-auto pt-6 border-t border-line flex flex-col gap-3">
+            @auth
+                <a href="{{ route('app.dashboard') }}" class="btn btn-primary btn-lg w-full">{{ __('Open KBI') }}</a>
+            @else
+                <a href="{{ route('register') }}" class="btn btn-primary btn-lg w-full">{{ __('Start free') }}</a>
+                <a href="{{ route('login') }}" class="btn btn-secondary btn-lg w-full">{{ __('Log in') }}</a>
+            @endauth
+            <x-lang-switch class="self-center" />
         </div>
     </div>
 </header>

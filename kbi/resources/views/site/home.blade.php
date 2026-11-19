@@ -7,59 +7,49 @@
         <div class="bg-mist text-center text-[14px] py-2.5 px-4"><span class="font-medium">{{ loc($announcement, 'title') }}</span> <span class="text-muted">{{ \Illuminate\Support\Str::limit(loc($announcement, 'body'), 120) }}</span></div>
     @endif
 
-    {{-- Hero --}}
-    <section class="relative overflow-hidden">
-        <div class="mx-auto max-w-6xl px-5 pt-16 sm:pt-24 pb-12 text-center">
-            <p class="eyebrow animate-[fade-up_var(--duration-slow)_var(--ease-out)_both]">Khmer Business Intelligence</p>
-            <h1 class="mt-4 text-[40px] sm:text-[64px] font-bold leading-[1.05] tracking-[-0.035em] text-balance max-w-4xl mx-auto animate-[fade-up_var(--duration-slow)_var(--ease-out)_80ms_both]">
+    {{-- Hero: Angkor Wat at sunrise is the picture; the headline sits in the sky above it. --}}
+    <section class="hero relative overflow-hidden" x-data x-parallax aria-labelledby="hero-title">
+        <div class="hero-sky" aria-hidden="true"></div>
+
+        <div class="hero-copy relative z-[2] mx-auto w-full max-w-6xl px-5 text-center">
+            <a href="{{ route('demo') }}" class="hero-announce group animate-[fade-up_var(--duration-slow)_var(--ease-out)_both]">
+                <x-ai-avatar :size="18" />
+                <span class="hero-announce-new">{{ __('New') }}</span>
+                <span class="hero-announce-text">{{ __('Your AI assistant speaks Khmer and English') }}</span>
+                <span class="hero-announce-arrow" aria-hidden="true">→</span>
+            </a>
+            <h1 id="hero-title" class="hero-title animate-[fade-up_var(--duration-slow)_var(--ease-out)_80ms_both]">
                 {{ $t('hero', 'title', __('Run your whole business in one place.')) }}
             </h1>
-            <p class="mt-5 text-lg sm:text-xl text-muted max-w-2xl mx-auto animate-[fade-up_var(--duration-slow)_var(--ease-out)_160ms_both]">
-                {{ $t('hero', 'body', __('Sales, stock, QR ordering, customer debts and profit — connected, in Khmer and English, with an assistant that answers from your real numbers.')) }}
+            <p class="hero-lead animate-[fade-up_var(--duration-slow)_var(--ease-out)_160ms_both]">
+                {{ __('Sales, stock, orders and profit — in Khmer and English.') }}
             </p>
-            <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center animate-[fade-up_var(--duration-slow)_var(--ease-out)_240ms_both]">
-                <a href="{{ route('register') }}" class="btn btn-primary btn-lg">{{ __('Start free') }}</a>
-                <a href="#demo" class="btn btn-secondary btn-lg">{{ __('See it work') }}</a>
+            <div class="hero-ctas animate-[fade-up_var(--duration-slow)_var(--ease-out)_240ms_both]">
+                <a href="{{ route('register') }}" class="btn btn-primary btn-lg group">{{ __('Start free') }} <span class="transition-transform duration-[var(--duration-base)] group-hover:translate-x-0.5" aria-hidden="true">→</span></a>
+                <a href="#film" class="btn btn-secondary btn-lg bg-white/80 backdrop-blur">{{ __('See it work') }} <span aria-hidden="true">↓</span></a>
             </div>
-            <p class="mt-4 text-[13px] text-muted">{{ __('Free plan available · No card needed · Works on any phone or computer') }}</p>
         </div>
 
-        {{-- Product preview (sample data) --}}
-        <div class="mx-auto max-w-5xl px-5 pb-20" x-data x-reveal>
-            <div class="rounded-[28px] bg-mist p-3 sm:p-5">
-                <div class="rounded-[20px] bg-white overflow-hidden ring-1 ring-black/5">
-                    <div class="flex items-center justify-between px-5 py-3 border-b border-line">
-                        <div class="flex items-center gap-2"><x-logo :size="24" /><span class="text-sm font-semibold">Sokha Coffee</span></div>
-                        <span class="badge">{{ __('Sample data') }}</span>
-                    </div>
-                    <div class="p-5 grid grid-cols-2 lg:grid-cols-4 gap-3 bg-mist/60">
-                        @foreach ([[__('Sales today'), '$187.50', '46 '.__('orders')], [__('Expenses'), '$24.00', __('Ingredients')], [__('Gross profit (est.)'), '$116.30', __('62% margin')], [__('Customers owe'), '$86.50', '4 '.__('customers')]] as [$l, $v, $h])
-                            <div class="card p-4 text-left"><p class="text-[12.5px] text-muted">{{ $l }}</p><p class="mt-1 text-xl font-bold tabular-nums">{{ $v }}</p><p class="text-[12px] text-muted">{{ $h }}</p></div>
-                        @endforeach
-                    </div>
-                    <div class="px-5 pb-5 bg-mist/60 grid lg:grid-cols-3 gap-3">
-                        <div class="card p-4 lg:col-span-2 text-left">
-                            <p class="text-sm font-semibold">{{ __('Last 14 days') }}</p>
-                            <div class="mt-4 flex items-end gap-1.5 h-28" aria-hidden="true">
-                                @foreach ([42, 55, 48, 61, 58, 70, 66, 52, 63, 74, 69, 80, 77, 88] as $i => $h)
-                                    <span class="flex-1 rounded-t bg-ink animate-[fade-up_var(--duration-slow)_var(--ease-out)_both]" style="height: {{ $h }}%; animation-delay: {{ 300 + $i * 30 }}ms"></span>
-                                @endforeach
-                            </div>
-                        </div>
-                        <div class="card p-4 text-left">
-                            <p class="text-sm font-semibold">{{ __('Kitchen') }}</p>
-                            @foreach ([['#1046', __('Table 4'), '2× Iced milk coffee'], ['#1047', __('Takeaway'), '1× Num pang'], ['#1048', __('Table 2'), '3× Green milk tea']] as $i => [$n, $w, $it])
-                                <div class="mt-3 flex items-center gap-3 {{ $i ? 'pt-3 border-t border-line' : '' }}">
-                                    <span class="font-bold tabular-nums text-sm">{{ $n }}</span><span class="text-[13px] flex-1"><span class="block font-medium">{{ $w }}</span><span class="text-muted">{{ $it }}</span></span>
-                                    @if (! $i)<span class="badge badge-dark !h-5 text-[11px]">{{ __('New') }}</span>@endif
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
+        <div class="hero-angkor" aria-hidden="true">@include('site.partials.angkor')</div>
+    </section>
+
+    {{-- Product film: grows to fill the screen, then holds for a moment so the introduction is seen. --}}
+    <section id="film" class="film-section" x-data="kbiFilm" aria-label="{{ __('KBI film: a table order goes to the kitchen, the dashboard and the AI assistant.') }}">
+        <div class="film-pin" x-ref="pin">
+            <div class="film-sticky">
+                <div class="film" x-ref="frame">
+                    <video x-ref="video" class="block w-full h-full object-cover" muted loop playsinline preload="metadata" @click="toggle()"
+                           poster="{{ asset('videos/kbi-hero-poster.jpg') }}" data-still="{{ asset('videos/kbi-hero-still.jpg') }}" width="1920" height="1080" aria-hidden="true">
+                        <source src="{{ asset('videos/kbi-hero-720.mp4') }}" type="video/mp4" media="(max-width: 767px)">
+                        <source src="{{ asset('videos/kbi-hero-1080.mp4') }}" type="video/mp4">
+                        <source src="{{ asset('videos/kbi-hero-1080.webm') }}" type="video/webm">
+                    </video>
                 </div>
             </div>
         </div>
     </section>
+
+    @include('site.partials.story')
 
     {{-- One platform --}}
     <section class="mx-auto max-w-6xl px-5 py-20" aria-labelledby="platform-title">
@@ -74,7 +64,7 @@
                 ['wallet', 'feature_finance', __('Sales & finance'), __('Revenue, expenses, profit estimates, cash flow and a customer debt book.')],
                 ['boxes', 'feature_inventory', __('Inventory'), __('Stock by branch, purchases, transfers and low-stock alerts — every change recorded.')],
                 ['qr-code', 'feature_ordering', __('Digital ordering'), __('QR menus per table and an online store. Customers order without an app.')],
-                ['sparkles', 'feature_ai', __('AI intelligence'), __('Ask in Khmer or English. Answers come from your real records — never made up.')],
+                ['angkor-ai', 'feature_ai', __('AI intelligence'), __('Ask in Khmer or English. Answers come from your real records — never made up.')],
             ] as $i => [$icon, $key, $title, $text])
                 <div x-data x-reveal style="transition-delay: {{ $i * 60 }}ms">
                     <span class="text-ink">{{ icon_svg($icon, 'h-6 w-6') }}</span>
@@ -163,17 +153,67 @@
         </div>
     </section>
 
-    {{-- Solutions --}}
-    <section class="mx-auto max-w-6xl px-5 py-20" aria-labelledby="sol-title">
+    {{-- Solutions: each business type plays a small live scene once its card slides in. Scenes use sample data. --}}
+    <section class="mx-auto max-w-6xl px-5 py-24" aria-labelledby="sol-title">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4" x-data x-reveal>
-            <div class="max-w-xl"><p class="eyebrow">{{ __('Solutions') }}</p><h2 id="sol-title" class="mt-3 text-[32px] sm:text-[40px] font-bold tracking-tight">{{ __('Built for how your business works.') }}</h2></div>
+            <div class="max-w-xl"><p class="eyebrow">{{ __('Solutions') }}</p><h2 id="sol-title" class="mt-3 text-[32px] sm:text-[44px] font-bold leading-[1.08] tracking-tight">{{ __('Built for how your business works.') }}</h2></div>
             <a href="{{ route('solutions') }}" class="font-semibold underline underline-offset-4">{{ __('All solutions') }} →</a>
         </div>
-        <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            @foreach ([[__('Cafés & restaurants'), __('Table QR ordering, modifiers like size and sugar, kitchen display.')], [__('Shops & mini-marts'), __('Barcode POS, stock by branch, supplier purchases and low-stock alerts.')],
-                [__('Clothing & electronics'), __('Variants by size and colour, SKU tracking and stock per variant.')], [__('Salons & services'), __('Services with duration, appointments and staff assignment.')]] as $i => [$title, $text])
-                <div class="rounded-[var(--radius-card)] bg-mist p-6" x-data x-reveal style="transition-delay: {{ $i * 60 }}ms"><h3 class="font-semibold">{{ $title }}</h3><p class="mt-2 text-[15px] text-muted">{{ $text }}</p></div>
-            @endforeach
+        <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {{-- Cafés & restaurants: orders keep arriving from table QR codes --}}
+            <article class="sol-card" x-data x-reveal style="--i: 0">
+                <div class="sol-vis sol-cafe" aria-hidden="true">
+                    <div class="sol-tent"><span class="sol-tent-qr">{{ icon_svg('qr-code', 'h-7 w-7') }}</span><span>Table 4</span></div>
+                    <div class="sol-ticker"><div class="sol-ticker-track">
+                        @foreach ([['#1046', 'Table 4', '$3.00'], ['#1047', 'Takeaway', '$2.50'], ['#1048', 'Table 3', '$5.75'], ['#1049', 'Table 7', '$3.25'], ['#1046', 'Table 4', '$3.00']] as [$n, $w, $v])
+                            <p class="sol-row"><b>{{ $n }}</b><em>{{ $v }}</em><span>{{ $w }}</span></p>
+                        @endforeach
+                    </div></div>
+                    <img class="sol-cup" src="{{ asset('images/story/iced-milk-coffee.webp') }}" alt="" width="64" height="64" loading="lazy">
+                </div>
+                <div class="sol-copy"><h3>{{ __('Cafés & restaurants') }}</h3><p>{{ __('Table QR ordering, modifiers like size and sugar, kitchen display.') }}</p></div>
+            </article>
+
+            {{-- Shops & mini-marts: scan, the receipt builds itself --}}
+            <article class="sol-card" x-data x-reveal style="--i: 1">
+                <div class="sol-vis sol-mart" aria-hidden="true">
+                    <div class="sol-barcode"><span class="sol-beam"></span></div>
+                    <div class="sol-receipt">
+                        <p style="--r: 0"><span>Rice 5kg</span><b>$6.50</b></p>
+                        <p style="--r: 1"><span>Oil 1L</span><b>$3.20</b></p>
+                        <p style="--r: 2"><span>Fish sauce</span><b>$1.40</b></p>
+                        <p class="sol-total" style="--r: 3"><span>Total</span><b>$11.10</b></p>
+                    </div>
+                </div>
+                <div class="sol-copy"><h3>{{ __('Shops & mini-marts') }}</h3><p>{{ __('Barcode POS, stock by branch, supplier purchases and low-stock alerts.') }}</p></div>
+            </article>
+
+            {{-- Clothing & electronics: one product, many variants, stock per variant --}}
+            <article class="sol-card" x-data x-reveal style="--i: 2">
+                <div class="sol-vis sol-fashion" aria-hidden="true">
+                    <svg class="sol-shirt" viewBox="0 0 120 110"><path d="M38 8 L22 14 L4 34 L20 48 L28 40 V104 H92 V40 L100 48 L116 34 L98 14 L82 8 C78 18 70 22 60 22 C50 22 42 18 38 8Z"/></svg>
+                    <div class="sol-variants">
+                        <p class="sol-swatches"><i style="--c: #2f7d4f"></i><i style="--c: #171a18"></i><i style="--c: #d9b98c"></i></p>
+                        <p class="sol-sizes"><span>S</span><span>M</span><span>L</span><span>XL</span></p>
+                        <p class="sol-stock"><span>12</span><span>7</span><span>3</span></p>
+                    </div>
+                </div>
+                <div class="sol-copy"><h3>{{ __('Clothing & electronics') }}</h3><p>{{ __('Variants by size and colour, SKU tracking and stock per variant.') }}</p></div>
+            </article>
+
+            {{-- Salons & services: the day fills with bookings --}}
+            <article class="sol-card" x-data x-reveal style="--i: 3">
+                <div class="sol-vis sol-salon" aria-hidden="true">
+                    <div class="sol-day">
+                        @foreach (['9:00', '10:00', '11:00', '12:00'] as $h)<p class="sol-hour"><span>{{ $h }}</span></p>@endforeach
+                        <div class="sol-appt" style="--a: 0; top: 10px; height: 38px"><b>Haircut</b><span>Dara · 45 min</span></div>
+                        <div class="sol-appt is-alt" style="--a: 1; top: 58px; height: 52px"><b>Nails</b><span>Sophea · 60 min</span></div>
+                        <div class="sol-appt" style="--a: 2; top: 120px; height: 34px"><b>Hair wash</b><span>Vanna · 30 min</span></div>
+                        <span class="sol-now"></span>
+                    </div>
+                </div>
+                <div class="sol-copy"><h3>{{ __('Salons & services') }}</h3><p>{{ __('Services with duration, appointments and staff assignment.') }}</p></div>
+            </article>
         </div>
     </section>
 
