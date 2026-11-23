@@ -77,81 +77,8 @@
         <livewire:site.ai-demo />
     </section>
 
-    {{-- Interactive demos --}}
-    <section id="demo" class="bg-mist py-20 scroll-mt-16" aria-labelledby="demo-title" x-data="{ tab: 'ledger' }">
-        <div class="mx-auto max-w-6xl px-5">
-            <div class="text-center max-w-2xl mx-auto" x-data x-reveal>
-                <p class="eyebrow">{{ __('Try it') }}</p>
-                <h2 id="demo-title" class="mt-3 text-[32px] sm:text-[44px] font-bold tracking-tight">{{ __('See KBI work — right here.') }}</h2>
-                <p class="mt-3 text-muted">{{ __('Every demo below uses clearly labelled sample data.') }}</p>
-            </div>
-            <div class="mt-8 flex justify-center">
-                <div class="segmented bg-white" role="tablist" aria-label="{{ __('Demos') }}">
-                    @foreach (['ledger' => __('Ledger'), 'menu' => __('Digital menu'), 'dash' => __('Dashboard')] as $k => $label)
-                        <button type="button" role="tab" @click="tab = '{{ $k }}'" :aria-selected="tab === '{{ $k }}'">{{ $label }}</button>
-                    @endforeach
-                </div>
-            </div>
-            <div class="mt-8 max-w-3xl mx-auto">
-                {{-- Interactive ledger (client-side sample) --}}
-                <div x-show="tab === 'ledger'" x-transition.opacity.duration.200ms
-                     x-data="{ rows: [{t:'sale',d:'Coffee sales',a:125.5},{t:'expense',d:'Milk & sugar',a:18},{t:'sale',d:'Num pang',a:62},{t:'expense',d:'Electricity',a:6}], kind: 'sale', desc: '', amt: '',
-                               get inn() { return this.rows.filter(r => r.t==='sale').reduce((s,r)=>s+r.a,0) }, get out() { return this.rows.filter(r => r.t==='expense').reduce((s,r)=>s+r.a,0) },
-                               add() { const a = parseFloat(this.amt); if (!this.desc || !(a > 0)) return; this.rows.unshift({t:this.kind,d:this.desc,a:Math.round(a*100)/100}); this.desc=''; this.amt=''; },
-                               f(n) { return (n < 0 ? '−$' : '$') + Math.abs(n).toFixed(2) } }">
-                    <div class="card overflow-hidden">
-                        <div class="flex items-center justify-between px-5 py-3.5 border-b border-line"><p class="font-semibold">{{ __('Today’s ledger') }}</p><span class="badge">{{ __('Sample data') }}</span></div>
-                        <div class="grid grid-cols-3 text-center border-b border-line">
-                            <div class="py-4"><p class="text-[12.5px] text-muted">{{ __('Money in') }}</p><p class="text-xl font-bold tabular-nums text-positive" x-text="f(inn)"></p></div>
-                            <div class="py-4 border-x border-line"><p class="text-[12.5px] text-muted">{{ __('Money out') }}</p><p class="text-xl font-bold tabular-nums" x-text="f(out)"></p></div>
-                            <div class="py-4"><p class="text-[12.5px] text-muted">{{ __('Difference') }}</p><p class="text-xl font-bold tabular-nums" :class="inn-out < 0 && 'text-negative'" x-text="f(inn-out)"></p></div>
-                        </div>
-                        <form class="p-4 flex flex-col sm:flex-row gap-2" @submit.prevent="add()">
-                            <div class="segmented shrink-0"><button type="button" @click="kind='sale'" :aria-selected="kind==='sale'">{{ __('Sale') }}</button><button type="button" @click="kind='expense'" :aria-selected="kind==='expense'">{{ __('Expense') }}</button></div>
-                            <input x-model="desc" class="input" placeholder="{{ __('Description') }}" aria-label="{{ __('Description') }}">
-                            <input x-model="amt" class="input sm:w-32 tabular-nums" inputmode="decimal" placeholder="$0.00" aria-label="{{ __('Amount') }}">
-                            <button class="btn btn-primary">{{ __('Add') }}</button>
-                        </form>
-                        <ul class="divide-hair max-h-64 overflow-y-auto">
-                            <template x-for="(r, i) in rows" :key="i + r.d"><li class="px-5 py-3 flex justify-between text-[15px]"><span x-text="r.d"></span>
-                                <span class="tabular-nums font-medium" :class="r.t==='sale' ? 'text-positive' : ''" x-text="(r.t==='sale' ? '+' : '−') + f(r.a)"></span></li></template>
-                        </ul>
-                    </div>
-                    <p class="mt-3 text-center text-[13px] text-muted">{{ __('In KBI, sales are recorded automatically from orders — this sample lets you try the idea.') }}</p>
-                </div>
-
-                {{-- Menu preview --}}
-                <div x-show="tab === 'menu'" x-cloak x-transition.opacity.duration.200ms class="flex justify-center">
-                    <div class="w-[300px] rounded-[40px] bg-ink p-2.5 shadow-[var(--shadow-pop)]">
-                        <div class="rounded-[32px] bg-mist overflow-hidden h-[560px] flex flex-col">
-                            <div class="bg-white px-4 pt-6 pb-3"><p class="font-bold">Sokha Coffee</p><p class="text-[12px] text-muted">{{ __('Table :t', ['t' => 4]) }} · {{ __('Sample data') }}</p>
-                                <div class="mt-3 flex gap-1.5">@foreach ([__('Coffee'), __('Tea'), __('Food')] as $i => $c)<span class="h-7 px-3 rounded-full text-[12px] grid place-items-center {{ $i ? 'bg-mist' : 'bg-ink text-white' }}">{{ $c }}</span>@endforeach</div></div>
-                            <div class="p-3 space-y-2 flex-1 overflow-hidden">
-                                @foreach ([['Iced milk coffee', 'កាហ្វេទឹកដោះគោទឹកកក', '$1.50', 'iced-milk-coffee'], ['Green milk tea', 'តែបៃតងទឹកដោះគោ', '$1.75', 'green-milk-tea'], ['Num pang', 'នំបុ័ងសាច់', '$2.50', 'num-pang'], ['Latte', 'ឡាតេ', '$2.25', 'latte']] as [$n, $k, $p, $img])
-                                    <div class="card p-2.5 flex gap-3 items-center"><div class="flex-1"><p class="text-[13px] font-semibold">{{ $n }}</p><p class="text-[11px] text-muted" lang="km">{{ $k }}</p><p class="text-[13px] font-semibold mt-1">{{ $p }}</p></div>
-                                        <img src="{{ asset('images/demo/'.$img.'.webp') }}" alt="" loading="lazy" width="56" height="56" class="h-14 w-14 rounded-lg object-cover bg-mist"></div>
-                                @endforeach
-                            </div>
-                            <div class="p-3"><div class="h-11 rounded-2xl bg-ink text-white text-[13px] font-semibold flex items-center justify-between px-4"><span>2 · {{ __('View order') }}</span><span>$3.25</span></div></div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Dashboard preview --}}
-                <div x-show="tab === 'dash'" x-cloak x-transition.opacity.duration.200ms>
-                    <div class="card card-pad">
-                        <div class="flex items-center justify-between"><p class="font-semibold">{{ __('This month') }}</p><span class="badge">{{ __('Sample data') }}</span></div>
-                        <dl class="mt-4 divide-hair text-[15px]">
-                            @foreach ([[__('Revenue'), '$4,872.50'], [__('Cost of goods sold'), '−$1,851.55'], [__('Gross profit (est.)'), '$3,020.95', true], [__('Expenses'), '−$1,310.00'], [__('Net profit (est.)'), '$1,710.95', true]] as $row)
-                                <div class="flex justify-between py-2.5 {{ ($row[2] ?? false) ? 'font-semibold' : '' }}"><dt>{{ $row[0] }}</dt><dd class="tabular-nums">{{ $row[1] }}</dd></div>
-                            @endforeach
-                        </dl>
-                        <p class="hint">{{ __('Profit is always labelled as an estimate based on recorded costs and expenses.') }}</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+    {{-- Try it: ledger, digital menu and a pop-up sample dashboard (site/partials/try-it.blade.php) --}}
+    @include('site.partials.try-it')
 
     {{--
         Solutions: each business type plays a small live scene once its card slides in (sample data).

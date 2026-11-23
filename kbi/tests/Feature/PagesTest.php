@@ -159,8 +159,9 @@ class PagesTest extends TestCase
             ->assertSee('In Khmer or English. It answers from the shop’s own records.')
             ->assertSee('ជេជេ')
             ->assertSee('href="#ask-jj"', false)
-            ->assertSee("x-data=\"{ tab: 'ledger' }\"", false)
+            ->assertSee('id="demo-tab-ledger" data-tab="ledger" aria-controls="demo-panel-ledger" aria-selected="true"', false)
             ->assertDontSee("tab = 'ai'", false)
+            ->assertDontSee('data-tab="ai"', false)
             ->assertSeeInOrder(['id="ask-jj"', 'id="demo"'], false);
 
         $this->withSession(['locale' => 'km'])->get(route('home'))->assertOk()
@@ -189,6 +190,27 @@ class PagesTest extends TestCase
         $this->withSession(['locale' => 'km'])->get(route('home'))->assertOk()
             ->assertSee($types->first()->name_km)
             ->assertSee('ការស្កេនបាកូដ');
+    }
+
+    /** "Try it": three hands-on demos; the dashboard pops up from its preview card with a revenue line and clean money details. */
+    public function test_home_try_it_has_three_demos_and_a_dashboard_pop_up(): void
+    {
+        $this->get(route('home'))->assertOk()
+            ->assertSee('x-data="kbiTryIt"', false)
+            ->assertSeeInOrder(['id="demo-tab-ledger"', 'id="demo-tab-menu"', 'id="demo-tab-dash"'], false)
+            ->assertSee('x-data="kbiLedger"', false)->assertSee('x-data="kbiMenu"', false)->assertSee('x-data="kbiDashboard"', false)
+            ->assertSee('<dialog class="dash-dialog" id="dash-dialog" aria-labelledby="dash-title"', false)
+            ->assertSee('aria-haspopup="dialog" aria-controls="dash-dialog"', false)
+            ->assertSee('Open dashboard')
+            ->assertSee('Revenue per day')
+            ->assertSee('$5,240.25')   // last 30 days, as resources/js/demo/dashboard.js
+            ->assertSee('$2,265.65')   // net profit (est.), last 30 days
+            ->assertSee('Send to kitchen')
+            ->assertDontSee("x-data=\"{ tab: 'ledger' }\"", false);
+
+        $this->withSession(['locale' => 'km'])->get(route('home'))->assertOk()
+            ->assertSee('បើកផ្ទាំងគ្រប់គ្រង')
+            ->assertSee('ផ្ញើទៅផ្ទះបាយ');
     }
 
     /** The closing call to action shows KBI's goal: the tools a shop juggles today gather into one place. */
