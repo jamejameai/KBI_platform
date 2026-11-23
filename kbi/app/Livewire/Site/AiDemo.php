@@ -7,11 +7,14 @@ use App\Models\PlatformSetting;
 use App\Services\Ai\AssistantService;
 use App\Services\Ai\DemoBusinessData;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use Livewire\Component;
 
 /**
- * Public AI demonstration. It can only ever see DemoBusinessData — a fixed,
- * labelled sample dataset — never any merchant's records.
+ * Public AI demonstration, presented by JJ · ជេជេ. It can only ever see DemoBusinessData — a fixed,
+ * labelled sample dataset — never any merchant's records. Each answer is also sent to the browser
+ * as a `jj-answer` event so JJ can speak it; every refusal sends `jj-error` so he returns to idle.
  */
 class AiDemo extends Component
 {
@@ -20,8 +23,6 @@ class AiDemo extends Component
     /** @var list<array{role:string, content:string, source?:string}> */
     public array $messages = [];
 
-    public bool $compact = false;
-
     public function enabled(): bool
     {
         return (bool) config('services.ai.demo_enabled') && (bool) PlatformSetting::get('ai_demo_enabled', true);
@@ -29,9 +30,15 @@ class AiDemo extends Component
 
     public function ask(AssistantService $ai): void
     {
-        $this->validate(['question' => ['required', 'string', 'max:300']]);
+        try {
+            $this->validate(['question' => ['required', 'string', 'max:300']]);
+        } catch (ValidationException $e) {
+            $this->dispatch('jj-error', message: (string) collect($e->errors())->flatten()->first());
+
+            throw $e;
+        }
         if (! $this->enabled()) {
-            $this->addError('question', __('The demo is paused right now. Please try again later.'));
+            $this->refuse(__('The demo is paused right now. Please try again later.'));
 
             return;
         }
@@ -40,7 +47,7 @@ class AiDemo extends Component
         $usedToday = AiUsageRecord::query()->where('scope', 'demo')->where('created_at', '>=', now()->startOfDay())->count();
         if (RateLimiter::tooManyAttempts('ai-demo-min:'.$ip, 6) || RateLimiter::tooManyAttempts('ai-demo-day:'.$ip, 60) || $usedToday >= $dailyCap) {
             $ai->recordLimited('demo', null, null);
-            $this->addError('question', __('The demo has reached its limit for now. Create a free account to use the assistant with your own data.'));
+            $this->refuse(__('The demo has reached its limit for now. Create a free account to use the assistant with your own data.'));
 
             return;
         }
@@ -53,16 +60,38 @@ class AiDemo extends Component
         $this->messages[] = ['role' => 'assistant', 'content' => $answer['text'], 'source' => $answer['source']];
         $this->messages = array_slice($this->messages, -12);
         $this->question = '';
+        $this->dispatch('jj-answer', text: $answer['text'], question: $q);
     }
 
-    public function resetChat(): void
+    private function refuse(string $message): void
     {
-        $this->messages = [];
-        $this->resetErrorBag();
+        $this->addError('question', $message);
+        $this->dispatch('jj-error', message: $message);
     }
 
-    public function render()
+    public function render(): View
     {
-        return view('livewire.site.ai-demo', ['enabled' => $this->enabled()]);
+        $answers = collect($this->messages)->where('role', 'assistant')->pluck('content')->values();
+        $answer = $answers->last() ?? __('សួស្តី! I’m JJ — ជេជេ, your KBI AI. Ask me about the shop’s sales, stock or profit.');
+
+        return view('livewire.site.ai-demo', [
+            'enabled' => $this->enabled(),
+            'answerHtml' => $this->wordsHtml($answer),
+            'answerIsKhmer' => preg_match('/\p{Khmer}/u', $answer) === 1,
+            'asked' => collect($this->messages)->where('role', 'user')->last()['content'] ?? null,
+            'previous' => $answers->count() > 1 ? $answers[$answers->count() - 2] : null,
+            'suggestions' => ['ថ្ងៃនេះហាងខ្ញុំលក់បានប៉ុន្មាន?', __('What stock should I reorder?'), __('Hi! What can KBI do?')],
+            'statusLabels' => ['idle' => __('online'), 'listening' => __('listening…'), 'thinking' => __('thinking…'), 'speaking' => __('speaking')],
+        ]);
+    }
+
+    /** The answer as escaped word spans (whitespace kept) so JJ can reveal it word by word; money stands out. */
+    private function wordsHtml(string $text): string
+    {
+        return collect(preg_split('/(\s+)/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY))
+            ->map(fn (string $part) => preg_match('/^\s+$/u', $part)
+                ? e($part)
+                : '<span class="jj-w'.(preg_match('/[$៛]/u', $part) ? ' is-money' : '').'">'.e($part).'</span>')
+            ->implode('');
     }
 }

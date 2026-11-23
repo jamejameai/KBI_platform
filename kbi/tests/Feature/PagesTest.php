@@ -147,4 +147,24 @@ class PagesTest extends TestCase
             ->assertSee('ការលក់ ស្តុក និងចំណេញ ធ្វើបច្ចុប្បន្នភាពដោយស្វ័យប្រវត្តិ។')
             ->assertSee('សួរសំណួរអំពីអាជីវកម្មរបស់អ្នក។');
     }
+
+    /** JJ · ជេជេ has his own section; the hero pill leads to him and "Try it" no longer repeats the AI chat. */
+    public function test_home_has_the_jj_section(): void
+    {
+        $this->get(route('home'))->assertOk()
+            ->assertSee('id="ask-jj"', false)
+            ->assertSee('x-data="kbiJJ"', false)
+            ->assertSee('Ask JJ about your business.')
+            ->assertSee('In Khmer or English. It answers from the shop’s own records.')
+            ->assertSee('ជេជេ')
+            ->assertSee('href="#ask-jj"', false)
+            ->assertSee("x-data=\"{ tab: 'ledger' }\"", false)
+            ->assertDontSee("tab = 'ai'", false)
+            ->assertSeeInOrder(['id="ask-jj"', 'id="demo"'], false);
+
+        $this->withSession(['locale' => 'km'])->get(route('home'))->assertOk()
+            ->assertSee('សួរជេជេអំពីអាជីវកម្មរបស់អ្នក។');
+
+        $this->get(route('demo'))->assertOk()->assertSee('x-data="kbiJJ"', false);
+    }
 }

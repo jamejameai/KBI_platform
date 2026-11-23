@@ -24,7 +24,7 @@
         </div>
 
         <div class="hero-copy" x-ref="copy">
-            <a href="{{ route('demo') }}" class="hero-announce hero-rise" style="--d: 0">
+            <a href="#ask-jj" class="hero-announce hero-rise" style="--d: 0">
                 <x-ai-avatar :size="26" />
                 <span class="hero-announce-new">{{ __('New') }}</span><span class="hero-announce-dot" aria-hidden="true"></span>
                 <span class="hero-announce-text">{{ __('Your AI assistant speaks Khmer and English') }}</span>
@@ -67,8 +67,18 @@
         </div>
     </section>
 
+    {{-- Ask JJ · ជេជេ: KBI's AI as a talking advisor. Answers come from the server over sample data only. --}}
+    <section id="ask-jj" class="mx-auto max-w-6xl px-5 py-20 scroll-mt-16" aria-labelledby="jj-title">
+        <div class="text-center max-w-2xl mx-auto" x-data x-reveal>
+            <p class="eyebrow">{{ __('KBI AI') }}</p>
+            <h2 id="jj-title" class="mt-3 text-[32px] sm:text-[44px] font-bold leading-[1.08] tracking-tight">{{ __('Ask JJ about your business.') }}</h2>
+            <p class="mt-3 text-lg text-muted">{{ __('In Khmer or English. It answers from the shop’s own records.') }}</p>
+        </div>
+        <livewire:site.ai-demo />
+    </section>
+
     {{-- Interactive demos --}}
-    <section id="demo" class="bg-mist py-20 scroll-mt-16" aria-labelledby="demo-title" x-data="{ tab: 'ai' }">
+    <section id="demo" class="bg-mist py-20 scroll-mt-16" aria-labelledby="demo-title" x-data="{ tab: 'ledger' }">
         <div class="mx-auto max-w-6xl px-5">
             <div class="text-center max-w-2xl mx-auto" x-data x-reveal>
                 <p class="eyebrow">{{ __('Try it') }}</p>
@@ -77,16 +87,14 @@
             </div>
             <div class="mt-8 flex justify-center">
                 <div class="segmented bg-white" role="tablist" aria-label="{{ __('Demos') }}">
-                    @foreach (['ai' => __('AI assistant'), 'ledger' => __('Ledger'), 'menu' => __('Digital menu'), 'dash' => __('Dashboard')] as $k => $label)
+                    @foreach (['ledger' => __('Ledger'), 'menu' => __('Digital menu'), 'dash' => __('Dashboard')] as $k => $label)
                         <button type="button" role="tab" @click="tab = '{{ $k }}'" :aria-selected="tab === '{{ $k }}'">{{ $label }}</button>
                     @endforeach
                 </div>
             </div>
             <div class="mt-8 max-w-3xl mx-auto">
-                <div x-show="tab === 'ai'" x-transition.opacity.duration.200ms><livewire:site.ai-demo :compact="true" /></div>
-
                 {{-- Interactive ledger (client-side sample) --}}
-                <div x-show="tab === 'ledger'" x-cloak x-transition.opacity.duration.200ms
+                <div x-show="tab === 'ledger'" x-transition.opacity.duration.200ms
                      x-data="{ rows: [{t:'sale',d:'Coffee sales',a:125.5},{t:'expense',d:'Milk & sugar',a:18},{t:'sale',d:'Num pang',a:62},{t:'expense',d:'Electricity',a:6}], kind: 'sale', desc: '', amt: '',
                                get inn() { return this.rows.filter(r => r.t==='sale').reduce((s,r)=>s+r.a,0) }, get out() { return this.rows.filter(r => r.t==='expense').reduce((s,r)=>s+r.a,0) },
                                add() { const a = parseFloat(this.amt); if (!this.desc || !(a > 0)) return; this.rows.unshift({t:this.kind,d:this.desc,a:Math.round(a*100)/100}); this.desc=''; this.amt=''; },

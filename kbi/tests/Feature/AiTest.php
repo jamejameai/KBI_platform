@@ -165,6 +165,26 @@ class AiTest extends TestCase
         foreach (range(1, 6) as $_) {
             Livewire::test(AiDemo::class)->set('question', 'stock?')->call('ask')->assertHasNoErrors();
         }
-        Livewire::test(AiDemo::class)->set('question', 'stock?')->call('ask')->assertHasErrors('question');
+        Livewire::test(AiDemo::class)->set('question', 'stock?')->call('ask')->assertHasErrors('question')->assertDispatched('jj-error');
+    }
+
+    /** JJ animates every answer from the browser event; failed questions send him back to idle. */
+    public function test_demo_dispatches_the_answer_for_jj(): void
+    {
+        config(['services.groq.key' => null]);
+        Livewire::test(AiDemo::class)->set('question', 'What stock should I reorder?')->call('ask')
+            ->assertHasNoErrors()
+            ->assertDispatched('jj-answer', fn (string $name, array $params) => $params['question'] === 'What stock should I reorder?' && $params['text'] !== '')
+            ->assertNotDispatched('jj-error')
+            ->assertSet('question', '');
+
+        Livewire::test(AiDemo::class)->set('question', '')->call('ask')
+            ->assertHasErrors('question')->assertDispatched('jj-error')->assertNotDispatched('jj-answer');
+        Livewire::test(AiDemo::class)->set('question', str_repeat('a', 301))->call('ask')
+            ->assertHasErrors('question')->assertDispatched('jj-error');
+
+        config(['services.ai.demo_enabled' => false]);
+        Livewire::test(AiDemo::class)->set('question', 'Hi')->call('ask')
+            ->assertHasErrors('question')->assertDispatched('jj-error')->assertNotDispatched('jj-answer');
     }
 }

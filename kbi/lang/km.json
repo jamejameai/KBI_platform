@@ -529,5 +529,20 @@
     ":n left": "នៅសល់ :n",
     "Ask about sales, stock, debts…": "សួរអំពីការលក់ ស្តុក បំណុល…",
     "Answers use only your recorded data.": "ចម្លើយប្រើតែទិន្នន័យដែលអ្នកបានកត់ត្រា។",
-    "Replay": "ចាក់ឡើងវិញ"
+    "Replay": "ចាក់ឡើងវិញ",
+    "KBI AI": "AI របស់ KBI",
+    "Ask JJ about your business.": "សួរជេជេអំពីអាជីវកម្មរបស់អ្នក។",
+    "In Khmer or English. It answers from the shop’s own records.": "ជាភាសាខ្មែរ ឬអង់គ្លេស។ ជេជេឆ្លើយតាមកំណត់ត្រារបស់ហាងផ្ទាល់។",
+    "សួស្តី! I’m JJ — ជេជេ, your KBI AI. Ask me about the shop’s sales, stock or profit.": "សួស្តី! ខ្ញុំជា ជេជេ (JJ) ជា AI របស់ KBI។ សួរខ្ញុំអំពីការលក់ ស្តុក ឬប្រាក់ចំណេញរបស់ហាងបាន។",
+    "online": "អនឡាញ",
+    "listening…": "កំពុងស្តាប់…",
+    "thinking…": "កំពុងគិត…",
+    "speaking": "កំពុងនិយាយ",
+    "You asked": "អ្នកបានសួរ",
+    "Sample shop · Sample data — answers use only its records.": "ហាងគំរូ · ទិន្នន័យគំរូ — ចម្លើយប្រើតែកំណត់ត្រារបស់ហាងនេះ។",
+    "Read answers aloud": "អានចម្លើយឮៗ",
+    "Ask JJ": "សួរជេជេ",
+    "Hi! What can KBI do?": "សួស្តី! តើ KBI អាចធ្វើអ្វីបានខ្លះ?",
+    "The demo is paused right now. Please try again later.": "ការសាកល្បងត្រូវបានផ្អាកនៅពេលនេះ។ សូមព្យាយាមម្តងទៀតពេលក្រោយ។",
+    "This demo answers about a sample coffee shop. In your account, the assistant uses only your own records — and tells you when something has not been recorded.": "ការសាកល្បងនេះឆ្លើយអំពីហាងកាហ្វេគំរូមួយ។ នៅក្នុងគណនីរបស់អ្នក ជំនួយការប្រើតែកំណត់ត្រារបស់អ្នកផ្ទាល់ — ហើយប្រាប់អ្នកនៅពេលអ្វីមួយមិនទាន់បានកត់ត្រា។"
 }
