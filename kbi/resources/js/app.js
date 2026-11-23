@@ -271,13 +271,13 @@ document.addEventListener('alpine:init', () => {
                     const d = blockDepth(curV[i], { reducedMotion: still });
                     deviceEls[i].style.transform = still
                         ? 'none'
-                        : `translate3d(0, ${d.deviceY.toFixed(2)}px, 0) rotateX(${d.deviceRotateX.toFixed(3)}deg)`;
+                        : `translate3d(0, ${d.deviceY.toFixed(2)}px, 0) rotateX(${d.deviceRotateX.toFixed(3)}deg) scale(${d.deviceScale.toFixed(4)})`;
                     copyEls[i].style.transform = still ? 'none' : `translate3d(0, ${d.textY.toFixed(2)}px, 0)`;
                     copyEls[i].style.opacity = d.textOpacity.toFixed(3);
                 }
 
                 // Vertical "one order" thread + live order chip
-                const th = threadState({ viewportMidY: curMidY, nodeYs, phoneP: curP[0], reducedMotion: still });
+                const th = threadState({ viewportMidY: curMidY, nodeYs, phoneP: curP[0], aiP: curP[3], reducedMotion: still });
                 trackFill.style.transform = `scaleY(${th.fill.toFixed(4)})`;
                 chip.style.transform = desktop
                     ? `translate3d(-50%, ${th.chipY.toFixed(1)}px, 0) translateY(-50%)`
@@ -294,6 +294,14 @@ document.addEventListener('alpine:init', () => {
                 K.scanBeam.style.opacity = ph.scanActive.toFixed(3);
                 K.scanCorners.style.opacity = ph.scanActive.toFixed(3);
                 K.menuSheet.style.transform = `translate3d(0, ${((1 - ph.menuSlide) * 100).toFixed(2)}%, 0)`;
+                for (let j = 0; j < 3; j++) {
+                    const mv = ph.menuItems[j];
+                    const itemEl = K['menuItem' + j];
+                    if (itemEl) {
+                        itemEl.style.opacity = mv.toFixed(3);
+                        itemEl.style.transform = `translate3d(0, ${((1 - mv) * 14).toFixed(1)}px, 0)`;
+                    }
+                }
                 K.addBtn0.style.transform = `scale(${(1 - 0.14 * ph.add1Pulse).toFixed(4)})`;
                 K.tick0.style.opacity = ph.add1.toFixed(3);
                 K.tick0.style.transform = `scale(${(0.6 + 0.4 * ph.add1).toFixed(4)})`;

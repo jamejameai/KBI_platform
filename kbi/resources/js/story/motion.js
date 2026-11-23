@@ -3,22 +3,25 @@
  * Everything is a pure, reversible function of scroll position (never time-based).
  */
 
-export const SMOOTH_RATE = 12;
-export const SEND_THRESHOLD = 0.78;
+/** Silky damping rate (1 - e^(-SMOOTH_RATE * dt)): weighty, modern inertia that still tracks scroll closely. */
+export const SMOOTH_RATE = 5.2;
+export const SEND_THRESHOLD = 0.83;
+export const AI_READY_THRESHOLD = 0.54;
 
 export const clamp = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 export const seg = (p, a, b) => (b <= a ? (p >= b ? 1 : 0) : clamp((p - a) / (b - a)));
 export const lerp = (a, b, k) => a + (b - a) * k;
 
 const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -8 * x));
 const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const easeOutBack = (x) => {
-    const c = 1.5;
+    const c = 1.35;
     return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2);
 };
 
 /**
- * Exponential smoothing toward a scroll target: k = 1 - e^(-12 * dt).
+ * Exponential smoothing toward a scroll target: k = 1 - e^(-SMOOTH_RATE * dt).
  * Snaps to `target` within `eps` so requestAnimationFrame stops cleanly at rest.
  */
 export function smoothValue(current, target, dtSeconds, eps = 1e-4) {
@@ -36,56 +39,65 @@ export function isSettled(current, target, eps = 1e-4) {
 /**
  * Per-block scroll progress from the block's bounding rect and viewport height:
  *   v: 0 (entering bottom) → 1 (leaving top)
- *   p: 0 → 1 screen timeline progress
+ *   p: 0 → 1 screen timeline progress spread calmly across 88% of a ~118svh block so
+ *      every beat plays slowly and 100% of each device remains inside the viewport through completion.
  */
 export function blockProgress(rect, vh) {
     const spanV = vh + rect.height;
-    const spanP = 0.8 * rect.height;
+    const spanP = 0.88 * rect.height;
     return {
         v: spanV > 0 ? clamp((vh - rect.top) / spanV) : 0,
-        p: spanP > 0 ? clamp((0.78 * vh - rect.top) / spanP) : 0,
+        p: spanP > 0 ? clamp((0.76 * vh - rect.top) / spanP) : 0,
     };
 }
 
 /**
- * Parallax depth and text visibility for a step block.
- * Reduced motion stays flat and fully visible.
+ * Modern layered depth for a step block:
+ * - Device glides with subtle buoyant weight ((v - 0.5) * 72px) so it stays comfortable in
+ *   view while still always scrolling naturally with the page, plus gentle tilt and focus scale.
+ * - Text moves with opposing subtle parallax and eased fade-in / fade-out.
+ * - Reduced motion stays flat and fully visible.
  */
 export function blockDepth(v, { reducedMotion = false } = {}) {
     if (reducedMotion) {
-        return { deviceY: 0, deviceRotateX: 0, textY: 0, textOpacity: 1 };
+        return { deviceY: 0, deviceRotateX: 0, deviceScale: 1, textY: 0, textOpacity: 1 };
     }
-    const centered = 0.5 - v;
-    const fadeIn = seg(v, 0.05, 0.25);
-    const fadeOut = 1 - seg(v, 0.85, 1);
+    const offset = v - 0.5;
+    const distFromCenter = Math.min(1, Math.abs(offset) * 2);
+    const fadeIn = easeOutCubic(seg(v, 0.06, 0.28));
+    const fadeOut = 1 - easeInOutCubic(seg(v, 0.82, 0.98));
     return {
-        deviceY: centered * 60,
-        deviceRotateX: centered * 8,
-        textY: centered * 30,
+        deviceY: offset * 72,
+        deviceRotateX: -offset * 6,
+        deviceScale: 1 - 0.03 * distFromCenter * distFromCenter,
+        textY: -offset * 24,
         textOpacity: fadeIn * fadeOut,
     };
 }
 
 /**
  * Step 1: Phone (QR order).
- * scan 0.04–0.26 · menu slides up 0.26–0.38 · add #1 0.44–0.50 · add #2 0.56–0.62 ·
- * send press 0.70–0.78 · "sent" bar 0.80–0.86.
+ * Generous, readable pacing across p ∈ [0, 1]:
+ * scan 0.04–0.24 · menu slides up 0.24–0.40 (items stagger) · add #1 0.45–0.54 ·
+ * add #2 0.58–0.67 · send press 0.73–0.83 · "sent" bar 0.85–0.94.
  */
 export function phoneState(p) {
-    const scanLine = seg(p, 0.04, 0.26);
-    const scanActive = seg(p, 0.04, 0.08) * (1 - seg(p, 0.22, 0.26));
-    const menuSlide = easeOutCubic(seg(p, 0.26, 0.38));
-    const add1Raw = seg(p, 0.44, 0.50);
-    const add2Raw = seg(p, 0.56, 0.62);
-    const sendPress = seg(p, 0.70, 0.78);
-    const sentBar = easeOutCubic(seg(p, 0.80, 0.86));
-    const itemCount = add2Raw >= 0.5 ? 2 : add1Raw >= 0.5 ? 1 : 0;
-    const orderSent = p >= SEND_THRESHOLD;
+    const scanLine = easeInOutCubic(seg(p, 0.04, 0.24));
+    const scanActive = seg(p, 0.04, 0.09) * (1 - seg(p, 0.20, 0.25));
+    const menuSlide = easeOutExpo(seg(p, 0.24, 0.40));
+    const menuItems = [0, 1, 2].map((i) => easeOutCubic(seg(p, 0.28 + i * 0.035, 0.40 + i * 0.035)));
+    const add1Raw = seg(p, 0.45, 0.54);
+    const add2Raw = seg(p, 0.58, 0.67);
+    const sendPress = seg(p, 0.73, 0.83);
+    const sentBar = easeOutCubic(seg(p, 0.85, 0.94));
+    const itemCount = add2Raw >= 0.5 - 1e-9 ? 2 : add1Raw >= 0.5 - 1e-9 ? 1 : 0;
+    const orderSent = p >= SEND_THRESHOLD - 1e-9;
 
     return {
         scanLine,
         scanActive,
         menuSlide,
+        menuItems,
         add1: easeOutCubic(add1Raw),
         add1Pulse: Math.sin(Math.PI * add1Raw),
         add2: easeOutCubic(add2Raw),
@@ -93,7 +105,7 @@ export function phoneState(p) {
         cartVisible: easeOutCubic(add1Raw),
         itemCount,
         sendPress,
-        sending: p >= 0.72 && p < 0.80,
+        sending: p >= 0.75 && p < 0.85,
         sentBar,
         orderSent,
     };
@@ -101,19 +113,19 @@ export function phoneState(p) {
 
 /**
  * Step 2: Kitchen tablet.
- * ticket lands 0.20–0.30 · bell 0.26–0.44 · move to Preparing 0.46–0.70 · timer 0.72–0.96.
+ * ticket lands 0.16–0.28 · bell 0.24–0.46 · move to Preparing 0.46–0.74 · timer 0.74–0.96.
  */
 export function kitchenState(p) {
-    const landRaw = seg(p, 0.20, 0.30);
-    const bellRaw = seg(p, 0.26, 0.44);
-    const moveRaw = seg(p, 0.46, 0.70);
+    const landRaw = seg(p, 0.16, 0.28);
+    const bellRaw = seg(p, 0.24, 0.46);
+    const moveRaw = seg(p, 0.46, 0.74);
     const move = easeInOutCubic(moveRaw);
-    const shift = easeInOutCubic(seg(p, 0.46, 0.68));
+    const shift = easeInOutCubic(seg(p, 0.48, 0.72));
     const inPrep = move >= 0.5 - 1e-9;
-    const landed = p >= 0.25 - 1e-9;
+    const landed = p >= 0.22 - 1e-9;
 
     return {
-        ticketOpacity: seg(p, 0.20, 0.26),
+        ticketOpacity: seg(p, 0.16, 0.23),
         ticketLand: easeOutBack(landRaw),
         bellAngle: bellRaw > 0 && bellRaw < 1 ? 18 * Math.sin(bellRaw * Math.PI * 5) * (1 - bellRaw) : 0,
         move,
@@ -122,69 +134,69 @@ export function kitchenState(p) {
         newCount: landed && !inPrep ? 1 : 0,
         prepCount: inPrep ? 3 : 2,
         tag: inPrep ? 'preparing' : 'new',
-        timer: seg(p, 0.72, 0.96),
+        timer: easeOutCubic(seg(p, 0.74, 0.96)),
     };
 }
 
 /**
  * Step 3: Laptop dashboard.
- * chart draws 0.12–0.50 · sale lands and counts 0.28–0.42 · badge pops 0.30–0.40 ·
- * profit counts 0.42–0.56 · stock ring 0.64–0.80.
+ * chart draws 0.10–0.56 · sale lands and counts 0.30–0.48 · badge pops 0.34–0.46 ·
+ * profit counts 0.48–0.66 · stock ring 0.68–0.88.
  */
 export function dashboardState(p) {
-    const chartLine = easeInOutCubic(seg(p, 0.12, 0.50));
-    const saleProgress = easeOutCubic(seg(p, 0.28, 0.42));
-    const badgeRaw = seg(p, 0.30, 0.40);
-    const profitProgress = easeOutCubic(seg(p, 0.42, 0.56));
-    const stockProgress = easeInOutCubic(seg(p, 0.64, 0.80));
+    const chartLine = easeInOutCubic(seg(p, 0.10, 0.56));
+    const saleProgress = easeOutCubic(seg(p, 0.30, 0.48));
+    const badgeRaw = seg(p, 0.34, 0.46);
+    const profitProgress = easeOutCubic(seg(p, 0.48, 0.66));
+    const stockProgress = easeInOutCubic(seg(p, 0.68, 0.88));
 
     return {
         chartLine,
-        chartArea: seg(p, 0.30, 0.50),
-        chartDot: seg(p, 0.46, 0.52),
+        chartArea: seg(p, 0.32, 0.56),
+        chartDot: seg(p, 0.50, 0.58),
         saleProgress,
         salesAmount: Math.round((187.5 + 3.25 * saleProgress) * 100) / 100,
-        ordersCount: saleProgress >= 0.5 ? 53 : 52,
-        badgeOpacity: seg(p, 0.30, 0.36),
+        ordersCount: saleProgress >= 0.5 - 1e-9 ? 53 : 52,
+        badgeOpacity: seg(p, 0.34, 0.41),
         badgeScale: 0.78 + 0.22 * easeOutBack(badgeRaw),
         profitProgress,
         profitAmount: Math.round((116.3 + 1.95 * profitProgress) * 100) / 100,
         stockProgress,
         stockRingFill: 0.4 - 0.1 * stockProgress,
-        stockLeft: stockProgress >= 0.5 ? 3 : 4,
+        stockLeft: stockProgress >= 0.5 - 1e-9 ? 3 : 4,
     };
 }
 
 /**
  * Step 4: Phone (AI assistant, dark screen).
- * question types 0.12–0.36 · thinking 0.38–0.54 · answer card 0.52–0.60 ·
- * rows stagger at 0.54 + 0.05*row · net counts 0.72–0.90 · footnote 0.86–0.94.
+ * question types 0.10–0.38 · thinking 0.40–0.56 · answer card 0.54–0.64 ·
+ * rows stagger at 0.56 + 0.055*row · net counts 0.74–0.92 · footnote 0.88–0.96.
  */
 export function aiState(p, totalGraphemes = 10) {
-    const typeRaw = seg(p, 0.12, 0.36);
+    const typeRaw = seg(p, 0.10, 0.38);
     const typedCount = Math.round(typeRaw * totalGraphemes);
-    const thinkingIn = seg(p, 0.38, 0.42);
-    const thinkingOut = 1 - seg(p, 0.51, 0.54);
+    const thinkingIn = seg(p, 0.40, 0.44);
+    const thinkingOut = 1 - seg(p, 0.52, 0.56);
     const thinkingOpacity = thinkingIn * thinkingOut;
-    const thinkingPhase = seg(p, 0.38, 0.54);
-    const cardProgress = easeOutCubic(seg(p, 0.52, 0.60));
+    const thinkingPhase = seg(p, 0.40, 0.56);
+    const cardProgress = easeOutCubic(seg(p, 0.54, 0.64));
     const rows = [0, 1, 2, 3].map((row) => {
-        const start = 0.54 + 0.05 * row;
-        return easeOutCubic(seg(p, start, start + 0.08));
+        const start = 0.56 + 0.055 * row;
+        return easeOutCubic(seg(p, start, start + 0.10));
     });
-    const netProgress = easeOutCubic(seg(p, 0.72, 0.90));
+    const netProgress = easeOutCubic(seg(p, 0.74, 0.92));
 
     return {
-        questionOpacity: seg(p, 0.08, 0.14),
+        questionOpacity: seg(p, 0.07, 0.14),
         typedCount,
-        typing: p > 0.12 && p < 0.36,
+        typing: p > 0.10 && p < 0.38,
         thinkingOpacity,
         thinkingPhase,
-        avatarThinking: p >= 0.38 && p <= 0.54,
+        avatarThinking: p >= 0.40 && p <= 0.56,
         cardProgress,
         rows,
         netAmount: Math.round(1710.95 * netProgress * 100) / 100,
-        footnoteOpacity: seg(p, 0.86, 0.94),
+        footnoteOpacity: seg(p, 0.88, 0.96),
     };
 }
 
@@ -192,7 +204,7 @@ export function aiState(p, totalGraphemes = 10) {
  * Vertical "one order" thread: chip tracks viewport midpoint clamped between first and last node,
  * line fills down to the chip, nodes fill as passed, and label reflects order progress.
  */
-export function threadState({ viewportMidY, nodeYs, phoneP, reducedMotion = false }) {
+export function threadState({ viewportMidY, nodeYs, phoneP, aiP = 1, reducedMotion = false }) {
     const first = nodeYs[0] ?? 0;
     const last = nodeYs[nodeYs.length - 1] ?? first;
     if (reducedMotion) {
@@ -213,14 +225,14 @@ export function threadState({ viewportMidY, nodeYs, phoneP, reducedMotion = fals
     const cut3 = (nodeYs[2] + nodeYs[3]) / 2;
 
     let labelKey;
-    if (chipY >= cut3) {
+    if (chipY >= cut3 && aiP >= AI_READY_THRESHOLD - 1e-9) {
         labelKey = 'ai';
     } else if (chipY >= cut2) {
         labelKey = 'sales';
     } else if (chipY >= cut1) {
         labelKey = 'kitchen';
     } else {
-        labelKey = phoneP >= SEND_THRESHOLD ? 'sent' : 'ordering';
+        labelKey = phoneP >= SEND_THRESHOLD - 1e-9 ? 'sent' : 'ordering';
     }
 
     return { chipY, fill, passed, labelKey };

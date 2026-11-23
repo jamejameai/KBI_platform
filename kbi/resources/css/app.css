@@ -357,12 +357,12 @@
     /* Step rows: single column on phones (< 900px), alternating two columns + thread corridor on desktop */
     .siw-step {
         position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem;
-        align-content: center; min-height: 88svh; padding: 4.5rem 0 2.75rem;
+        align-content: center; min-height: 104svh; padding: 5rem 0 3.5rem;
     }
     @media (min-width: 900px) {
         .siw-step {
             grid-template-columns: minmax(0, 1fr) 176px minmax(0, 1fr);
-            align-items: center; gap: 0; min-height: clamp(540px, 92svh, 880px); padding: 2.5rem 0;
+            align-items: center; gap: 0; min-height: clamp(680px, 118svh, 1060px); padding: 3.5rem 0;
         }
         .siw-step--text-left .siw-copy { grid-column: 1; grid-row: 1; justify-self: start; padding-right: 12px; }
         .siw-step--text-left .siw-visual { grid-column: 3; grid-row: 1; justify-content: center; }
@@ -404,7 +404,7 @@
     /* Device 1 & 4: Phone frame (native 300×610) */
     .siw-phone {
         width: 300px; height: 610px; padding: 10px; border-radius: 44px; background: var(--color-ink);
-        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 0 0 1px rgb(23 26 24 / 0.12), 0 32px 64px -26px rgb(23 26 24 / 0.42);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 0 0 1px rgb(23 26 24 / 0.14), 0 14px 28px -12px rgb(23 26 24 / 0.24), 0 42px 84px -30px rgb(23 26 24 / 0.36);
     }
     .siw-phone-screen { position: relative; width: 280px; height: 590px; border-radius: 34px; overflow: hidden; background: #141816; }
     .siw-status {
@@ -479,7 +479,7 @@
     .siw-menu-list { flex: 1; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
     .siw-item {
         display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px;
-        background: #fff; box-shadow: 0 1px 2px rgb(23 26 24 / 0.05);
+        background: #fff; box-shadow: 0 1px 2px rgb(23 26 24 / 0.05); will-change: transform, opacity;
     }
     .siw-item img { width: 54px; height: 54px; border-radius: 10px; object-fit: cover; flex: none; background: var(--color-mist); }
     .siw-item-info { flex: 1; min-width: 0; }

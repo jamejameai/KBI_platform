@@ -110,7 +110,7 @@
 
                                     <div class="siw-menu-list">
                                         @foreach ($menuItems as $j => [$img, $name, $km, $price])
-                                            <div class="siw-item">
+                                            <div class="siw-item" data-k="menuItem{{ $j }}">
                                                 <img src="{{ asset('images/story/'.$img.'.webp') }}" alt="" width="54" height="54" loading="lazy" decoding="async">
                                                 <div class="siw-item-info">
                                                     <p class="siw-item-name">{{ $name }}</p>
