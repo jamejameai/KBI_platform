@@ -2,7 +2,7 @@
  * KBI client runtime. Alpine is provided by Livewire 3 — do not import it.
  * Motion: CSS transitions + Alpine x-transition; no animation library (the home hero's 3D scene loads on demand).
  */
-import { chooseMode, shouldPlayBuild } from './angkor/motion.js';
+import { chooseMode, shouldPlayBuild, posterDelay, posterLayout, POSTER_TIP_FRAC } from './angkor/motion.js';
 
 document.documentElement.classList.add('js');
 
@@ -132,14 +132,19 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('kbiAngkor', () => ({
         scene: null,
         poster: false,
+        deadline: 0,
+        posterObserver: null,
         async init() {
             const saveData = !!navigator.connection?.saveData;
             if (chooseMode({ webgl: hasWebGL(), saveData, elapsedMs: 0 }) === 'poster') {
                 this.showPoster();
                 return;
             }
+            // The still image is due when the load budget runs out, even if three.js is still downloading.
+            this.deadline = setTimeout(() => this.showPoster(), posterDelay(performance.now()));
             try {
                 const { mountAngkor } = await import('./angkor/scene.js');
+                if (this.poster) return;   // too late: the still image is already showing, so skip building the scene
                 this.scene = mountAngkor(this.$refs.stage, {
                     ctas: this.$refs.ctas,
                     hint: this.$refs.hint,
@@ -150,6 +155,7 @@ document.addEventListener('alpine:init', () => {
                 this.showPoster();
                 return;
             }
+            clearTimeout(this.deadline);
             if (chooseMode({ webgl: true, saveData: false, elapsedMs: performance.now() }) === 'poster') {
                 this.showPoster();
                 return;
@@ -157,13 +163,37 @@ document.addEventListener('alpine:init', () => {
             markHeroSeen();
         },
         showPoster() {
+            clearTimeout(this.deadline);
             this.scene?.dispose();
             this.scene = null;
             if (this.poster) return;
             this.poster = true;
             this.$refs.stage.appendChild(this.$refs.poster.content.cloneNode(true));
+            const img = this.$refs.stage.querySelector('.hero-poster img');
+            img.addEventListener('load', () => this.layoutPoster());
+            this.posterObserver = new ResizeObserver(() => this.layoutPoster());
+            this.posterObserver.observe(this.$refs.stage);
+            this.layoutPoster();
+        },
+        /* Place the still image like the 3D: the tower tip just under the buttons, the hero fully covered. */
+        layoutPoster() {
+            const stage = this.$refs.stage;
+            const img = stage.querySelector('.hero-poster img');
+            if (!img?.naturalWidth) return;
+            const ctas = this.$refs.ctas;
+            const textBottom = (this.$refs.copy.offsetTop + ctas.offsetTop + ctas.offsetHeight) / Math.max(1, stage.clientHeight);
+            const tall = img.naturalHeight > img.naturalWidth;
+            const p = posterLayout({
+                width: stage.clientWidth, height: stage.clientHeight, textBottom,
+                natWidth: img.naturalWidth, natHeight: img.naturalHeight, tipFrac: tall ? POSTER_TIP_FRAC.tall : POSTER_TIP_FRAC.wide,
+            });
+            Object.assign(img.style, {   // max-width: the base styles cap images at 100%, which would leave a gap
+                inset: 'auto', maxWidth: 'none', left: `${p.left}px`, top: `${p.top}px`, width: `${p.width}px`, height: `${p.height}px`,
+            });
         },
         destroy() {
+            clearTimeout(this.deadline);
+            this.posterObserver?.disconnect();
             this.scene?.dispose();
         },
     }));

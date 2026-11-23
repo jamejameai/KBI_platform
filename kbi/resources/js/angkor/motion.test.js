@@ -46,6 +46,28 @@ test('poster when there is no WebGL, Save-Data is on, or loading took too long',
     assert.equal(m.chooseMode({ webgl: true, saveData: true, elapsedMs: 0 }), 'poster');
     assert.equal(m.chooseMode({ webgl: true, saveData: false, elapsedMs: 2501 }), 'poster');
 });
+test('the still image is due 2.5 s after navigation start, whatever is still loading', () => {
+    near(m.posterDelay(0), 2500); near(m.posterDelay(1800), 700); near(m.posterDelay(3000), 0);
+});
+test('the still image is placed so the tower tip lands under the buttons and it still covers the hero', () => {
+    const cases = [
+        { width: 390, height: 664, textBottom: 406 / 664, natWidth: 1080, natHeight: 1920, tipFrac: 0.4797 },   // Khmer phone
+        { width: 1280, height: 600, textBottom: 279 / 600, natWidth: 1920, natHeight: 1080, tipFrac: 0.4537 },  // short laptop
+        { width: 1366, height: 657, textBottom: 0.5, natWidth: 1920, natHeight: 1080, tipFrac: 0.4537 },
+        { width: 1440, height: 860, textBottom: 0.05, natWidth: 1920, natHeight: 1080, tipFrac: 0.4537 },       // tiny text block
+    ];
+    for (const c of cases) {
+        const p = m.posterLayout(c);
+        near(p.top + c.tipFrac * p.height, Math.min(0.74, c.textBottom + 0.045) * c.height, 1e-6);
+        assert.ok(p.left <= 1e-9 && p.top <= 1e-9, 'no gap at the top or left');
+        assert.ok(p.left + p.width >= c.width - 1e-9 && p.top + p.height >= c.height - 1e-9, 'no gap at the right or bottom');
+    }
+});
+test('a finger only turns the temple once it clearly moves sideways', () => {
+    assert.equal(m.touchIntent(3, 4), 'pending');
+    assert.equal(m.touchIntent(12, 4), 'orbit');
+    assert.equal(m.touchIntent(4, 12), 'scroll');
+});
 test('the build plays once per session and never with reduced motion', () => {
     assert.equal(m.shouldPlayBuild({ reducedMotion: false, seenThisSession: false }), true);
     assert.equal(m.shouldPlayBuild({ reducedMotion: false, seenThisSession: true }), false);

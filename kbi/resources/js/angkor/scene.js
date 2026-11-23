@@ -11,7 +11,7 @@ import { createMaterials } from './materials.js';
 import { buildTemple } from './temple.js';
 import { buildLandscape } from './landscape.js';
 import { createEnvironment } from './environment.js';
-import { T_END, CENTER_Z, buildFront, heroPose, framing, orbitFov, createOrbit, stepOrbit, quality } from './motion.js';
+import { T_END, CENTER_Z, buildFront, heroPose, framing, orbitFov, createOrbit, stepOrbit, quality, touchIntent } from './motion.js';
 
 const ORBIT_TARGET = new THREE.Vector3(0, 16, CENTER_Z);
 const ORBIT_RADIUS = 300;
@@ -57,7 +57,7 @@ export function mountAngkor(stage, { ctas, hint, playBuild, onContextLost = () =
     let raf = 0;
     let last = 0;
     const orbit = createOrbit();
-    const drag = { x: 0, y: 0, touch: false };
+    const drag = { x: 0, y: 0, x0: 0, y0: 0, touch: false, pending: false };
     const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
     const heroPos = new THREE.Vector3();
     const orbitPos = new THREE.Vector3();
@@ -155,16 +155,31 @@ export function mountAngkor(stage, { ctas, hint, playBuild, onContextLost = () =
     };
     const onDown = (e) => {
         if (t < T_END || e.button > 0) return;
-        orbit.dragging = true;
-        drag.x = e.clientX;
-        drag.y = e.clientY;
+        drag.x = drag.x0 = e.clientX;
+        drag.y = drag.y0 = e.clientY;
         drag.touch = e.pointerType === 'touch';
         try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic events have no capture target */ }
+        // A finger may be starting to scroll the page: decide on its first clear movement.
+        if (drag.touch) drag.pending = true;
+        else beginDrag();
+    };
+    const beginDrag = () => {
+        orbit.dragging = true;
         hero.classList.add('is-dragging');
         hint.classList.add('is-gone');
         wake();
     };
     const onMove = (e) => {
+        if (drag.pending) {
+            const intent = touchIntent(e.clientX - drag.x0, e.clientY - drag.y0);
+            if (intent === 'pending') return;
+            drag.pending = false;
+            if (intent === 'scroll') return;
+            drag.x = e.clientX;
+            drag.y = e.clientY;
+            beginDrag();
+            return;
+        }
         if (!orbit.dragging) return;
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
         drag.x = e.clientX;
@@ -173,6 +188,7 @@ export function mountAngkor(stage, { ctas, hint, playBuild, onContextLost = () =
         if (!drag.touch) orbit.pitch = clamp(orbit.pitch + dy * 0.003, -0.12, 0.55);
     };
     const onUp = () => {
+        drag.pending = false;
         if (!orbit.dragging) return;
         orbit.dragging = false;
         orbit.releasedAt = performance.now();

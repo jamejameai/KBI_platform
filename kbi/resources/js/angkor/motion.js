@@ -13,6 +13,8 @@ export const FINAL = { x: -254, y: 2.4, z: -66 };
 export const CENTER_Z = 4;
 /** Height of the central tower's tip (m). */
 export const TOWER_TIP = 65;
+/** Where the tower tip sits in the still images (fraction of their height). Re-measure if they are re-rendered. */
+export const POSTER_TIP_FRAC = { wide: 0.4537, tall: 0.4797 };
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -47,7 +49,7 @@ export function heroPose(t) {
  * Render with a full frame of `fullHeight` (fov in degrees) and show its top `height` pixels.
  */
 export function framing({ height, textBottom, camY, dist }) {
-    const topFrac = Math.min(0.74, textBottom + 0.045);
+    const topFrac = tipLine(textBottom);
     const horizonFrac = topFrac + (1 - topFrac) * 0.62;
     const focal = ((horizonFrac - topFrac) * height) / ((TOWER_TIP - camY) / dist);
     return {
@@ -56,6 +58,34 @@ export function framing({ height, textBottom, camY, dist }) {
         topFrac,
         horizonFrac,
     };
+}
+
+/** Where the central tower's tip goes, as a fraction of the hero height: just under the buttons. */
+function tipLine(textBottom) {
+    return Math.min(0.74, textBottom + 0.045);
+}
+
+/**
+ * Still image placement (px): scaled and shifted so the tower tip (at `tipFrac` of the image height)
+ * lands on the same line as in 3D, while the image still covers the whole hero.
+ */
+export function posterLayout({ width, height, textBottom, natWidth, natHeight, tipFrac }) {
+    const target = tipLine(textBottom) * height;
+    const tip = tipFrac * natHeight;
+    const scale = Math.max(width / natWidth, height / natHeight, target / tip, (height - target) / (natHeight - tip));
+    const w = natWidth * scale, h = natHeight * scale;
+    return { left: (width - w) / 2, top: target - tip * scale, width: w, height: h };
+}
+
+/** Milliseconds left before the still image must show (counted from navigation start). */
+export function posterDelay(nowMs) {
+    return Math.max(0, LOAD_BUDGET_MS - nowMs);
+}
+
+/** A finger on the temple turns it only once it clearly moves sideways; otherwise the page scrolls. */
+export function touchIntent(dx, dy) {
+    if (Math.hypot(dx, dy) < 8) return 'pending';
+    return Math.abs(dx) > Math.abs(dy) ? 'orbit' : 'scroll';
 }
 
 /** Field of view while looking around: about 58° across, within 30–75° vertically. */
