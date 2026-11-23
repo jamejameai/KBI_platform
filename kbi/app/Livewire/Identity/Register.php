@@ -36,9 +36,11 @@ class Register extends Component
     #[Url(as: 'plan')]
     public ?string $planSlug = null;
 
+    /** `?type=<key>` (from "Start free with this setup" on the home page) preselects that business type. */
     public function mount(): void
     {
-        $this->business_type_id = BusinessType::query()->orderBy('sort')->value('id');
+        $this->business_type_id = BusinessType::query()->where('key', (string) request()->query('type'))->value('id')
+            ?? BusinessType::query()->orderBy('sort')->value('id');
     }
 
     public function register(BusinessRegistrar $registrar)

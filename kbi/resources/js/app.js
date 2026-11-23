@@ -9,6 +9,7 @@ import {
     smoothValue, isSettled, splitGraphemes, formatMoney,
 } from './story/motion.js';
 import './jj/jj.js';   // registers Alpine "kbiJJ" (home "Ask JJ" section and /demo)
+import './solutions/solutions.js';   // registers Alpine "kbiSolutions" (home "All solutions" panel)
 
 document.documentElement.classList.add('js');
 

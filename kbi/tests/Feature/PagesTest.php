@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Announcement;
+use App\Models\BusinessType;
 use App\Models\User;
 use App\Services\DebtService;
 use App\Services\PaymentService;
@@ -167,4 +168,27 @@ class PagesTest extends TestCase
 
         $this->get(route('demo'))->assertOk()->assertSee('x-data="kbiJJ"', false);
     }
+
+    /** "All solutions" opens an in-page panel of every business type and the tools KBI switches on — no trip to another page. */
+    public function test_home_solutions_open_in_page_with_every_business_type(): void
+    {
+        $types = BusinessType::orderBy('sort')->get();
+        $res = $this->get(route('home'))->assertOk()
+            ->assertSee('x-data="kbiSolutions"', false)
+            ->assertSee('aria-controls="all-solutions"', false)
+            ->assertSee('aria-expanded="false"', false)
+            ->assertSee('id="all-solutions"', false)
+            ->assertDontSee('href="'.route('solutions').'" class="font-semibold', false)
+            ->assertSee('KBI turns on')
+            ->assertSee('Barcode scanning')
+            ->assertSee('href="'.route('register', ['type' => $types->first()->key]).'"', false);
+        foreach ($types as $type) {
+            $res->assertSee($type->name_en)->assertSee('data-key="'.$type->key.'"', false);
+        }
+
+        $this->withSession(['locale' => 'km'])->get(route('home'))->assertOk()
+            ->assertSee($types->first()->name_km)
+            ->assertSee('ការស្កេនបាកូដ');
+    }
+
 }

@@ -545,5 +545,20 @@
     "Hi! What can KBI do?": "សួស្តី! តើ KBI អាចធ្វើអ្វីបានខ្លះ?",
     "The demo is paused right now. Please try again later.": "ការសាកល្បងត្រូវបានផ្អាកនៅពេលនេះ។ សូមព្យាយាមម្តងទៀតពេលក្រោយ។",
     "This demo answers about a sample coffee shop. In your account, the assistant uses only your own records — and tells you when something has not been recorded.": "ការសាកល្បងនេះឆ្លើយអំពីហាងកាហ្វេគំរូមួយ។ នៅក្នុងគណនីរបស់អ្នក ជំនួយការប្រើតែកំណត់ត្រារបស់អ្នកផ្ទាល់ — ហើយប្រាប់អ្នកនៅពេលអ្វីមួយមិនទាន់បានកត់ត្រា។",
-    "I’m JJ, KBI’s AI. Ask me about the shop’s sales, stock or profit.": "ខ្ញុំជា ជេជេ AI របស់ KBI។ សួរខ្ញុំអំពីការលក់ ស្តុក ឬប្រាក់ចំណេញរបស់ហាងបាន។"
+    "I’m JJ, KBI’s AI. Ask me about the shop’s sales, stock or profit.": "ខ្ញុំជា ជេជេ AI របស់ KBI។ សួរខ្ញុំអំពីការលក់ ស្តុក ឬប្រាក់ចំណេញរបស់ហាងបាន។",
+    "Business types": "ប្រភេទអាជីវកម្ម",
+    "KBI turns on": "KBI បើកមុខងារ",
+    "Always on": "បើកជានិច្ច",
+    "Expenses & debts": "ចំណាយ និងបំណុល",
+    "Start free with this setup": "ចាប់ផ្តើមឥតគិតថ្លៃជាមួយការរៀបចំនេះ",
+    "Choose your business type and KBI turns on the tools you need — and hides the ones you do not.": "ជ្រើសរើសប្រភេទអាជីវកម្មរបស់អ្នក ហើយ KBI នឹងបើកឧបករណ៍ដែលអ្នកត្រូវការ — និងលាក់អ្វីដែលអ្នកមិនត្រូវការ។",
+    "Digital menu & QR ordering": "ម៉ឺនុយឌីជីថល និងការកុម្ម៉ង់តាម QR",
+    "Table management": "ការគ្រប់គ្រងតុ",
+    "Kitchen display": "អេក្រង់ផ្ទះបាយ",
+    "Product variants (size, colour)": "ប្រភេទផលិតផល (ទំហំ ពណ៌)",
+    "Barcode scanning": "ការស្កេនបាកូដ",
+    "Delivery orders": "ការកុម្ម៉ង់ដឹកជញ្ជូន",
+    "Point of sale, inventory, expenses, debts & reports": "កន្លែងលក់ ស្តុក ចំណាយ បំណុល និងរបាយការណ៍",
+    "On": "បើក",
+    "Off": "បិទ"
 }

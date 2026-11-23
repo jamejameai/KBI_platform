@@ -40,6 +40,15 @@ class AuthTest extends TestCase
         $this->get(route('app.dashboard'))->assertOk()->assertSee('Sokha Café');
     }
 
+    /** "Start free with this setup" on the home Solutions panel links to /register?type=…; unknown keys fall back to the first type. */
+    public function test_registration_preselects_the_business_type_from_the_link(): void
+    {
+        Livewire::withQueryParams(['type' => 'salon'])->test(Register::class)
+            ->assertSet('business_type_id', BusinessType::where('key', 'salon')->value('id'));
+        Livewire::withQueryParams(['type' => 'nope'])->test(Register::class)
+            ->assertSet('business_type_id', BusinessType::orderBy('sort')->value('id'));
+    }
+
     public function test_registration_validates_input(): void
     {
         User::factory()->create(['email' => 'taken@example.com']);

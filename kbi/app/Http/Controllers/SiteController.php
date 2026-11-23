@@ -23,6 +23,7 @@ class SiteController extends Controller
             'plans' => $this->plans(),
             'announcement' => Announcement::query()->visible('public')->first(),
             'release' => ApkRelease::current(),
+            'types' => BusinessType::query()->orderBy('sort')->get(),
         ]);
     }
 

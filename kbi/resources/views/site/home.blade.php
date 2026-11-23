@@ -153,12 +153,59 @@
         </div>
     </section>
 
-    {{-- Solutions: each business type plays a small live scene once its card slides in. Scenes use sample data. --}}
-    <section class="mx-auto max-w-6xl px-5 py-24" aria-labelledby="sol-title">
+    {{--
+        Solutions: each business type plays a small live scene once its card slides in (sample data).
+        "All solutions" opens an in-page panel (resources/js/solutions): every business type plays in turn and
+        the tools KBI switches on for it slide on. Without JavaScript the panel simply shows open.
+    --}}
+    @php
+        $capabilities = config('kbi.capabilities');
+        $firstType = $types->first();
+    @endphp
+    <section class="mx-auto max-w-6xl px-5 py-24" aria-labelledby="sol-title" x-data="kbiSolutions">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4" x-data x-reveal>
             <div class="max-w-xl"><p class="eyebrow">{{ __('Solutions') }}</p><h2 id="sol-title" class="mt-3 text-[32px] sm:text-[44px] font-bold leading-[1.08] tracking-tight">{{ __('Built for how your business works.') }}</h2></div>
-            <a href="{{ route('solutions') }}" class="font-semibold underline underline-offset-4">{{ __('All solutions') }} →</a>
+            <button type="button" class="sol-toggle" aria-expanded="false" aria-controls="all-solutions">
+                <span>{{ __('All solutions') }}</span><span class="sol-toggle-icon" aria-hidden="true">{{ icon_svg('chevron-down', 'h-[18px] w-[18px]') }}</span>
+            </button>
         </div>
+
+        @if ($firstType)
+            <div id="all-solutions" class="sol-drawer" role="region" aria-labelledby="sol-title">
+                <div class="sol-drawer-inner">
+                    <div class="sol-panel">
+                        <p class="sol-intro">{{ __('Choose your business type and KBI turns on the tools you need — and hides the ones you do not.') }}</p>
+                        <div class="sol-types" role="tablist" aria-label="{{ __('Business types') }}" aria-orientation="vertical">
+                            @foreach ($types as $i => $type)
+                                <button type="button" role="tab" class="sol-type" id="sol-tab-{{ $type->key }}" data-key="{{ $type->key }}" data-name="{{ loc($type) }}"
+                                        data-caps="{{ json_encode(array_values($type->capabilities ?? [])) }}" aria-controls="sol-setup"
+                                        aria-selected="{{ $i === 0 ? 'true' : 'false' }}" tabindex="{{ $i === 0 ? '0' : '-1' }}" style="--i: {{ $i }}">
+                                    <span class="sol-type-name">{{ loc($type) }}</span><span class="sol-type-bar" aria-hidden="true"><i></i></span>
+                                </button>
+                            @endforeach
+                        </div>
+                        <div class="sol-setup" id="sol-setup" role="tabpanel" aria-labelledby="sol-tab-{{ $firstType->key }}" data-on="{{ __('On') }}" data-off="{{ __('Off') }}">
+                            <p class="sol-setup-head">{{ __('KBI turns on') }} · <b>{{ loc($firstType) }}</b></p>
+                            <ul class="sol-core" aria-label="{{ __('Always on') }}">
+                                @foreach ([__('Point of sale'), __('Inventory'), __('Expenses & debts'), __('Reports')] as $core)
+                                    <li>{{ icon_svg('check', 'h-4 w-4') }}{{ $core }}</li>
+                                @endforeach
+                            </ul>
+                            <ul class="sol-mods">
+                                @foreach ($capabilities as $cap => $label)
+                                    @php($on = in_array($cap, $firstType->capabilities ?? [], true))
+                                    <li @class(['sol-mod', 'is-on' => $on]) data-cap="{{ $cap }}" style="--n: {{ $loop->index }}">
+                                        <span class="sol-switch" aria-hidden="true"><i></i></span><span class="sol-mod-name">{{ __($label) }}</span>
+                                        <span class="sr-only" data-state>{{ $on ? __('On') : __('Off') }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                            <a href="{{ route('register', ['type' => $firstType->key]) }}" class="btn btn-primary sol-start" data-href="{{ route('register') }}">{{ __('Start free with this setup') }} <span aria-hidden="true">→</span></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
         <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {{-- Cafés & restaurants: orders keep arriving from table QR codes --}}
             <article class="sol-card" x-data x-reveal style="--i: 0">
