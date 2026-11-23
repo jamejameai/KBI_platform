@@ -121,4 +121,30 @@ class PagesTest extends TestCase
         $this->get(route('home'))->assertSee('Maintenance tonight')
             ->assertSee('x-data="kbiAngkor"', false)->assertDontSee('hero--under-nav', false);
     }
+
+    /** The scroll-driven "See it work" section replaces the pinned film and renders all four steps in English and Khmer. */
+    public function test_home_see_it_work_section_replaces_film_in_both_languages(): void
+    {
+        $this->get(route('home'))->assertOk()
+            ->assertSee('id="see-it-work"', false)
+            ->assertSee('href="#see-it-work"', false)
+            ->assertDontSee('id="film"', false)
+            ->assertDontSee('x-data="kbiFilm"', false)
+            ->assertDontSee('href="#film"', false)
+            ->assertSee('See it work')
+            ->assertSee('One order. Every part of your business.')
+            ->assertSee('Customers order right from the table.')
+            ->assertSee('The kitchen sees it instantly.')
+            ->assertSee('Sales, stock and profit update on their own.')
+            ->assertSee('Ask your business a question.');
+
+        $this->withSession(['locale' => 'km'])->get(route('home'))->assertOk()
+            ->assertSee('id="see-it-work"', false)
+            ->assertSee('មើលវាដំណើរការ')
+            ->assertSee('ការកុម្ម៉ង់មួយ ភ្ជាប់គ្រប់ផ្នែកនៃអាជីវកម្មរបស់អ្នក។')
+            ->assertSee('អតិថិជនកុម្ម៉ង់ដោយផ្ទាល់ពីតុ។')
+            ->assertSee('ផ្ទះបាយឃើញភ្លាមៗ។')
+            ->assertSee('ការលក់ ស្តុក និងចំណេញ ធ្វើបច្ចុប្បន្នភាពដោយស្វ័យប្រវត្តិ។')
+            ->assertSee('សួរសំណួរអំពីអាជីវកម្មរបស់អ្នក។');
+    }
 }

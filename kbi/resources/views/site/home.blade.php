@@ -34,27 +34,11 @@
             <p class="hero-lead"><span class="hero-rise" style="--d: {{ $after + 140 }}">{{ __('Sales, stock, orders and profit — in Khmer and English.') }}</span></p>
             <div class="hero-ctas" x-ref="ctas">
                 <a href="{{ route('register') }}" class="btn btn-primary btn-lg hero-rise group" style="--d: {{ $after + 240 }}">{{ __('Start free') }} <span class="hero-cta-arrow" aria-hidden="true">→</span></a>
-                <a href="#film" class="btn btn-glass btn-lg hero-rise group" style="--d: {{ $after + 300 }}">{{ __('See it work') }} <span class="hero-cta-arrow-down" aria-hidden="true">↓</span></a>
+                <a href="#see-it-work" class="btn btn-glass btn-lg hero-rise group" style="--d: {{ $after + 300 }}">{{ __('See it work') }} <span class="hero-cta-arrow-down" aria-hidden="true">↓</span></a>
             </div>
         </div>
 
         <p class="hero-hint" x-ref="hint" aria-hidden="true">{{ icon_svg('move-horizontal', 'h-4 w-4') }}<span>{{ __('Drag to look around') }}</span></p>
-    </section>
-
-    {{-- Product film: grows to fill the screen, then holds for a moment so the introduction is seen. --}}
-    <section id="film" class="film-section" x-data="kbiFilm" aria-label="{{ __('KBI film: a table order goes to the kitchen, the dashboard and the AI assistant.') }}">
-        <div class="film-pin" x-ref="pin">
-            <div class="film-sticky">
-                <div class="film" x-ref="frame">
-                    <video x-ref="video" class="block w-full h-full object-cover" muted loop playsinline preload="metadata" @click="toggle()"
-                           poster="{{ asset('videos/kbi-hero-poster.jpg') }}" data-still="{{ asset('videos/kbi-hero-still.jpg') }}" width="1920" height="1080" aria-hidden="true">
-                        <source src="{{ asset('videos/kbi-hero-720.mp4') }}" type="video/mp4" media="(max-width: 767px)">
-                        <source src="{{ asset('videos/kbi-hero-1080.mp4') }}" type="video/mp4">
-                        <source src="{{ asset('videos/kbi-hero-1080.webm') }}" type="video/webm">
-                    </video>
-                </div>
-            </div>
-        </div>
     </section>
 
     @include('site.partials.story')
