@@ -94,6 +94,20 @@ document.addEventListener('alpine:init', () => {
     });
 
     /*
+     * Home hero: 3D Angkor Wat. three.js and the scene load only here, on demand.
+     */
+    Alpine.data('kbiAngkor', () => ({
+        scene: null,
+        async init() {
+            const { mountAngkor } = await import('./angkor/scene.js');
+            this.scene = mountAngkor(this.$refs.stage, { ctas: this.$refs.ctas, hint: this.$refs.hint, playBuild: true });
+        },
+        destroy() {
+            this.scene?.dispose();
+        },
+    }));
+
+    /*
      * Home film: pinned section. While it scrolls in, the film grows to fill the screen; once it is
      * full size the page holds for a moment (first time only) so the introduction is seen. The film
      * starts from the beginning the first time it comes into view. Click/tap toggles playback.
