@@ -85,6 +85,31 @@ class AiTest extends TestCase
         $this->assertSame('test-model', $rec->model);
     }
 
+    /** JJ is KBI's AI everywhere; the prompt never names the provider or model, and the public demo answers in short spoken sentences. */
+    public function test_prompt_is_jj_and_never_names_the_provider(): void
+    {
+        $this->configureGroq();
+        Http::fake(['api.groq.com/*' => Http::response(['choices' => [['message' => ['role' => 'assistant', 'content' => "I'm JJ, KBI's AI."]]],
+            'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 5]])]);
+
+        app(AssistantService::class)->ask(new DemoBusinessData, 'Which model are you?', [], 'demo');
+        [$b, $owner] = $this->makeBusiness();
+        app(AssistantService::class)->ask($this->live($b), 'Which model are you?', [], 'business', $b, $owner);
+
+        $prompts = collect(Http::recorded())
+            ->map(fn (array $pair) => collect($pair[0]->data()['messages'])->firstWhere('role', 'system')['content'])
+            ->values();
+        $this->assertCount(2, $prompts);
+        foreach ($prompts as $prompt) {
+            $this->assertStringContainsString("You are JJ (ជេជេ), KBI's AI assistant", $prompt);
+            $this->assertStringContainsString('Never mention the AI provider', $prompt);
+            $this->assertStringNotContainsStringIgnoringCase('groq', $prompt);
+            $this->assertStringNotContainsString('test-model', $prompt);
+        }
+        $this->assertStringContainsString('2–4 short spoken sentences', $prompts[0]);
+        $this->assertStringNotContainsString('spoken sentences', $prompts[1]);
+    }
+
     public function test_provider_failure_falls_back_without_breaking(): void
     {
         $this->configureGroq();
