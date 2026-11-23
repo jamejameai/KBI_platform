@@ -22,12 +22,12 @@
         </div>
         <p class="jj-note">{{ __('Sample shop · Sample data — answers use only its records.') }}</p>
 
-        <form wire:submit="ask" x-ref="form" class="jj-ask" novalidate>
+        <form wire:submit="ask" class="jj-ask" novalidate>
             <div class="jj-field">
                 <label for="jj-question" class="sr-only">{{ __('Your question') }}</label>
-                <input id="jj-question" x-ref="input" wire:model="question" maxlength="300" autocomplete="off" enterkeyhint="send"
+                <input id="jj-question" wire:model="question" maxlength="300" autocomplete="off" enterkeyhint="send"
                        placeholder="{{ __('Ask in Khmer or English…') }}" @disabled(! $enabled)>
-                <button type="button" class="jj-iconbtn jj-speaker" x-ref="speaker" aria-pressed="false" aria-label="{{ __('Read answers aloud') }}" hidden>{{ icon_svg('volume-2', 'h-[19px] w-[19px]') }}</button>
+                <button type="button" class="jj-iconbtn jj-speaker" wire:ignore.self aria-pressed="false" aria-label="{{ __('Read answers aloud') }}" hidden>{{ icon_svg('volume-2', 'h-[19px] w-[19px]') }}</button>
                 <button class="jj-iconbtn jj-send" aria-label="{{ __('Ask JJ') }}" wire:loading.attr="disabled" wire:target="ask" @disabled(! $enabled)>{{ icon_svg('arrow-right', 'h-[19px] w-[19px]') }}</button>
             </div>
             @error('question')<p class="jj-error" role="alert">{{ $message }}</p>@enderror

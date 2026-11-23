@@ -187,4 +187,17 @@ class AiTest extends TestCase
         Livewire::test(AiDemo::class)->set('question', 'Hi')->call('ask')
             ->assertHasErrors('question')->assertDispatched('jj-error')->assertNotDispatched('jj-answer');
     }
+
+    /** JJ speaks the answer, so stray markdown from the model never reaches the page as symbols. */
+    public function test_demo_answers_are_spoken_text_without_markdown(): void
+    {
+        $this->configureGroq();
+        Http::fake(['api.groq.com/*' => Http::response(['choices' => [['message' => ['role' => 'assistant',
+            'content' => "**Only 3 left** of condensed milk.\n- Order __2 dozen__ this week\n* Sample data"]]]])]);
+
+        Livewire::test(AiDemo::class)->set('question', 'What stock should I reorder?')->call('ask')
+            ->assertDispatched('jj-answer', fn (string $name, array $params) => $params['text'] === "Only 3 left of condensed milk.\n• Order 2 dozen this week\n• Sample data")
+            ->assertSeeHtml('<span class="jj-w">Only</span>')
+            ->assertDontSee('**');
+    }
 }

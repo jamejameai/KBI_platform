@@ -27,6 +27,8 @@ test('wordStarts handles Khmer', () => {
     assert.equal(words.length, 3);
     assert.equal(words[2].isNumber, true);
     assert.equal(words[1].text, 'ហាងលក់បាន');
+    assert.equal(m.isNumberWord('៥០០០៛'), true);
+    assert.equal(m.isNumberWord('ហាង'), false);
 });
 test('words are revealed as speech reaches them', () => {
     const { words } = m.wordStarts('Only 3 left');

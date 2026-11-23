@@ -30,12 +30,17 @@ export function visemeFor(ch) {
     return 'A';
 }
 
+/** A word JJ emphasises (brows up): money, prices or counts, in Latin or Khmer digits. */
+export function isNumberWord(word) {
+    return /[$៛0-9០-៩]/.test(word);
+}
+
 /** Splits on whitespace, keeping each word's character offset so the reveal can follow the speaking position. */
 export function wordStarts(text) {
     const source = text ?? '';
     const words = [];
     for (const match of source.matchAll(/\S+/g)) {
-        words.push({ text: match[0], start: match.index, isNumber: /[$0-9]/.test(match[0]) });
+        words.push({ text: match[0], start: match.index, isNumber: isNumberWord(match[0]) });
     }
     return { words, length: source.length };
 }

@@ -8,6 +8,7 @@ import {
     phoneState, kitchenState, dashboardState, aiState,
     smoothValue, isSettled, splitGraphemes, formatMoney,
 } from './story/motion.js';
+import './jj/jj.js';   // registers Alpine "kbiJJ" (home "Ask JJ" section and /demo)
 
 document.documentElement.classList.add('js');
 

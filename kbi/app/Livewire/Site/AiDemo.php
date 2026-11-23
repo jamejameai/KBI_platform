@@ -56,11 +56,20 @@ class AiDemo extends Component
 
         $q = trim($this->question);
         $answer = $ai->ask(new DemoBusinessData, $q, array_slice($this->messages, -6), 'demo');
+        $text = $this->spoken($answer['text']);
         $this->messages[] = ['role' => 'user', 'content' => $q];
-        $this->messages[] = ['role' => 'assistant', 'content' => $answer['text'], 'source' => $answer['source']];
+        $this->messages[] = ['role' => 'assistant', 'content' => $text, 'source' => $answer['source']];
         $this->messages = array_slice($this->messages, -12);
         $this->question = '';
-        $this->dispatch('jj-answer', text: $answer['text'], question: $q);
+        $this->dispatch('jj-answer', text: $text, question: $q);
+    }
+
+    /** JJ says the answer out loud: drop markdown emphasis and turn list markers into bullets. */
+    private function spoken(string $text): string
+    {
+        $text = preg_replace('/\*\*(.+?)\*\*|__(.+?)__/su', '$1$2', $text);
+
+        return trim(preg_replace('/^[ \t]*[-*][ \t]+/mu', '• ', $text));
     }
 
     private function refuse(string $message): void
