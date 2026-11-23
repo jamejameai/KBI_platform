@@ -9,6 +9,7 @@
 @import './jj.css';
 @import './solutions.css';
 @import './pricing.css';
+@import './cta.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';

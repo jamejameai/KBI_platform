@@ -1,0 +1,59 @@
+/*
+ * Home closing CTA: the tools a shop juggles today drift, then glide into one place — KBI (views/site/home.blade.php).
+ * CSS only. x-reveal adds .is-visible once; the gathering plays once from there.
+ * Chip offsets (--x, --y) are percentages of the square stage (container units).
+ */
+@layer components {
+    .cta-block {
+        display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 40px;
+        padding: 56px; border-radius: 28px; background: var(--color-ink); color: #fff; overflow: hidden;
+    }
+    .cta-stage { position: relative; width: 100%; max-width: 400px; aspect-ratio: 1; justify-self: center; container-type: inline-size; }
+
+    .cta-chip {
+        position: absolute; left: 50%; top: 50%;
+        translate: calc(-50% + var(--x) * var(--k, 1) * 1cqw) calc(-50% + var(--y) * var(--k, 1) * 1cqw); rotate: var(--r); opacity: 0;
+    }
+    .cta-chip > span {
+        display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 999px; white-space: nowrap;
+        background: rgb(255 255 255 / 0.09); color: rgb(255 255 255 / 0.86); font-size: 13.5px; font-weight: 500;
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    }
+    .cta-chip svg { opacity: 0.8; }
+
+    .cta-core {
+        position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center;
+        width: 26cqw; max-width: 108px; aspect-ratio: 1; border-radius: 30%; background: #fff; opacity: 0; scale: 0.6;
+        box-shadow: 0 24px 60px -18px rgb(47 125 79 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.1);
+    }
+    .cta-core img { width: 62%; height: auto; }
+    .cta-ring { position: absolute; left: 50%; top: 50%; width: 26cqw; max-width: 108px; aspect-ratio: 1; translate: -50% -50%; border-radius: 30%; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16); opacity: 0; }
+
+    /* Played once the block is in view: appear and drift → gather into the centre → KBI appears → calm rings. */
+    .is-visible .cta-chip { animation: cta-appear 600ms var(--ease-out) calc(var(--i) * 90ms) forwards, cta-gather 900ms var(--ease-expo) calc(1700ms + var(--i) * 110ms) forwards; }
+    .is-visible .cta-chip > span { animation: cta-drift 2.4s ease-in-out calc(var(--i) * -400ms) infinite alternate; }
+    .is-visible .cta-core { animation: cta-core-in 800ms var(--ease-expo) 2500ms forwards; }
+    .is-visible .cta-ring { animation: cta-ring 3.2s var(--ease-out) calc(3000ms + var(--ring, 0) * 1600ms) infinite; }
+
+    @keyframes cta-appear { to { opacity: 1; } }
+    @keyframes cta-drift { from { transform: translateY(-5px); } to { transform: translateY(5px); } }
+    @keyframes cta-gather { to { translate: -50% -50%; rotate: 0deg; scale: 0.35; opacity: 0; } }
+    @keyframes cta-core-in { to { opacity: 1; scale: 1; } }
+    @keyframes cta-ring { 0% { opacity: 0.9; scale: 1; } 100% { opacity: 0; scale: 2.6; } }
+
+    /* Without JavaScript or with reduced motion: the finished state — KBI on its own. */
+    html:not(.js) .cta-core { opacity: 1; scale: 1; }
+
+    @media (max-width: 767px) {
+        .cta-block { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 32px 20px 40px; text-align: center; }
+        .cta-stage { max-width: 340px; --k: 0.8; }   /* phones: chips sit closer so none touches the edge */
+        .cta-chip > span { height: 32px; padding: 0 11px; font-size: 12px; }
+        .cta-copy p { margin-inline: auto; }
+        .cta-copy > div { justify-content: center; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .cta-chip, .is-visible .cta-chip, .is-visible .cta-chip > span, .is-visible .cta-ring { animation: none; opacity: 0; }
+        .cta-core, .is-visible .cta-core { animation: none; opacity: 1; scale: 1; }
+    }
+}

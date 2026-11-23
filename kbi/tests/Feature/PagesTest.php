@@ -191,4 +191,15 @@ class PagesTest extends TestCase
             ->assertSee('ការស្កេនបាកូដ');
     }
 
+    /** The closing call to action shows KBI's goal: the tools a shop juggles today gather into one place. */
+    public function test_home_cta_shows_scattered_tools_gathering_into_kbi(): void
+    {
+        $this->get(route('home'))->assertOk()
+            ->assertSee('class="cta-stage" aria-hidden="true"', false)
+            ->assertSeeInOrder(['Paper ledger', 'Cash box', 'Paper receipts', 'Spreadsheets', 'Phone orders', 'Stock counts'])
+            ->assertSee('Your business, finally in one place.')
+            ->assertSee('href="'.route('register').'"', false);
+
+        $this->withSession(['locale' => 'km'])->get(route('home'))->assertOk()->assertSee('សៀវភៅកត់ត្រា');
+    }
 }

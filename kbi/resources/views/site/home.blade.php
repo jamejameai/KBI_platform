@@ -300,14 +300,27 @@
         </section>
     @endif
 
-    {{-- CTA --}}
+    {{--
+        CTA: KBI's goal, shown — the tools a shop juggles today (paper ledger, cash box, receipts, spreadsheets,
+        phone orders, stock counts) drift for a moment, then glide into one place: KBI. CSS only, plays once
+        when the block scrolls in; without JavaScript or with reduced motion it shows the finished state.
+    --}}
     <section class="mx-auto max-w-6xl px-5 pt-12">
-        <div class="rounded-[28px] bg-ink text-white px-6 py-14 sm:py-20 text-center" x-data x-reveal>
-            <h2 class="text-[32px] sm:text-[44px] font-bold tracking-tight">{{ $t('cta', 'title', __('Your business, finally in one place.')) }}</h2>
-            <p class="mt-3 text-white/70 max-w-xl mx-auto">{{ $t('cta', 'body', __('Built for shops, cafés and service businesses across Cambodia.')) }}</p>
-            <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-                <a href="{{ route('register') }}" class="btn btn-lg bg-white text-ink hover:bg-white/90">{{ __('Start free') }}</a>
-                <a href="{{ route('contact') }}" class="btn btn-lg text-white ring-1 ring-inset ring-white/30 hover:bg-white/10">{{ __('Talk to us') }}</a>
+        <div class="cta-block" x-data x-reveal>
+            <div class="cta-stage" aria-hidden="true">
+                <span class="cta-ring"></span><span class="cta-ring" style="--ring: 1"></span>
+                @foreach ([['book-open', __('Paper ledger'), -30, -33, -6], ['banknote', __('Cash box'), 28, -36, 5], ['receipt', __('Paper receipts'), -36, 2, 4], ['file-text', __('Spreadsheets'), 34, 4, -4], ['phone', __('Phone orders'), -24, 36, 3], ['package', __('Stock counts'), 26, 38, -5]] as $i => [$icon, $label, $x, $y, $r])
+                    <span class="cta-chip" style="--i: {{ $i }}; --x: {{ $x }}; --y: {{ $y }}; --r: {{ $r }}deg"><span>{{ icon_svg($icon, 'h-4 w-4') }}{{ $label }}</span></span>
+                @endforeach
+                <span class="cta-core"><img src="{{ asset('images/kbi-logo-192.png') }}" alt="" width="64" height="64" decoding="async"></span>
+            </div>
+            <div class="cta-copy">
+                <h2 class="text-[32px] sm:text-[44px] font-bold leading-[1.08] tracking-tight">{{ $t('cta', 'title', __('Your business, finally in one place.')) }}</h2>
+                <p class="mt-4 text-lg text-white/70 max-w-md">{{ $t('cta', 'body', __('Built for shops, cafés and service businesses across Cambodia.')) }}</p>
+                <div class="mt-8 flex flex-col sm:flex-row gap-3">
+                    <a href="{{ route('register') }}" class="btn btn-lg bg-white text-ink hover:bg-white/90">{{ __('Start free') }}</a>
+                    <a href="{{ route('contact') }}" class="btn btn-lg text-white ring-1 ring-inset ring-white/30 hover:bg-white/10">{{ __('Talk to us') }}</a>
+                </div>
             </div>
         </div>
     </section>
