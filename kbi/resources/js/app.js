@@ -10,6 +10,7 @@ import {
 } from './story/motion.js';
 import './jj/jj.js';   // registers Alpine "kbiJJ" (home "Ask JJ" section and /demo)
 import './solutions/solutions.js';   // registers Alpine "kbiSolutions" (home "All solutions" panel)
+import './pricing/plan-path.js';   // registers Alpine "kbiPlanPath" (home pricing growth path)
 
 document.documentElement.classList.add('js');
 

@@ -275,10 +275,14 @@
         </ol>
     </section>
 
-    {{-- Pricing --}}
+    {{-- Pricing: a growth path instead of plan cards; the heading rises in word by word. --}}
+    @php($priceTitle = __('Start free. Grow when you are ready.'))
     <section id="pricing" class="mx-auto max-w-6xl px-5 py-20 scroll-mt-16" aria-labelledby="price-title">
-        <div class="text-center" x-data x-reveal><p class="eyebrow">{{ __('Pricing') }}</p><h2 id="price-title" class="mt-3 text-[32px] sm:text-[40px] font-bold tracking-tight">{{ __('Start free. Grow when you are ready.') }}</h2></div>
-        @include('site.partials.plans', ['plans' => $plans])
+        <div class="text-center" x-data x-reveal>
+            <p class="eyebrow">{{ __('Pricing') }}</p>
+            <h2 id="price-title" class="path-title mt-3 text-[32px] sm:text-[44px] font-bold leading-[1.08] tracking-tight" aria-label="{{ $priceTitle }}">@foreach (preg_split('/\s+/u', trim($priceTitle)) as $w => $word)<span class="path-word" style="--w: {{ $w }}" aria-hidden="true">{{ $word }}</span>{{ $loop->last ? '' : ' ' }}@endforeach</h2>
+        </div>
+        @include('site.partials.plan-path', ['plans' => $plans])
     </section>
 
     {{-- FAQ --}}
