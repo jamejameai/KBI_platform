@@ -226,58 +226,74 @@
     .ai-avatar[data-state='thinking'] .ai-avatar-scan { animation: ai-scan 1.5s var(--ease-out) infinite; }
     .ai-avatar[data-state='thinking'] .ai-avatar-halo { animation-duration: 1.2s; }
 
-    /* Home hero: Angkor Wat is the picture — it fills the lower part of the first screen, edge to edge;
-       the headline sits in the sky above it. --sp = 0→1 as the hero scrolls away. */
-    .hero { min-height: calc(100svh - 4rem); display: flex; flex-direction: column; }
-    @media (min-width: 640px) { .hero { height: calc(100svh - 4rem); min-height: 620px; } }
-    .hero-sky {
-        position: absolute; inset: 0; z-index: 0; pointer-events: none;
-        background:
-            radial-gradient(70% 55% at 50% 72%, rgb(251 226 166 / 0.38), transparent 70%),
-            radial-gradient(45% 40% at 10% 25%, rgb(220 235 221 / 0.8), transparent 70%),
-            radial-gradient(45% 40% at 90% 20%, rgb(220 235 221 / 0.7), transparent 70%),
-            linear-gradient(#ffffff, #fbfcfa 40%, #f5f2e8 78%, #eef3ee);
+    /* Home hero: a 3D Angkor Wat (three.js) fills the screen; the headline sits centred in the sky above it.
+       The scene keeps the tip of the central tower just under the buttons. --sp = 0→1 as the hero scrolls away.
+       Without the header pulled over it (an announcement bar is shown), the hero starts below the header. */
+    .hero {
+        position: relative; overflow: hidden; height: calc(100svh - 4rem); min-height: 560px;
+        background: linear-gradient(#c9d0d8, #e2d8cc 70%, #e6e0d5);
     }
-    .hero-copy { flex: none; padding-top: clamp(1rem, 3.2vh, 2.5rem); opacity: calc(1 - var(--sp, 0) * 0.9); transform: translateY(calc(var(--sp, 0) * -40px)); }
-    .hero-title { margin: clamp(0.6rem, 1.6vh, 1.1rem) auto 0; max-width: 54rem; font-size: clamp(36px, min(6vh, 7vw), 66px); line-height: 1.03; font-weight: 700; letter-spacing: -0.04em; text-wrap: balance; }
-    .hero-lead { margin: clamp(0.6rem, 1.6vh, 1rem) auto 0; max-width: 40rem; font-size: clamp(16px, 2.1vh, 19px); line-height: 1.5; color: var(--color-muted); }
-    .hero-ctas { margin-top: clamp(1rem, 2.6vh, 1.6rem); display: flex; flex-direction: column; gap: 0.75rem; justify-content: center; }
-    @media (min-width: 640px) { .hero-ctas { flex-direction: row; } .hero-ctas .btn-lg { height: clamp(2.6rem, 5.4vh, 3rem); } }
-    html:lang(km) .hero-title { font-size: clamp(30px, min(4.9vh, 6vw), 56px); }
-    .hero-announce { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; font-size: 14px; font-weight: 500; color: var(--color-ink); }
-    .hero-announce .ai-avatar { flex: none; border-radius: 5px; }
+    .hero--under-nav { height: 100svh; margin-top: -4rem; }
+    .hero-stage { position: absolute; inset: 0; z-index: 0; transform: translateY(calc(var(--sp, 0) * 70px)); }
+    .hero-stage canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 1s var(--ease-expo); touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+    .hero-stage canvas.is-in { opacity: 1; }
+    .hero-stage canvas.can-drag { cursor: grab; }
+    .hero.is-dragging, .hero.is-dragging canvas { cursor: grabbing; }
+    .hero-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+
+    .hero-copy {
+        position: relative; z-index: 2; width: min(940px, calc(100vw - 32px)); margin: 0 auto; padding-top: clamp(12px, 4.2vh, 44px);
+        text-align: center; pointer-events: none; transition: opacity 300ms;
+        opacity: calc(1 - var(--sp, 0) * 0.9); transform: translateY(calc(var(--sp, 0) * -40px));
+    }
+    .hero--under-nav .hero-copy { padding-top: calc(4rem + clamp(12px, 4.2vh, 44px)); }
+    .hero-copy a { pointer-events: auto; }
+    .hero-announce {
+        display: inline-flex; align-items: center; gap: 8px; max-width: 100%; height: 36px; padding: 0 14px 0 5px; border-radius: 999px;
+        font-size: 14px; font-weight: 500; color: var(--color-ink);
+        background: rgb(255 255 255 / 0.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.75), 0 1px 2px rgb(23 26 24 / 0.05), 0 10px 30px rgb(23 26 24 / 0.07);
+    }
+    .hero-announce .ai-avatar { flex: none; border-radius: 9px; }
     .hero-announce-new { flex: none; font-weight: 700; color: var(--color-positive); }
-    .hero-announce-new::after { content: ''; display: inline-block; width: 3px; height: 3px; margin: 0 0 3px 8px; border-radius: 50%; background: var(--color-gray); }
-    .hero-announce-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 300ms var(--ease-out); }
+    .hero-announce-dot { flex: none; width: 3px; height: 3px; border-radius: 50%; background: var(--color-gray); }
+    .hero-announce-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 300ms var(--ease-expo); }
     .hero-announce:hover .hero-announce-text { background-size: 100% 1px; }
-    .hero-announce-arrow { flex: none; color: var(--color-muted); transition: transform var(--duration-base) var(--ease-out); }
+    .hero-announce-arrow { flex: none; color: var(--color-muted); transition: transform 300ms var(--ease-expo), color 200ms; }
     .hero-announce:hover .hero-announce-arrow { transform: translateX(3px); color: var(--color-ink); }
-    @media (max-width: 639px) { .hero-announce { font-size: 12.5px; gap: 6px; } .hero-announce .ai-avatar { display: none; } }
-    .hero-angkor {
-        position: relative; z-index: 1; flex: 1 1 auto; min-height: 260px; pointer-events: none;
-        transform: translateY(calc(var(--sp, 0) * 70px));
+    .hero-title { margin: clamp(12px, 2.4vh, 22px) auto 0; font-size: clamp(36px, min(7vh, 6.2vw), 76px); line-height: 1.04; font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; }
+    html:lang(km) .hero-title { font-size: clamp(28px, min(5.3vh, 5vw), 58px); line-height: 1.34; letter-spacing: 0; }
+    .hero-lead { margin: clamp(8px, 1.7vh, 16px) auto 0; max-width: 36em; font-size: clamp(16px, 2.3vh, 19px); line-height: 1.5; color: var(--color-muted); text-wrap: balance; }
+    html:lang(km) .hero-lead { line-height: 1.7; }
+    .hero-ctas { margin-top: clamp(14px, 2.8vh, 28px); display: flex; gap: 12px; justify-content: center; }
+    .hero-ctas .btn-lg { height: clamp(44px, 6vh, 50px); padding: 0 22px; border-radius: 999px; }
+    .hero-ctas .btn-primary { box-shadow: 0 10px 28px rgb(23 26 24 / 0.2); }
+    .hero-cta-arrow, .hero-cta-arrow-down { transition: transform 300ms var(--ease-expo); }
+    .group:hover .hero-cta-arrow { transform: translateX(3px); }
+    .group:hover .hero-cta-arrow-down { transform: translateY(2px); }
+    .btn-glass {
+        color: var(--color-ink); background: rgb(255 255 255 / 0.55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8), 0 1px 2px rgb(23 26 24 / 0.05);
     }
-    /* The temple takes ~62% of the screen height; the picture is centred and may run off both sides. */
-    .hero-angkor svg { position: absolute; bottom: 0; left: 50%; height: 100%; width: auto; aspect-ratio: 1200 / 420; transform: translateX(-50%); overflow: visible; }
-    @media (max-width: 639px) { .hero { min-height: 0; } .hero-angkor { flex: none; height: clamp(210px, 60vw, 330px); min-height: 0; margin-top: 1.5rem; } }
-    @media (min-width: 640px) and (min-aspect-ratio: 1 / 1) {
-        .hero-angkor { flex: none; position: absolute; left: 0; right: 0; bottom: 0; height: min(66%, 46vw); min-height: 0; }
+    .btn-glass:hover { background: rgb(255 255 255 / 0.75); }
+    @media (max-width: 639px) {
+        .hero-ctas { flex-direction: column; }
+        .hero-announce { font-size: 12.5px; gap: 6px; padding-left: 12px; }
+        .hero-announce .ai-avatar { display: none; }
     }
-    /* Portrait tablets: the temple follows the text instead of filling a tall screen. */
-    @media (min-width: 640px) and (max-aspect-ratio: 1 / 1) {
-        .hero { height: auto; min-height: 0; }
-        .hero-angkor { flex: none; height: min(56vw, 560px); min-height: 0; margin-top: 2rem; }
+    /* Intro: the pill, each headline word, the lead and the buttons rise out of a soft blur, one after another. */
+    .hero-word { display: inline-block; }
+    .hero-rise, .hero-word { animation: hero-rise 1s var(--ease-expo) both; animation-delay: calc(var(--d, 0) * 1ms); }
+    .hero-lead .hero-rise { display: inline-block; }
+    .hero-hint {
+        position: absolute; left: 50%; bottom: 22px; z-index: 3; transform: translate(-50%, 8px);
+        display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px;
+        font-size: 13px; font-weight: 500; color: var(--color-ink); white-space: nowrap; pointer-events: none;
+        background: rgb(255 255 255 / 0.55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.75);
+        opacity: 0; transition: opacity 600ms var(--ease-expo), transform 600ms var(--ease-expo);
     }
-    .ak-sunset { transform: translateY(calc(var(--sp, 0) * 120px)); }
-    .ak-sun { animation: ak-sunrise 2.2s var(--ease-expo) 0.15s both; }
-    .ak-glow { transform-box: fill-box; transform-origin: center; animation: ak-breathe 7s ease-in-out 2.4s infinite; }
-    .ak-rays { transform-box: view-box; transform-origin: 600px 150px; animation: ak-spin 140s linear infinite; }
-    .ak-rise { animation: ak-rise 1.3s var(--ease-expo) var(--d, 0s) both; }
-    .ak-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ak-draw 1.1s var(--ease-out) calc(var(--d, 0s) + 0.55s + var(--l, 0s)) forwards; }
-    .ak-palm { animation: ak-grow 1.4s var(--ease-expo) var(--d, 0.9s) both, ak-sway 7s ease-in-out calc(var(--d, 0.9s) + 1.4s) infinite alternate; }
-    .ak-bird { animation: ak-fly 38s linear var(--b, 0s) infinite; }
-    .ak-ripple { animation: ak-ripple 6s ease-in-out var(--rd, 0s) infinite; }
-    .ak-lotus { animation: ak-bob 5s ease-in-out var(--ld, 0s) infinite; }
+    .hero-hint.is-shown { opacity: 1; transform: translate(-50%, 0); }
+    .hero-hint.is-gone { opacity: 0; transform: translate(-50%, 8px); transition-duration: 250ms; }
 
     /* Home: product film. Pinned; --s grows it to fill the screen (set by kbiFilm). */
     .film-section { position: relative; background: linear-gradient(#f1f6f2, #f3f5f3 25%, #f3f5f3 75%, #ffffff); }
@@ -485,16 +501,7 @@
 @keyframes sheet-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes ai-halo { 0%, 100% { opacity: 0.75; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.12); } }
 @keyframes ai-scan { 0% { transform: translateY(14px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
-@keyframes ak-sunrise { from { transform: translateY(70px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes ak-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.06); opacity: 0.85; } }
-@keyframes ak-spin { to { transform: rotate(360deg); } }
-@keyframes ak-rise { from { transform: translateY(34px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes ak-draw { to { stroke-dashoffset: 0; } }
-@keyframes ak-grow { from { transform: scaleY(0.4) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes ak-sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
-@keyframes ak-fly { 0% { translate: -420px 18px; } 50% { translate: 300px -10px; } 100% { translate: 1020px 14px; } }
-@keyframes ak-ripple { 0%, 100% { transform: translateX(0); opacity: 0.2; } 50% { transform: translateX(14px); opacity: 0.9; } }
-@keyframes ak-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2px) rotate(-2deg); } }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(0.42em); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes sol-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes sol-ticker { 0%, 18% { transform: translateY(0); } 25%, 43% { transform: translateY(-52px); } 50%, 68% { transform: translateY(-104px); } 75%, 93% { transform: translateY(-156px); } 100% { transform: translateY(-208px); } }
 @keyframes sol-beam { 0%, 100% { top: 16px; } 50% { top: 98px; } }
@@ -519,8 +526,8 @@
         scroll-behavior: auto !important;
     }
     .js .reveal { opacity: 1; transform: none; filter: none; }
-    .hero-copy, .hero-angkor { opacity: 1; transform: none; }
-    .ak-birds { display: none; }
+    .hero-copy, .hero-stage { opacity: 1; transform: none; }
+    .hero-rise, .hero-word { opacity: 1; transform: none; filter: none; animation: none; }
     .sol-vis * { animation: none !important; }
     .sol-receipt p, .sol-appt, .sol-stock span:first-child { opacity: 1; }
     .sol-stock span:not(:first-child) { display: none; }

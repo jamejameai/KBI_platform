@@ -518,5 +518,6 @@
     "Every completed order updates revenue, stock and the profit estimate. Low-stock alerts appear before you run out.": "រាល់ការកុម្ម៉ង់ដែលបានបញ្ចប់ ធ្វើបច្ចុប្បន្នភាពចំណូល ស្តុក និងការប៉ាន់ស្មានចំណេញ។ ការជូនដំណឹងស្តុកជិតអស់ បង្ហាញមុនពេលទំនិញអស់។",
     "Home": "ទំព័រដើម",
     "Your AI assistant speaks Khmer and English": "ជំនួយការ AI របស់អ្នក និយាយភាសាខ្មែរ និងអង់គ្លេស",
-    "Sales, stock, orders and profit — in Khmer and English.": "ការលក់ ស្តុក ការកុម្ម៉ង់ និងចំណេញ — ជាភាសាខ្មែរ និងអង់គ្លេស។"
+    "Sales, stock, orders and profit — in Khmer and English.": "ការលក់ ស្តុក ការកុម្ម៉ង់ និងចំណេញ — ជាភាសាខ្មែរ និងអង់គ្លេស។",
+    "Drag to look around": "អូសដើម្បីមើលជុំវិញ"
 }

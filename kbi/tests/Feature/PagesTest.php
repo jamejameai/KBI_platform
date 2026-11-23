@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Announcement;
 use App\Models\User;
 use App\Services\DebtService;
 use App\Services\PaymentService;
@@ -95,5 +96,26 @@ class PagesTest extends TestCase
     public function test_security_headers_are_sent(): void
     {
         $this->get(route('home'))->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+    }
+
+    /** The 3D hero: canvas host, still-image fallback (also without JavaScript), word-by-word headline and drag hint. */
+    public function test_home_hero_has_3d_stage_poster_fallback_and_hint(): void
+    {
+        $this->get(route('home'))->assertOk()
+            ->assertSee('x-data="kbiAngkor"', false)->assertSee('x-ref="stage"', false)->assertSee('x-ref="ctas"', false)
+            ->assertSee('images/hero/angkor-wide.webp', false)->assertSee('images/hero/angkor-tall.webp', false)
+            ->assertSee('<noscript>', false)->assertSee('hero--under-nav', false)
+            ->assertSee('class="hero-word"', false)->assertSee('Drag to look around')
+            ->assertSee('Run your whole business in one place.')
+            ->assertDontSee('ak-rise', false);
+        $this->withSession(['locale' => 'km'])->get(route('home'))->assertSee('អូសដើម្បីមើលជុំវិញ');
+    }
+
+    /** With an announcement bar on top, the hero must not slide up under it. */
+    public function test_home_hero_stays_below_the_announcement_bar(): void
+    {
+        Announcement::create(['title_en' => 'Maintenance tonight', 'audience' => 'public', 'is_published' => true]);
+        $this->get(route('home'))->assertSee('Maintenance tonight')
+            ->assertSee('x-data="kbiAngkor"', false)->assertDontSee('hero--under-nav', false);
     }
 }
