@@ -12,6 +12,14 @@ export function isKhmer(text) {
     return KHMER.test(text ?? '');
 }
 
+/** The language most of the text is written in ('km' or 'en'), for the answer's lang attribute. */
+export function answerLang(text) {
+    const source = text ?? '';
+    const khmer = (source.match(/[ក-៿]/g) ?? []).length;
+    const latin = (source.match(/[A-Za-z]/g) ?? []).length;
+    return khmer > latin ? 'km' : 'en';
+}
+
 /** Speaking pace in characters per second — Khmer clusters read slower than Latin letters. */
 export function charsPerSecond(text) {
     return isKhmer(text) ? 17 : 26;

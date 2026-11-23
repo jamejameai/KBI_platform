@@ -9,6 +9,7 @@ use App\Services\Ai\DemoBusinessData;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -18,9 +19,13 @@ use Livewire\Component;
  */
 class AiDemo extends Component
 {
+    /** Names a reply must never show on the public page (the configured provider and model are added at runtime). */
+    private const PROVIDER_NAMES = '/\b(groq|llama|openai|chatgpt|gpt-?\d|mixtral|mistral|gemma|qwen|deepseek|anthropic|claude|gemini)\b/i';
+
     public string $question = '';
 
-    /** @var list<array{role:string, content:string, source?:string}> */
+    /** @var list<array{role:string, content:string, source?:string}> Written only by the server, so visitors cannot forge history. */
+    #[Locked]
     public array $messages = [];
 
     public function enabled(): bool
@@ -64,12 +69,25 @@ class AiDemo extends Component
         $this->dispatch('jj-answer', text: $text, question: $q);
     }
 
-    /** JJ says the answer out loud: drop markdown emphasis and turn list markers into bullets. */
+    /**
+     * JJ says the answer out loud: drop markdown emphasis and turn list markers into bullets. A reply that
+     * names an AI provider or model (despite the prompt) is replaced by JJ's own introduction.
+     */
     private function spoken(string $text): string
     {
+        $model = (string) config('services.'.config('services.ai.provider', 'groq').'.model');
+        if (preg_match(self::PROVIDER_NAMES, $text) || ($model !== '' && stripos($text, $model) !== false)) {
+            return __('I’m JJ, KBI’s AI. Ask me about the shop’s sales, stock or profit.');
+        }
         $text = preg_replace('/\*\*(.+?)\*\*|__(.+?)__/su', '$1$2', $text);
 
         return trim(preg_replace('/^[ \t]*[-*][ \t]+/mu', '• ', $text));
+    }
+
+    /** The language most of the text is written in, so screen readers use the right voice. */
+    private function language(string $text): string
+    {
+        return preg_match_all('/\p{Khmer}/u', $text) > preg_match_all('/[A-Za-z]/', $text) ? 'km' : 'en';
     }
 
     private function refuse(string $message): void
@@ -87,6 +105,7 @@ class AiDemo extends Component
             'enabled' => $this->enabled(),
             'answerHtml' => $this->wordsHtml($answer),
             'answerIsKhmer' => preg_match('/\p{Khmer}/u', $answer) === 1,
+            'answerLang' => $this->language($answer),
             'asked' => collect($this->messages)->where('role', 'user')->last()['content'] ?? null,
             'previous' => $answers->count() > 1 ? $answers[$answers->count() - 2] : null,
             'suggestions' => ['ថ្ងៃនេះហាងខ្ញុំលក់បានប៉ុន្មាន?', __('What stock should I reorder?'), __('Hi! What can KBI do?')],

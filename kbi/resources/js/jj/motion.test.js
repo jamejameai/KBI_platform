@@ -30,6 +30,12 @@ test('wordStarts handles Khmer', () => {
     assert.equal(m.isNumberWord('៥០០០៛'), true);
     assert.equal(m.isNumberWord('ហាង'), false);
 });
+test('each answer is marked with the language most of it is written in', () => {
+    assert.equal(m.answerLang('Only 3 left'), 'en');
+    assert.equal(m.answerLang('ថ្ងៃនេះ ហាងលក់បាន $190.75'), 'km');
+    assert.equal(m.answerLang('សួស្តី! I’m JJ — ជេជេ, your KBI AI. Ask me about the shop’s sales, stock or profit.'), 'en');
+    assert.equal(m.answerLang('សួស្តី! ខ្ញុំជា ជេជេ (JJ) ជា AI របស់ KBI។'), 'km');
+});
 test('words are revealed as speech reaches them', () => {
     const { words } = m.wordStarts('Only 3 left');
     assert.equal(m.revealedCount(words, 0), 1);

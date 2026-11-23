@@ -17,7 +17,7 @@
             <p class="jj-asked" x-ref="asked">@if ($asked){{ __('You asked') }} · <b>{{ $asked }}</b>@endif</p>
             <div class="jj-reply">
                 <p class="jj-thinking" x-ref="thinking" hidden><i></i><i></i><i></i><span class="sr-only">{{ __('Thinking') }}</span></p>
-                <div @class(['jj-answer', 'is-km' => $answerIsKhmer]) x-ref="answer" aria-live="polite">{!! $answerHtml !!}</div>
+                <div @class(['jj-answer', 'is-km' => $answerIsKhmer]) x-ref="answer" aria-live="polite" lang="{{ $answerLang }}">{!! $answerHtml !!}</div>
             </div>
         </div>
         <p class="jj-note">{{ __('Sample shop · Sample data — answers use only its records.') }}</p>

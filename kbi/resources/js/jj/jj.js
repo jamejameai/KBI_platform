@@ -5,7 +5,7 @@
  * animates the SVG and reveals the words. Pure timing rules live in ./motion.js (unit tested).
  * Motion runs only while JJ is on screen; with reduced motion he stays still and answers appear whole.
  */
-import { SMILE_MS, isKhmer, isNumberWord, charsPerSecond, visemeFor, wordStarts, revealedCount, thinkRemaining } from './motion.js';
+import { SMILE_MS, answerLang, isKhmer, isNumberWord, charsPerSecond, visemeFor, wordStarts, revealedCount, thinkRemaining } from './motion.js';
 
 const MONEY = /[$៛]/;
 const clamp = (x) => Math.min(1, Math.max(0, x));
@@ -26,6 +26,7 @@ function renderWords(el, text) {
     }
     if (at < text.length) fragment.append(text.slice(at));
     el.classList.toggle('is-km', isKhmer(text));
+    el.lang = answerLang(text);
     el.replaceChildren(fragment);
 }
 
@@ -120,7 +121,7 @@ function createJJ(root, refs) {
     /** Remembers what was on screen so a refused question can put it back. */
     function snapshot() {
         const copy = (el) => [...el.childNodes].map((n) => n.cloneNode(true));
-        return { history: refs.history.textContent, asked: copy(refs.asked), answer: copy(refs.answer), km: refs.answer.classList.contains('is-km') };
+        return { history: refs.history.textContent, asked: copy(refs.asked), answer: copy(refs.answer), km: refs.answer.classList.contains('is-km'), lang: refs.answer.lang };
     }
 
     function interrupt() {
@@ -140,6 +141,7 @@ function createJJ(root, refs) {
         refs.history.textContent = refs.answer.textContent.trim();
         const strong = document.createElement('b');
         strong.textContent = q;
+        strong.lang = answerLang(q);
         refs.asked.replaceChildren(`${askedLabel} · `, strong);
         refs.answer.replaceChildren();
         pending = { question: q, startedAt: performance.now(), snapshot: snap };
@@ -167,6 +169,7 @@ function createJJ(root, refs) {
         refs.asked.replaceChildren(...snap.asked);
         refs.answer.replaceChildren(...snap.answer);
         refs.answer.classList.toggle('is-km', snap.km);
+        refs.answer.lang = snap.lang;
         refs.answer.querySelectorAll('.jj-w').forEach((w) => w.classList.add('on'));
         setState(fieldFocused() ? 'listening' : 'idle');
     }
