@@ -110,6 +110,8 @@ class PagesTest extends TestCase
             ->assertSee('Run your whole business in one place.')
             ->assertDontSee('ak-rise', false);
         $this->withSession(['locale' => 'km'])->get(route('home'))->assertSee('អូសដើម្បីមើលជុំវិញ');
+        $this->assertFileExists(public_path('images/hero/angkor-wide.webp'));
+        $this->assertFileExists(public_path('images/hero/angkor-tall.webp'));
     }
 
     /** With an announcement bar on top, the hero must not slide up under it. */
