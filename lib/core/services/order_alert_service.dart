@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../i18n/strings.dart';
+
 /// Rings and notifies when a customer orders from the digital menu — like a
 /// real ordering app.
 ///
@@ -110,11 +112,14 @@ class OrderAlertService {
       if (soundOn.value) await playChime();
       return;
     }
+    final info = title.trim().isEmpty
+        ? body
+        : (body.trim().isEmpty ? title : '$title\n$body');
     try {
       await _plugin.show(
         id: _nextId++,
-        title: title,
-        body: body,
+        title: S.fullAppName,
+        body: info,
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             _channelId,
@@ -124,7 +129,11 @@ class OrderAlertService {
             priority: Priority.high,
             category: AndroidNotificationCategory.message,
             playSound: soundOn.value,
-            ticker: title,
+            ticker: S.fullAppName,
+            styleInformation: BigTextStyleInformation(
+              info,
+              contentTitle: S.fullAppName,
+            ),
           ),
           iOS: DarwinNotificationDetails(
             presentAlert: true,

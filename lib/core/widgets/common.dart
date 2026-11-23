@@ -915,6 +915,44 @@ Future<bool> confirmAction(
   return ok ?? false;
 }
 
+/// Two-line notification content: bold "Kampuchea Business Intelligence" header
+/// with the notification message rendered in normal weight underneath.
+class KbiSnackContent extends StatelessWidget {
+  const KbiSnackContent(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          S.fullAppName,
+          style: TextStyle(
+            fontFamily: AngkorTheme.fontEnglish,
+            fontFamilyFallback: AngkorTheme.fontFallbackEn,
+            fontWeight: FontWeight.w700,
+            fontSize: 12.5,
+            height: 1.15,
+            color: AngkorTheme.white,
+          ),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          text,
+          style: const TextStyle(
+            fontWeight: FontWeight.w400,
+            fontSize: 13,
+            height: 1.2,
+            color: AngkorTheme.white,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 void showSnack(
   BuildContext context,
   String text, {
@@ -925,7 +963,7 @@ void showSnack(
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
-      content: Text(text),
+      content: KbiSnackContent(text),
       duration: const Duration(milliseconds: 2500),
       persist: false,
       action: actionLabel != null && onAction != null

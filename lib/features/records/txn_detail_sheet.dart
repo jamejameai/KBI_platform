@@ -37,7 +37,7 @@ class _TxnDetail extends StatelessWidget {
     final removed = store.deleteTxn(txn.id);
     await Receipts.delete(removed?.receiptFile);
     navigator.pop();
-    messenger.showSnackBar(SnackBar(content: Text(s.deleted)));
+    messenger.showSnackBar(SnackBar(content: KbiSnackContent(s.deleted)));
   }
 
   @override

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
+import '../../core/i18n/strings.dart';
 import '../../core/money.dart';
 import '../../core/services/order_alert_service.dart';
 import '../../core/theme/angkor_theme.dart';
@@ -197,6 +198,19 @@ class _AlertTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        S.fullAppName,
+                        maxLines: 1,
+                        style: tt.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AngkorTheme.dark,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
                     Row(
                       children: [
                         Expanded(
@@ -204,9 +218,9 @@ class _AlertTile extends StatelessWidget {
                             '${o.ticket} · ${orderPlace(ms, o)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: tt.titleSmall?.copyWith(
-                              fontWeight:
-                                  fresh ? FontWeight.w700 : FontWeight.w600,
+                            style: tt.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w400,
+                              color: AngkorTheme.dark,
                             ),
                           ),
                         ),
@@ -381,12 +395,26 @@ class _ToastCardState extends State<_ToastCard>
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          S.fullAppName,
+                          maxLines: 1,
+                          style: tt.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AngkorTheme.dark,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
                       Text(
                         widget.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: tt.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                        style: tt.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w400,
+                          color: AngkorTheme.dark,
                         ),
                       ),
                       Text(

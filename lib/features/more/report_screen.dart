@@ -84,7 +84,8 @@ class _ReportScreenState extends State<ReportScreen> {
     }
     if (!opened) {
       await Clipboard.setData(ClipboardData(text: text));
-      messenger.showSnackBar(SnackBar(content: Text(s.telegramFailed)));
+      messenger
+          .showSnackBar(SnackBar(content: KbiSnackContent(s.telegramFailed)));
     }
   }
 
@@ -92,7 +93,7 @@ class _ReportScreenState extends State<ReportScreen> {
     final s = context.sRead;
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: text));
-    messenger.showSnackBar(SnackBar(content: Text(s.copied)));
+    messenger.showSnackBar(SnackBar(content: KbiSnackContent(s.copied)));
   }
 
   @override

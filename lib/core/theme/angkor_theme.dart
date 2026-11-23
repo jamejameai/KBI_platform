@@ -375,6 +375,7 @@ class AngkorTheme {
         backgroundColor: dark,
         behavior: SnackBarBehavior.floating,
         elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         shape: RoundedRectangleBorder(borderRadius: radius),
         contentTextStyle:
             tt.titleSmall?.copyWith(color: white, fontWeight: FontWeight.w400),

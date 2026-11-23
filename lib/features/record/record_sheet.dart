@@ -28,7 +28,7 @@ Future<void> showRecordSheet(BuildContext context) async {
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
-      content: Text(s.recordedN(savedIds.length)),
+      content: KbiSnackContent(s.recordedN(savedIds.length)),
       duration: const Duration(milliseconds: 2500),
       persist: false,
     ),
@@ -267,7 +267,7 @@ class _FormModeState extends State<_FormMode> {
         }
       }
     } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(s.photoFailed)));
+      messenger.showSnackBar(SnackBar(content: KbiSnackContent(s.photoFailed)));
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -339,7 +339,8 @@ class _FormModeState extends State<_FormMode> {
       _saved = true;
       Navigator.pop(context, [txn.id]);
     } on StateError {
-      messenger.showSnackBar(SnackBar(content: Text(s.notEnoughStock)));
+      messenger
+          .showSnackBar(SnackBar(content: KbiSnackContent(s.notEnoughStock)));
     }
   }
 

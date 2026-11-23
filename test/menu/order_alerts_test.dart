@@ -123,6 +123,7 @@ void main() {
       final (m, alerts) = await pump(tester);
       expect(find.text('Unread'), findsOneWidget);
       expect(find.text('Earlier'), findsOneWidget);
+      expect(find.text('Kampuchea Business Intelligence'), findsWidgets);
       expect(alerts.unreadCount, 0, reason: 'opening the page marks it read');
       final item = simpleItem(m);
       expect(find.textContaining('2× ${item.name.en}'), findsOneWidget);
@@ -174,6 +175,7 @@ void main() {
     ));
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
+    expect(find.text('Kampuchea Business Intelligence'), findsOneWidget);
     expect(find.text('New order #003 · Table 2'), findsOneWidget);
     await tester.tap(find.text('New order #003 · Table 2'));
     await tester.pumpAndSettle();

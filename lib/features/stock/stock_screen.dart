@@ -301,10 +301,11 @@ class _ProductSheet extends StatelessWidget {
     try {
       store.sellProduct(p.id, result.$1);
       messenger.showSnackBar(
-        SnackBar(content: Text(s.soldItem(p.name, result.$1))),
+        SnackBar(content: KbiSnackContent(s.soldItem(p.name, result.$1))),
       );
     } on StateError {
-      messenger.showSnackBar(SnackBar(content: Text(s.notEnoughStock)));
+      messenger
+          .showSnackBar(SnackBar(content: KbiSnackContent(s.notEnoughStock)));
     }
   }
 
@@ -324,7 +325,7 @@ class _ProductSheet extends StatelessWidget {
     if (result == null) return;
     store.restockProduct(p.id, result.$1, totalCostCents: result.$2);
     messenger.showSnackBar(
-      SnackBar(content: Text(s.restockedItem(p.name, result.$1))),
+      SnackBar(content: KbiSnackContent(s.restockedItem(p.name, result.$1))),
     );
   }
 }

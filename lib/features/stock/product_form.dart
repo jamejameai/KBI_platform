@@ -263,7 +263,7 @@ class _ProductFormState extends State<ProductForm> {
     final messenger = ScaffoldMessenger.of(context);
     final savedText = context.sRead.saved;
     Navigator.pop(context, savedProduct);
-    messenger.showSnackBar(SnackBar(content: Text(savedText)));
+    messenger.showSnackBar(SnackBar(content: KbiSnackContent(savedText)));
   }
 
   @override
