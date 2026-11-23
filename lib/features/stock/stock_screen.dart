@@ -210,12 +210,18 @@ class _ProductSheet extends StatelessWidget {
           StatsCard(
             color: AngkorTheme.lightGray,
             stats: [
-              StatTile(label: s.salePrice, value: Money.usd(p.priceCents)),
+              StatTile(
+                label: s.salePrice,
+                value: Money.usd(p.priceCents),
+                valueColor: AngkorTheme.success,
+              ),
               StatTile(label: s.costPrice, value: Money.usd(p.costCents)),
               StatTile(
                 label: s.profitPerUnit,
                 value: Money.usd(margin),
-                valueColor: margin >= 0 ? AngkorTheme.dark : AngkorTheme.error,
+                valueColor: margin > 0
+                    ? AngkorTheme.success
+                    : (margin < 0 ? AngkorTheme.error : AngkorTheme.dark),
               ),
             ],
           ),

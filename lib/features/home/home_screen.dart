@@ -206,6 +206,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   value: month.profitCents >= 0
                       ? Money.usdShort(month.profitCents)
                       : '−${Money.usdShort(-month.profitCents)}',
+                  valueColor: month.profitCents > 0
+                      ? AngkorTheme.success
+                      : (month.profitCents < 0
+                          ? AngkorTheme.error
+                          : AngkorTheme.dark),
                   caption:
                       '${s.profitMargin} ${monthMetrics.profitMarginPct.round()}%',
                   progress: month.salesCents == 0
@@ -224,6 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: LucideIcons.package,
                   title: s.stockValue,
                   value: Money.usdShort(inv.retailValueCents),
+                  valueColor: AngkorTheme.success,
                   caption: low.isNotEmpty
                       ? s.lowStockCount(low.length)
                       : s.productsCount(inv.productCount),
@@ -750,6 +756,7 @@ class _HealthScrollCard extends StatelessWidget {
     required this.value,
     required this.caption,
     required this.progress,
+    this.valueColor = AngkorTheme.dark,
     this.showLowDot = false,
     this.onTap,
   });
@@ -759,6 +766,7 @@ class _HealthScrollCard extends StatelessWidget {
   final String value;
   final String caption;
   final double progress;
+  final Color valueColor;
   final bool showLowDot;
   final VoidCallback? onTap;
 
@@ -806,8 +814,10 @@ class _HealthScrollCard extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   value,
-                  style:
-                      tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                  style: tt.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: valueColor,
+                  ),
                 ),
               ),
               const SizedBox(height: 6),

@@ -247,6 +247,7 @@ class _AlertTile extends StatelessWidget {
                           Money.usd(o.totalCents),
                           style: tt.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
+                            color: AngkorTheme.success,
                           ),
                         ),
                         const Spacer(),

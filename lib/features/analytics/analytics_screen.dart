@@ -163,7 +163,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               style: tt.displayMedium?.copyWith(
                                 color: activeCents < 0
                                     ? AngkorTheme.error
-                                    : (_metric == ChartMetric.sales
+                                    : (activeCents > 0 &&
+                                            (_metric == ChartMetric.sales ||
+                                                _metric == ChartMetric.profit)
                                         ? AngkorTheme.success
                                         : AngkorTheme.dark),
                               ),
@@ -226,6 +228,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       icon: LucideIcons.banknote,
                       title: s.avgSale,
                       value: Money.usd(metrics.avgSaleCents),
+                      valueColor: AngkorTheme.success,
                       subtitle: '${metrics.saleCount} ${s.sales.toLowerCase()}',
                       onTap: () => openFeature(context, Feature.records),
                     ),
@@ -236,6 +239,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       icon: LucideIcons.package,
                       title: s.stockValue,
                       value: Money.usdShort(inv.retailValueCents),
+                      valueColor: AngkorTheme.success,
                       subtitle:
                           '${s.potentialProfit}: ${Money.usdShort(inv.potentialProfitCents)}',
                       showLowDot: inv.lowStockCount > 0,
@@ -304,8 +308,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 _ProgressMetricRow(
                   title: s.sales,
                   amount: Money.usd(metrics.current.salesCents),
+                  amountColor: AngkorTheme.success,
                   barRatio: metrics.current.salesCents == 0 ? 0 : 1.0,
-                  barColor: AngkorTheme.dark,
+                  barColor: AngkorTheme.success,
                 ),
                 const SizedBox(height: 14),
                 _ProgressMetricRow(
@@ -320,11 +325,16 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   amount: metrics.current.profitCents >= 0
                       ? Money.usd(metrics.current.profitCents)
                       : '−${Money.usd(-metrics.current.profitCents)}',
+                  amountColor: metrics.current.profitCents > 0
+                      ? AngkorTheme.success
+                      : (metrics.current.profitCents < 0
+                          ? AngkorTheme.error
+                          : AngkorTheme.dark),
                   barRatio: metrics.current.salesCents == 0
                       ? 0
                       : (metrics.profitMarginPct.abs() / 100).clamp(0.0, 1.0),
                   barColor: metrics.current.profitCents >= 0
-                      ? AngkorTheme.dark
+                      ? AngkorTheme.success
                       : AngkorTheme.error,
                 ),
               ],
@@ -516,6 +526,7 @@ class _BentoKpiCard extends StatelessWidget {
     required this.title,
     required this.value,
     required this.subtitle,
+    this.valueColor = AngkorTheme.dark,
     this.showLowDot = false,
     this.onTap,
   });
@@ -524,6 +535,7 @@ class _BentoKpiCard extends StatelessWidget {
   final String title;
   final String value;
   final String subtitle;
+  final Color valueColor;
   final bool showLowDot;
   final VoidCallback? onTap;
 
@@ -565,7 +577,10 @@ class _BentoKpiCard extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Text(
                 value,
-                style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                style: tt.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: valueColor,
+                ),
               ),
             ),
             const SizedBox(height: 2),
@@ -588,12 +603,14 @@ class _ProgressMetricRow extends StatelessWidget {
     required this.amount,
     required this.barRatio,
     required this.barColor,
+    this.amountColor = AngkorTheme.dark,
   });
 
   final String title;
   final String amount;
   final double barRatio;
   final Color barColor;
+  final Color amountColor;
 
   @override
   Widget build(BuildContext context) {
@@ -613,7 +630,7 @@ class _ProgressMetricRow extends StatelessWidget {
               amount,
               style: tt.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: AngkorTheme.dark,
+                color: amountColor,
               ),
             ),
           ],
@@ -687,7 +704,7 @@ class _TopSellerRow extends StatelessWidget {
                       Text(
                         Money.usd(item.salesCents),
                         style: tt.titleSmall?.copyWith(
-                          color: AngkorTheme.dark,
+                          color: AngkorTheme.success,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

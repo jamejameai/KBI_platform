@@ -172,8 +172,11 @@ class _ReportScreenState extends State<ReportScreen> {
             StatTile(
               label: sum.profitCents >= 0 ? s.profit : s.loss,
               value: Money.usdShort(sum.profitCents),
-              valueColor:
-                  sum.profitCents >= 0 ? AngkorTheme.dark : AngkorTheme.error,
+              valueColor: sum.profitCents > 0
+                  ? AngkorTheme.success
+                  : (sum.profitCents < 0
+                      ? AngkorTheme.error
+                      : AngkorTheme.dark),
             ),
             StatTile(label: s.transactions, value: '${sum.count}'),
           ],
@@ -186,6 +189,7 @@ class _ReportScreenState extends State<ReportScreen> {
                 line(
                   r.product.name,
                   '${r.quantity} ${r.product.unit} · ${Money.usd(r.salesCents)}',
+                  color: AngkorTheme.success,
                 ),
             ],
           ),

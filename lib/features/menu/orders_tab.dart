@@ -488,8 +488,13 @@ class _OrderDetailSheetState extends State<OrderDetailSheet> {
         const Divider(height: 24),
         Row(children: [
           Expanded(child: Text(ms.total, style: tt.titleLarge)),
-          Text(dualPrice(context, o.totalCents),
-              style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            dualPrice(context, o.totalCents),
+            style: tt.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: AngkorTheme.success,
+            ),
+          ),
         ]),
         if (o.paymentStatus == PaymentStatus.paid)
           Padding(

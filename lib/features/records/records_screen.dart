@@ -99,9 +99,11 @@ class _RecordsScreenState extends State<RecordsScreen> {
             StatTile(
               label: summary.profitCents >= 0 ? s.profit : s.loss,
               value: Money.usdShort(summary.profitCents),
-              valueColor: summary.profitCents >= 0
-                  ? AngkorTheme.dark
-                  : AngkorTheme.error,
+              valueColor: summary.profitCents > 0
+                  ? AngkorTheme.success
+                  : (summary.profitCents < 0
+                      ? AngkorTheme.error
+                      : AngkorTheme.dark),
             ),
           ],
         ),
