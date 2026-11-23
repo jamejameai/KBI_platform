@@ -5,7 +5,7 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "test:js": "node --test \"resources/js/angkor/*.test.js\""
+        "test:js": "node --test \"resources/js/*/*.test.js\""
     },
     "devDependencies": {
         "@fontsource-variable/kantumruy-pro": "^5.3.0",
