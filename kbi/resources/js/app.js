@@ -4,7 +4,7 @@
  */
 import { chooseMode, shouldPlayBuild, posterDelay, posterLayout, POSTER_TIP_FRAC } from './angkor/motion.js';
 import {
-    STEP_DURATIONS, advancePlayback, viewportFraction, scrollParallax, stepBadge,
+    STEP_DURATIONS, HOLD_SECONDS, advancePlayback, viewportFraction, scrollParallax, stepBadge,
     phoneState, kitchenState, dashboardState, aiState,
     smoothValue, isSettled, splitGraphemes, formatMoney,
 } from './story/motion.js';
@@ -148,9 +148,9 @@ document.addEventListener('alpine:init', () => {
 
     /*
      * Home "See it work" live product showcase: normal website scroll with calm auto-play on view.
-     * Each step arrives fresh at 0%, glides into focus with subtle scroll parallax, auto-plays once
-     * smoothly to completion (~4.6–5.2s), and holds on the finished result with a quiet Replay button.
-     * Zero layout reads inside rAF; rAF sleeps at 0% idle GPU once playback & parallax settle.
+     * Each step arrives fresh at 0%, glides into focus with subtle scroll parallax, auto-plays calmly
+     * to completion (~4.6–5.2s), freezes on the final result for ~1.8s, then auto-replays smoothly
+     * while visible. Stops immediately offscreen (0% idle GPU) and resets fresh when scrolled away.
      */
     Alpine.data('kbiSeeItWork', () => ({
         init() {
@@ -161,7 +161,6 @@ document.addEventListener('alpine:init', () => {
             const pillEls = [...root.querySelectorAll('[data-pill]')];
             const pill0Text = root.querySelector('[data-pill-text="0"]');
             const barEls = [...root.querySelectorAll('[data-bar]')];
-            const replayEls = [...root.querySelectorAll('[data-replay]')];
             const scaleBoxes = [...root.querySelectorAll('[data-native-w]')];
 
             const K = {};
@@ -179,9 +178,9 @@ document.addEventListener('alpine:init', () => {
             let lastTs = 0;
 
             const states = stepEls.map(() => ({
-                phase: still ? 'done' : 'idle',
+                phase: still ? 'holding' : 'idle',
                 p: still ? 1 : 0,
-                triggered: still,
+                hold: 0,
                 inView: false,
             }));
             const targetV = [0.5, 0.5, 0.5, 0.5];
@@ -217,11 +216,6 @@ document.addEventListener('alpine:init', () => {
                 deviceEls[i].style.transform = still ? 'none' : `translate3d(0, ${px.deviceY.toFixed(2)}px, 0)`;
                 copyEls[i].style.transform = still ? 'none' : `translate3d(0, ${px.textY.toFixed(2)}px, 0)`;
                 if (barEls[i]) barEls[i].style.transform = `scaleX(${st.p.toFixed(4)})`;
-                if (replayEls[i]) {
-                    const ready = !still && st.phase === 'done';
-                    replayEls[i].classList.toggle('is-ready', ready);
-                    replayEls[i].tabIndex = ready ? 0 : -1;
-                }
                 const badge = stepBadge(i, st.p);
                 const pill = pillEls[i];
                 if (pill) {
@@ -341,11 +335,12 @@ document.addEventListener('alpine:init', () => {
                 let active = false;
                 for (let i = 0; i < 4; i++) {
                     const st = states[i];
-                    if (st.phase === 'playing' && st.inView) {
-                        const next = advancePlayback(st, dt, STEP_DURATIONS[i]);
+                    if ((st.phase === 'playing' || st.phase === 'holding') && st.inView) {
+                        const next = advancePlayback(st, dt, STEP_DURATIONS[i], HOLD_SECONDS);
                         st.phase = next.phase;
                         st.p = next.p;
-                        if (st.phase === 'playing') active = true;
+                        st.hold = next.hold;
+                        active = true;
                     }
                     curV[i] = smoothValue(curV[i], targetV[i], dt);
                     if (!isSettled(curV[i], targetV[i])) active = true;
@@ -364,23 +359,6 @@ document.addEventListener('alpine:init', () => {
                 lastTs = 0;
                 raf = requestAnimationFrame(frame);
             };
-
-            const replayStep = (i) => {
-                if (still) return;
-                const st = states[i];
-                st.phase = 'playing';
-                st.p = 0;
-                st.triggered = true;
-                st.inView = true;
-                renderScreens();
-                kick();
-            };
-
-            const replayHandlers = replayEls.map((btn, i) => {
-                const fn = () => replayStep(i);
-                btn.addEventListener('click', fn);
-                return [btn, fn];
-            });
 
             const onScroll = () => {
                 if (still || !sectionVisible) return;
@@ -404,16 +382,25 @@ document.addEventListener('alpine:init', () => {
                 if (raf) { cancelAnimationFrame(raf); raf = 0; }
                 for (let i = 0; i < 4; i++) {
                     if (still) {
-                        states[i].phase = 'done';
+                        states[i].phase = 'holding';
                         states[i].p = 1;
-                        states[i].triggered = true;
+                        states[i].hold = 0;
                         stepEls[i].classList.add('is-in');
                         curV[i] = 0.5;
                         targetV[i] = 0.5;
+                    } else if (states[i].inView) {
+                        states[i].phase = 'playing';
+                        states[i].p = 0;
+                        states[i].hold = 0;
+                    } else {
+                        states[i].phase = 'idle';
+                        states[i].p = 0;
+                        states[i].hold = 0;
                     }
                 }
                 measureScales();
                 renderScreens();
+                if (!still) kick();
             };
 
             const ro = new ResizeObserver(onResize);
@@ -436,6 +423,7 @@ document.addEventListener('alpine:init', () => {
             const stepIo = new IntersectionObserver((entries) => {
                 if (still) return;
                 const vh = window.innerHeight;
+                let resetAny = false;
                 for (const entry of entries) {
                     const i = Number(entry.target.dataset.step);
                     const st = states[i];
@@ -447,16 +435,23 @@ document.addEventListener('alpine:init', () => {
                         && (entry.intersectionRatio >= 0.35 || entry.intersectionRect.height >= vh * 0.42);
                     if (readyToPlay) {
                         st.inView = true;
-                        if (!st.triggered) {
-                            st.triggered = true;
+                        if (st.phase === 'idle') {
                             st.phase = 'playing';
                             st.p = 0;
+                            st.hold = 0;
                         }
-                        if (st.phase === 'playing') kick();
+                        kick();
                     } else if (!entry.isIntersecting) {
                         st.inView = false;
+                        if (st.phase !== 'idle') {
+                            st.phase = 'idle';
+                            st.p = 0;
+                            st.hold = 0;
+                            resetAny = true;
+                        }
                     }
                 }
+                if (resetAny) renderScreens();
             }, { threshold: [0, 0.08, 0.35, 0.55] });
             stepEls.forEach((el) => stepIo.observe(el));
 
@@ -477,7 +472,6 @@ document.addEventListener('alpine:init', () => {
                 ro.disconnect();
                 sectionIo.disconnect();
                 stepIo.disconnect();
-                replayHandlers.forEach(([btn, fn]) => btn.removeEventListener('click', fn));
                 window.removeEventListener('scroll', onScroll);
                 window.removeEventListener('resize', onResize);
                 reducedMq.removeEventListener('change', onReducedChange);

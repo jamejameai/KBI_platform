@@ -4,22 +4,35 @@ import * as m from './motion.js';
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
 
-test('advancePlayback runs calmly from 0 to 1, clamps frame spikes, and holds cleanly at done', () => {
-    const idle = { phase: 'idle', p: 0 };
+test('advancePlayback plays 0 to 1, freezes cleanly for HOLD_SECONDS, then auto-replays fresh', () => {
+    const idle = { phase: 'idle', p: 0, hold: 0 };
     assert.deepEqual(m.advancePlayback(idle, 0.016, 4.6), idle);
 
-    let s = { phase: 'playing', p: 0 };
+    let s = { phase: 'playing', p: 0, hold: 0 };
     // Huge dt spike (e.g. background tab) is capped to 50ms so animation never jumps
     s = m.advancePlayback(s, 2.5, 5.0);
     near(s.p, 0.05 / 5.0);
     assert.equal(s.phase, 'playing');
 
-    // Run to completion at 60fps
-    for (let i = 0; i < 320; i++) {
-        s = m.advancePlayback(s, 1 / 60, 5.0);
+    // Run to end of playback -> enters holding freeze at p = 1
+    for (let i = 0; i < 310 && s.phase === 'playing'; i++) {
+        s = m.advancePlayback(s, 1 / 60, 5.0, 1.8);
     }
-    assert.deepEqual(s, { phase: 'done', p: 1 });
-    assert.deepEqual(m.advancePlayback(s, 0.016, 5.0), { phase: 'done', p: 1 });
+    assert.deepEqual(s, { phase: 'holding', p: 1, hold: 0 });
+
+    // Stays frozen cleanly at p = 1 during the 1.8s hold window
+    for (let i = 0; i < 90; i++) {
+        s = m.advancePlayback(s, 1 / 60, 5.0, 1.8);
+    }
+    assert.equal(s.phase, 'holding');
+    near(s.p, 1);
+    assert.ok(s.hold >= 1.4 && s.hold < 1.8);
+
+    // Finishes hold -> automatically replays fresh from p = 0
+    for (let i = 0; i < 25 && s.phase === 'holding'; i++) {
+        s = m.advancePlayback(s, 1 / 60, 5.0, 1.8);
+    }
+    assert.deepEqual(s, { phase: 'playing', p: 0, hold: 0 });
 });
 
 test('viewportFraction and scrollParallax stay subtle in normal flow and flat with reduced motion', () => {

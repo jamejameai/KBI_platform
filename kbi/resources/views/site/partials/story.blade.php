@@ -1,8 +1,8 @@
 {{--
     "See it work" live product showcase — clean normal-scroll rows with calm auto-play on view.
     Each of the four live-HTML devices arrives fresh at 0%, glides into focus with subtle scroll
-    parallax, auto-plays smoothly to completion once scrolled into view, and holds cleanly on the
-    final state with a quiet Replay button. Reduced motion and no-JS show the finished state directly.
+    parallax, auto-plays smoothly to completion once scrolled into view, freezes calmly for ~1.8s
+    on the final frame, then auto-replays while in view. Reduced motion and no-JS show the finished state.
 --}}
 @php
     $steps = [
@@ -46,13 +46,7 @@
                         <span data-pill-text="0">{{ __('#1049 · Table 7 · $3.25') }}</span>
                     </span>
                 </div>
-                <div class="siw-playbar">
-                    <div class="siw-bar" aria-hidden="true"><span data-bar="0"></span></div>
-                    <button type="button" class="siw-replay" data-replay="0" aria-label="{{ __('Replay') }}: {{ $steps[0][1] }}">
-                        {{ icon_svg('rotate-ccw', 'h-3.5 w-3.5') }}
-                        <span>{{ __('Replay') }}</span>
-                    </button>
-                </div>
+                <div class="siw-bar" aria-hidden="true"><span data-bar="0"></span></div>
             </article>
 
             <div class="siw-visual" aria-hidden="true">
@@ -155,13 +149,7 @@
                         <span>{{ __('#1049 · In the kitchen') }}</span>
                     </span>
                 </div>
-                <div class="siw-playbar">
-                    <div class="siw-bar" aria-hidden="true"><span data-bar="1"></span></div>
-                    <button type="button" class="siw-replay" data-replay="1" aria-label="{{ __('Replay') }}: {{ $steps[1][1] }}">
-                        {{ icon_svg('rotate-ccw', 'h-3.5 w-3.5') }}
-                        <span>{{ __('Replay') }}</span>
-                    </button>
-                </div>
+                <div class="siw-bar" aria-hidden="true"><span data-bar="1"></span></div>
             </article>
 
             <div class="siw-visual siw-visual--wide" aria-hidden="true">
@@ -246,13 +234,7 @@
                         <span>{{ __('+$3.25 · Sales updated') }}</span>
                     </span>
                 </div>
-                <div class="siw-playbar">
-                    <div class="siw-bar" aria-hidden="true"><span data-bar="2"></span></div>
-                    <button type="button" class="siw-replay" data-replay="2" aria-label="{{ __('Replay') }}: {{ $steps[2][1] }}">
-                        {{ icon_svg('rotate-ccw', 'h-3.5 w-3.5') }}
-                        <span>{{ __('Replay') }}</span>
-                    </button>
-                </div>
+                <div class="siw-bar" aria-hidden="true"><span data-bar="2"></span></div>
             </article>
 
             <div class="siw-visual siw-visual--wide" aria-hidden="true">
@@ -347,13 +329,7 @@
                         <span>{{ __('Answer ready') }}</span>
                     </span>
                 </div>
-                <div class="siw-playbar">
-                    <div class="siw-bar" aria-hidden="true"><span data-bar="3"></span></div>
-                    <button type="button" class="siw-replay" data-replay="3" aria-label="{{ __('Replay') }}: {{ $steps[3][1] }}">
-                        {{ icon_svg('rotate-ccw', 'h-3.5 w-3.5') }}
-                        <span>{{ __('Replay') }}</span>
-                    </button>
-                </div>
+                <div class="siw-bar" aria-hidden="true"><span data-bar="3"></span></div>
             </article>
 
             <div class="siw-visual" aria-hidden="true">

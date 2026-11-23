@@ -6,6 +6,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/plus-jakarta-sans';
 @import '@fontsource-variable/kantumruy-pro';
+@import './jj.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -379,22 +380,12 @@
     }
     .siw-pill.is-done .siw-pill-dot { background: var(--color-positive); box-shadow: 0 0 0 3px rgb(47 125 79 / 0.16); }
 
-    /* Quiet progress hairline + Replay button (fades in gently once finished) */
-    .siw-playbar { margin-top: 0.9rem; display: flex; align-items: center; gap: 12px; min-height: 28px; }
-    .siw-bar { width: 112px; height: 2.5px; border-radius: 999px; background: var(--color-line); overflow: hidden; }
+    /* Quiet progress hairline (fills calmly while playing, holds at 100% for ~1.8s, then loops) */
+    .siw-bar { margin-top: 1rem; width: 112px; height: 2.5px; border-radius: 999px; background: var(--color-line); overflow: hidden; }
     .siw-bar > span {
         display: block; width: 100%; height: 100%; border-radius: inherit;
         background: var(--color-ink); transform-origin: 0 50%; transform: scaleX(1); will-change: transform;
     }
-    .siw-replay {
-        display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px;
-        border-radius: 999px; border: 0; background: transparent; color: var(--color-muted);
-        font-size: 12.5px; font-weight: 600; cursor: pointer;
-        opacity: 0; pointer-events: none; transform: translateX(-4px);
-        transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out), background-color 180ms var(--ease-out), color 180ms var(--ease-out);
-    }
-    .siw-replay.is-ready { opacity: 1; pointer-events: auto; transform: none; }
-    .siw-replay:hover, .siw-replay:focus-visible { background: var(--color-mist); color: var(--color-ink); outline: none; }
 
     .siw-visual { display: flex; justify-content: center; align-items: center; }
     .siw-device-wrap { width: 100%; display: flex; justify-content: center; will-change: transform; }
@@ -699,7 +690,7 @@
     html:not(.js) .siw-cart { opacity: 0; }
     html:not(.js) .siw-ticket--t49 { transform: translateX(194px); }
     html:not(.js) .siw-ticket--t48, html:not(.js) .siw-ticket--t47 { transform: translateY(110px); }
-    html:not(.js) .siw-playbar { display: none; }
+    html:not(.js) .siw-bar { display: none; }
 
     /* Home: solutions. Cards rise in one after another; each mini scene starts once its card is visible. */
     .sol-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; background: #fff; box-shadow: 0 0 0 1px rgb(23 26 24 / 0.06), 0 22px 50px -34px rgb(23 26 24 / 0.4); transition: box-shadow 300ms var(--ease-out); }
@@ -787,7 +778,7 @@
     .hero-rise, .hero-word { opacity: 1; transform: none; filter: none; animation: none; }
     .js .siw-step .siw-copy, .js .siw-step .siw-visual { opacity: 1; translate: none; }
     .siw-copy, .siw-device-wrap { opacity: 1; transform: none; }
-    .siw-playbar { display: none; }
+    .siw-bar { display: none; }
     .sol-vis * { animation: none !important; }
     .sol-receipt p, .sol-appt, .sol-stock span:first-child { opacity: 1; }
     .sol-stock span:not(:first-child) { display: none; }
