@@ -125,7 +125,7 @@ export function chooseMode({ webgl, saveData, elapsedMs }) {
     return !webgl || saveData || elapsedMs > LOAD_BUDGET_MS ? 'poster' : '3d';
 }
 
-/** The build plays once per browser session, and never with reduced motion. */
-export function shouldPlayBuild({ reducedMotion, seenThisSession }) {
-    return !reducedMotion && !seenThisSession;
+/** Always false: the temple opens already complete in golden sunrise to keep initial GPU cost low. */
+export function shouldPlayBuild() {
+    return false;
 }

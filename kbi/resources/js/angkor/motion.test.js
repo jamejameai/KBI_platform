@@ -68,8 +68,8 @@ test('a finger only turns the temple once it clearly moves sideways', () => {
     assert.equal(m.touchIntent(12, 4), 'orbit');
     assert.equal(m.touchIntent(4, 12), 'scroll');
 });
-test('the build plays once per session and never with reduced motion', () => {
-    assert.equal(m.shouldPlayBuild({ reducedMotion: false, seenThisSession: false }), true);
+test('the temple opens already complete without playing the GPU-heavy stone build-up', () => {
+    assert.equal(m.shouldPlayBuild({ reducedMotion: false, seenThisSession: false }), false);
     assert.equal(m.shouldPlayBuild({ reducedMotion: false, seenThisSession: true }), false);
     assert.equal(m.shouldPlayBuild({ reducedMotion: true, seenThisSession: false }), false);
 });

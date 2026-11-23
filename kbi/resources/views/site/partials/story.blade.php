@@ -1,9 +1,8 @@
 {{--
-    "See it work" real-scroll motion story.
-    Normal page flow (no pinning, no scroll locking): four alternating step blocks connected by a
-    vertical "one order" thread whose live order chip tracks the viewport midpoint. Every device is
-    live HTML driven purely by scroll position, reversible when scrolling up. Without JavaScript or
-    with reduced motion, every device shows its finished state.
+    "See it work" live product showcase — clean normal-scroll rows with calm auto-play on view.
+    Each of the four live-HTML devices arrives fresh at 0%, glides into focus with subtle scroll
+    parallax, auto-plays smoothly to completion once scrolled into view, and holds cleanly on the
+    final state with a quiet Replay button. Reduced motion and no-JS show the finished state directly.
 --}}
 @php
     $steps = [
@@ -11,13 +10,6 @@
         ['chef-hat', __('Kitchen'), __('The kitchen sees it instantly.'), __('New orders appear automatically — no need to refresh.')],
         ['wallet', __('Sales & finance'), __('Sales, stock and profit update on their own.'), __('Every completed order updates revenue, stock and the profit estimate. Low-stock alerts appear before you run out.')],
         ['angkor-ai', __('AI assistant'), __('Ask your business a question.'), __('Ask about your sales, stock, debts and profit. Answers use only your recorded data.')],
-    ];
-    $chipLabels = [
-        'ordering' => __('Table 7 · ordering…'),
-        'sent' => __('#1049 · Table 7 · $3.25'),
-        'kitchen' => __('#1049 · In the kitchen'),
-        'sales' => __('+$3.25 · Sales updated'),
-        'ai' => __('Answer ready'),
     ];
     $menuItems = [
         ['iced-milk-coffee', 'Iced milk coffee', 'កាហ្វេទឹកដោះគោទឹកកក', '$1.50'],
@@ -36,21 +28,7 @@
         <h2 id="see-it-work-title" class="siw-title">{{ __('One order. Every part of your business.') }}</h2>
     </header>
 
-    <div class="siw-steps mx-auto max-w-[78rem]" x-ref="steps">
-        {{-- Vertical "one order" thread + nodes + live order chip --}}
-        <div class="siw-thread" aria-hidden="true">
-            <div class="siw-track" x-ref="track">
-                <div class="siw-track-fill" x-ref="trackFill"></div>
-            </div>
-            @for ($i = 0; $i < 4; $i++)
-                <span class="siw-node is-passed" data-node="{{ $i }}">0{{ $i + 1 }}</span>
-            @endfor
-            <div class="siw-chip" x-ref="chip" data-labels='@json($chipLabels)'>
-                <span class="siw-chip-dot"></span>
-                <span class="siw-chip-text" x-ref="chipText">{{ $chipLabels['ai'] }}</span>
-            </div>
-        </div>
-
+    <div class="siw-steps mx-auto max-w-[68rem] px-5 sm:px-8" x-ref="steps">
         {{-- 01 · Phone (QR order) — text left, phone right --}}
         <div class="siw-step siw-step--text-left" data-step="0">
             <article class="siw-copy" data-copy="0">
@@ -60,6 +38,21 @@
                 </p>
                 <h3 class="siw-step-title">{{ $steps[0][2] }}</h3>
                 <p class="siw-step-body">{{ $steps[0][3] }}</p>
+                <div class="siw-status-row">
+                    <span class="siw-pill is-done" data-pill="0"
+                        data-ordering="{{ __('Table 7 · ordering…') }}"
+                        data-sent="{{ __('#1049 · Table 7 · $3.25') }}">
+                        <span class="siw-pill-dot" aria-hidden="true"></span>
+                        <span data-pill-text="0">{{ __('#1049 · Table 7 · $3.25') }}</span>
+                    </span>
+                </div>
+                <div class="siw-playbar">
+                    <div class="siw-bar" aria-hidden="true"><span data-bar="0"></span></div>
+                    <button type="button" class="siw-replay" data-replay="0" aria-label="{{ __('Replay') }}: {{ $steps[0][1] }}">
+                        {{ icon_svg('rotate-ccw', 'h-3.5 w-3.5') }}
+                        <span>{{ __('Replay') }}</span>
+                    </button>
+                </div>
             </article>
 
             <div class="siw-visual" aria-hidden="true">
@@ -148,7 +141,7 @@
         </div>
 
         {{-- 02 · Kitchen tablet — tablet left, text right --}}
-        <div class="siw-step siw-step--text-right" data-step="1">
+        <div class="siw-step siw-step--text-right siw-step--wide" data-step="1">
             <article class="siw-copy" data-copy="1">
                 <p class="siw-step-meta">
                     <span class="siw-icon">{{ icon_svg($steps[1][0], 'h-[18px] w-[18px]') }}</span>
@@ -156,6 +149,19 @@
                 </p>
                 <h3 class="siw-step-title">{{ $steps[1][2] }}</h3>
                 <p class="siw-step-body">{{ $steps[1][3] }}</p>
+                <div class="siw-status-row">
+                    <span class="siw-pill is-done" data-pill="1">
+                        <span class="siw-pill-dot" aria-hidden="true"></span>
+                        <span>{{ __('#1049 · In the kitchen') }}</span>
+                    </span>
+                </div>
+                <div class="siw-playbar">
+                    <div class="siw-bar" aria-hidden="true"><span data-bar="1"></span></div>
+                    <button type="button" class="siw-replay" data-replay="1" aria-label="{{ __('Replay') }}: {{ $steps[1][1] }}">
+                        {{ icon_svg('rotate-ccw', 'h-3.5 w-3.5') }}
+                        <span>{{ __('Replay') }}</span>
+                    </button>
+                </div>
             </article>
 
             <div class="siw-visual siw-visual--wide" aria-hidden="true">
@@ -226,7 +232,7 @@
         </div>
 
         {{-- 03 · Laptop dashboard — text left, laptop right --}}
-        <div class="siw-step siw-step--text-left" data-step="2">
+        <div class="siw-step siw-step--text-left siw-step--wide" data-step="2">
             <article class="siw-copy" data-copy="2">
                 <p class="siw-step-meta">
                     <span class="siw-icon">{{ icon_svg($steps[2][0], 'h-[18px] w-[18px]') }}</span>
@@ -234,6 +240,19 @@
                 </p>
                 <h3 class="siw-step-title">{{ $steps[2][2] }}</h3>
                 <p class="siw-step-body">{{ $steps[2][3] }}</p>
+                <div class="siw-status-row">
+                    <span class="siw-pill is-done" data-pill="2">
+                        <span class="siw-pill-dot" aria-hidden="true"></span>
+                        <span>{{ __('+$3.25 · Sales updated') }}</span>
+                    </span>
+                </div>
+                <div class="siw-playbar">
+                    <div class="siw-bar" aria-hidden="true"><span data-bar="2"></span></div>
+                    <button type="button" class="siw-replay" data-replay="2" aria-label="{{ __('Replay') }}: {{ $steps[2][1] }}">
+                        {{ icon_svg('rotate-ccw', 'h-3.5 w-3.5') }}
+                        <span>{{ __('Replay') }}</span>
+                    </button>
+                </div>
             </article>
 
             <div class="siw-visual siw-visual--wide" aria-hidden="true">
@@ -322,6 +341,19 @@
                 </p>
                 <h3 class="siw-step-title">{{ $steps[3][2] }}</h3>
                 <p class="siw-step-body">{{ $steps[3][3] }}</p>
+                <div class="siw-status-row">
+                    <span class="siw-pill is-done" data-pill="3">
+                        <span class="siw-pill-dot" aria-hidden="true"></span>
+                        <span>{{ __('Answer ready') }}</span>
+                    </span>
+                </div>
+                <div class="siw-playbar">
+                    <div class="siw-bar" aria-hidden="true"><span data-bar="3"></span></div>
+                    <button type="button" class="siw-replay" data-replay="3" aria-label="{{ __('Replay') }}: {{ $steps[3][1] }}">
+                        {{ icon_svg('rotate-ccw', 'h-3.5 w-3.5') }}
+                        <span>{{ __('Replay') }}</span>
+                    </button>
+                </div>
             </article>
 
             <div class="siw-visual" aria-hidden="true">

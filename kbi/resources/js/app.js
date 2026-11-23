@@ -4,8 +4,9 @@
  */
 import { chooseMode, shouldPlayBuild, posterDelay, posterLayout, POSTER_TIP_FRAC } from './angkor/motion.js';
 import {
-    blockProgress, blockDepth, phoneState, kitchenState, dashboardState, aiState,
-    threadState, smoothValue, isSettled, splitGraphemes, formatMoney,
+    STEP_DURATIONS, advancePlayback, viewportFraction, scrollParallax, stepBadge,
+    phoneState, kitchenState, dashboardState, aiState,
+    smoothValue, isSettled, splitGraphemes, formatMoney,
 } from './story/motion.js';
 
 document.documentElement.classList.add('js');
@@ -21,23 +22,6 @@ const hasWebGL = () => {
         return !!gl;
     } catch {
         return false;
-    }
-};
-
-/** The hero build plays once per browser session; storage can be unavailable (private mode). */
-const HERO_SEEN_KEY = 'kbi:angkor-built';
-const heroSeenThisSession = () => {
-    try {
-        return sessionStorage.getItem(HERO_SEEN_KEY) === '1';
-    } catch {
-        return false;
-    }
-};
-const markHeroSeen = () => {
-    try {
-        sessionStorage.setItem(HERO_SEEN_KEY, '1');
-    } catch {
-        /* nothing to remember without storage */
     }
 };
 
@@ -113,7 +97,7 @@ document.addEventListener('alpine:init', () => {
                 this.scene = mountAngkor(this.$refs.stage, {
                     ctas: this.$refs.ctas,
                     hint: this.$refs.hint,
-                    playBuild: shouldPlayBuild({ reducedMotion: reduceMotion(), seenThisSession: heroSeenThisSession() }),
+                    playBuild: shouldPlayBuild(),
                     onContextLost: () => this.showPoster(),
                 });
             } catch {
@@ -125,7 +109,6 @@ document.addEventListener('alpine:init', () => {
                 this.showPoster();
                 return;
             }
-            markHeroSeen();
         },
         showPoster() {
             clearTimeout(this.deadline);
@@ -164,25 +147,21 @@ document.addEventListener('alpine:init', () => {
     }));
 
     /*
-     * Home "See it work" real-scroll motion story.
-     * No pinning and no scroll locking: every animation is a pure, reversible function of scroll
-     * position, smoothed toward its scroll target (k = 1 - e^(-12*dt)). rAF runs only while the
-     * section is visible and values are still moving, with zero layout reads inside the write loop.
+     * Home "See it work" live product showcase: normal website scroll with calm auto-play on view.
+     * Each step arrives fresh at 0%, glides into focus with subtle scroll parallax, auto-plays once
+     * smoothly to completion (~4.6–5.2s), and holds on the finished result with a quiet Replay button.
+     * Zero layout reads inside rAF; rAF sleeps at 0% idle GPU once playback & parallax settle.
      */
     Alpine.data('kbiSeeItWork', () => ({
         init() {
             const root = this.$el;
-            const stepsWrap = this.$refs.steps;
-            const track = this.$refs.track;
-            const trackFill = this.$refs.trackFill;
-            const chip = this.$refs.chip;
-            const chipText = this.$refs.chipText;
-            const chipLabels = JSON.parse(chip.dataset.labels || '{}');
-
             const stepEls = [...root.querySelectorAll('[data-step]')];
             const copyEls = [...root.querySelectorAll('[data-copy]')];
             const deviceEls = [...root.querySelectorAll('[data-device]')];
-            const nodeEls = [...root.querySelectorAll('[data-node]')];
+            const pillEls = [...root.querySelectorAll('[data-pill]')];
+            const pill0Text = root.querySelector('[data-pill-text="0"]');
+            const barEls = [...root.querySelectorAll('[data-bar]')];
+            const replayEls = [...root.querySelectorAll('[data-replay]')];
             const scaleBoxes = [...root.querySelectorAll('[data-native-w]')];
 
             const K = {};
@@ -194,102 +173,71 @@ document.addEventListener('alpine:init', () => {
             const TICKET_PITCH = 110;
 
             const reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
-            const desktopMq = window.matchMedia('(min-width: 900px)');
             let still = reducedMq.matches;
-            let desktop = desktopMq.matches;
-
-            let nodeYs = [0, 0, 0, 0];
-            let visible = false;
+            let sectionVisible = false;
             let raf = 0;
             let lastTs = 0;
 
-            const targetV = [0, 0, 0, 0];
-            const targetP = [0, 0, 0, 0];
-            const curV = [0, 0, 0, 0];
-            const curP = [0, 0, 0, 0];
-            let targetMidY = 0;
-            let curMidY = 0;
+            const states = stepEls.map(() => ({
+                phase: still ? 'done' : 'idle',
+                p: still ? 1 : 0,
+                triggered: still,
+                inView: false,
+            }));
+            const targetV = [0.5, 0.5, 0.5, 0.5];
+            const curV = [0.5, 0.5, 0.5, 0.5];
 
-            let lastLabelKey = '';
             let lastTyped = -1;
             let lastAvatarState = '';
             const setText = (el, v) => { if (el && el.textContent !== v) el.textContent = v; };
 
-            // Layout reads ONLY inside measure() (init / ResizeObserver / resize) and readTargets() (scroll).
-            const measure = () => {
-                desktop = desktopMq.matches;
+            const measureScales = () => {
                 for (const box of scaleBoxes) {
                     const nativeW = parseFloat(box.dataset.nativeW || '300');
                     const s = box.clientWidth / Math.max(1, nativeW);
                     box.style.setProperty('--scale', s.toFixed(4));
                 }
-                const wrapRect = stepsWrap.getBoundingClientRect();
-                nodeYs = stepEls.map((el) => {
-                    const r = el.getBoundingClientRect();
-                    return (r.top - wrapRect.top) + r.height * 0.5;
-                });
-                const first = nodeYs[0] ?? 0;
-                const last = nodeYs[nodeYs.length - 1] ?? first;
-                track.style.top = `${first.toFixed(1)}px`;
-                track.style.height = `${Math.max(1, last - first).toFixed(1)}px`;
-                nodeEls.forEach((n, i) => {
-                    n.style.top = `${nodeYs[i].toFixed(1)}px`;
-                });
             };
 
-            const readTargets = () => {
+            const readScrollTargets = () => {
                 if (still) {
-                    for (let i = 0; i < 4; i++) {
-                        targetV[i] = 0.5;
-                        targetP[i] = 1;
-                    }
-                    targetMidY = nodeYs[3] ?? 0;
+                    for (let i = 0; i < 4; i++) targetV[i] = 0.5;
                     return;
                 }
                 const vh = window.innerHeight;
-                const wrapRect = stepsWrap.getBoundingClientRect();
-                targetMidY = vh * 0.5 - wrapRect.top;
                 for (let i = 0; i < stepEls.length; i++) {
                     const r = stepEls[i].getBoundingClientRect();
-                    const prog = blockProgress({ top: r.top, height: r.height }, vh);
-                    targetV[i] = prog.v;
-                    targetP[i] = prog.p;
+                    targetV[i] = viewportFraction({ top: r.top, height: r.height }, vh);
                 }
             };
 
-            const snap = () => {
-                for (let i = 0; i < 4; i++) {
-                    curV[i] = targetV[i];
-                    curP[i] = targetP[i];
+            const renderStepMeta = (i) => {
+                const st = states[i];
+                const px = scrollParallax(curV[i], { reducedMotion: still });
+                deviceEls[i].style.transform = still ? 'none' : `translate3d(0, ${px.deviceY.toFixed(2)}px, 0)`;
+                copyEls[i].style.transform = still ? 'none' : `translate3d(0, ${px.textY.toFixed(2)}px, 0)`;
+                if (barEls[i]) barEls[i].style.transform = `scaleX(${st.p.toFixed(4)})`;
+                if (replayEls[i]) {
+                    const ready = !still && st.phase === 'done';
+                    replayEls[i].classList.toggle('is-ready', ready);
+                    replayEls[i].tabIndex = ready ? 0 : -1;
                 }
-                curMidY = targetMidY;
+                const badge = stepBadge(i, st.p);
+                const pill = pillEls[i];
+                if (pill) {
+                    pill.classList.toggle('is-done', still || badge.done);
+                    pill.classList.toggle('is-playing', !still && st.phase === 'playing' && !badge.done);
+                    if (i === 0 && pill0Text) {
+                        setText(pill0Text, badge.key === 'sent' ? pill.dataset.sent : pill.dataset.ordering);
+                    }
+                }
             };
 
-            // Pure write pass: transform, opacity, SVG stroke-dashoffset, and cached text changes.
-            const render = () => {
-                for (let i = 0; i < 4; i++) {
-                    const d = blockDepth(curV[i], { reducedMotion: still });
-                    deviceEls[i].style.transform = still
-                        ? 'none'
-                        : `translate3d(0, ${d.deviceY.toFixed(2)}px, 0) rotateX(${d.deviceRotateX.toFixed(3)}deg) scale(${d.deviceScale.toFixed(4)})`;
-                    copyEls[i].style.transform = still ? 'none' : `translate3d(0, ${d.textY.toFixed(2)}px, 0)`;
-                    copyEls[i].style.opacity = d.textOpacity.toFixed(3);
-                }
-
-                // Vertical "one order" thread + live order chip
-                const th = threadState({ viewportMidY: curMidY, nodeYs, phoneP: curP[0], aiP: curP[3], reducedMotion: still });
-                trackFill.style.transform = `scaleY(${th.fill.toFixed(4)})`;
-                chip.style.transform = desktop
-                    ? `translate3d(-50%, ${th.chipY.toFixed(1)}px, 0) translateY(-50%)`
-                    : `translate3d(0, ${th.chipY.toFixed(1)}px, 0) translateY(-50%)`;
-                nodeEls.forEach((n, i) => n.classList.toggle('is-passed', th.passed[i]));
-                if (th.labelKey !== lastLabelKey) {
-                    lastLabelKey = th.labelKey;
-                    setText(chipText, chipLabels[th.labelKey] || '');
-                }
+            const renderScreens = () => {
+                for (let i = 0; i < 4; i++) renderStepMeta(i);
 
                 // Step 1 · Phone (QR order)
-                const ph = phoneState(curP[0]);
+                const ph = phoneState(states[0].p);
                 K.scanBeam.style.transform = `translate3d(0, ${(ph.scanLine * 136).toFixed(1)}px, 0)`;
                 K.scanBeam.style.opacity = ph.scanActive.toFixed(3);
                 K.scanCorners.style.opacity = ph.scanActive.toFixed(3);
@@ -308,7 +256,7 @@ document.addEventListener('alpine:init', () => {
                 K.addBtn1.style.transform = `scale(${(1 - 0.14 * ph.add2Pulse).toFixed(4)})`;
                 K.tick1.style.opacity = ph.add2.toFixed(3);
                 K.tick1.style.transform = `scale(${(0.6 + 0.4 * ph.add2).toFixed(4)})`;
-                K.cartBar.style.opacity = (ph.cartVisible * (1 - ph.sentBar)).toFixed(3);
+                K.cartBar.style.opacity = (ph.cartVisible * ph.cartFadeOut).toFixed(3);
                 K.cartBar.style.transform = `translate3d(0, ${((1 - ph.cartVisible) * 18).toFixed(1)}px, 0)`;
                 setText(K.cartSummary, ph.itemCount >= 2 ? K.cartSummary.dataset.two : K.cartSummary.dataset.one);
                 const sendScale = 1 - 0.06 * Math.sin(Math.PI * ph.sendPress);
@@ -318,7 +266,7 @@ document.addEventListener('alpine:init', () => {
                 K.sentBar.style.transform = `translate3d(0, ${((1 - ph.sentBar) * 14).toFixed(1)}px, 0)`;
 
                 // Step 2 · Kitchen tablet
-                const kt = kitchenState(curP[1]);
+                const kt = kitchenState(states[1].p);
                 K.bell.style.transform = `rotate(${kt.bellAngle.toFixed(2)}deg)`;
                 const t49X = LANE_PITCH * kt.move;
                 const t49Y = -10 * kt.lift + 16 * (1 - Math.min(1, kt.ticketLand));
@@ -337,7 +285,7 @@ document.addEventListener('alpine:init', () => {
                 K.timer.style.strokeDashoffset = (1 - kt.timer).toFixed(3);
 
                 // Step 3 · Laptop dashboard
-                const db = dashboardState(curP[2]);
+                const db = dashboardState(states[2].p);
                 K.chartLine.style.strokeDashoffset = (1 - db.chartLine).toFixed(3);
                 K.chartArea.style.opacity = db.chartArea.toFixed(3);
                 K.chartDot.style.opacity = db.chartDot.toFixed(3);
@@ -351,7 +299,7 @@ document.addEventListener('alpine:init', () => {
                 setText(K.stockLeft, String(db.stockLeft));
 
                 // Step 4 · Phone (AI assistant, dark screen)
-                const ai = aiState(curP[3], aiClusters.length);
+                const ai = aiState(states[3].p, aiClusters.length);
                 const nextAvatarState = ai.avatarThinking && !still ? 'thinking' : 'idle';
                 if (nextAvatarState !== lastAvatarState) {
                     lastAvatarState = nextAvatarState;
@@ -386,21 +334,25 @@ document.addEventListener('alpine:init', () => {
 
             const frame = (ts) => {
                 raf = 0;
-                if (!visible) return;
+                if (still || !sectionVisible) return;
                 const dt = lastTs ? (ts - lastTs) / 1000 : 1 / 60;
                 lastTs = ts;
 
-                let moving = false;
+                let active = false;
                 for (let i = 0; i < 4; i++) {
+                    const st = states[i];
+                    if (st.phase === 'playing' && st.inView) {
+                        const next = advancePlayback(st, dt, STEP_DURATIONS[i]);
+                        st.phase = next.phase;
+                        st.p = next.p;
+                        if (st.phase === 'playing') active = true;
+                    }
                     curV[i] = smoothValue(curV[i], targetV[i], dt);
-                    curP[i] = smoothValue(curP[i], targetP[i], dt);
-                    if (!isSettled(curV[i], targetV[i]) || !isSettled(curP[i], targetP[i])) moving = true;
+                    if (!isSettled(curV[i], targetV[i])) active = true;
                 }
-                curMidY = smoothValue(curMidY, targetMidY, dt, 0.2);
-                if (!isSettled(curMidY, targetMidY, 0.2)) moving = true;
 
-                render();
-                if (moving) {
+                renderScreens();
+                if (active) {
                     raf = requestAnimationFrame(frame);
                 } else {
                     lastTs = 0;
@@ -408,23 +360,40 @@ document.addEventListener('alpine:init', () => {
             };
 
             const kick = () => {
-                if (still || !visible || raf) return;
+                if (still || !sectionVisible || raf) return;
                 lastTs = 0;
                 raf = requestAnimationFrame(frame);
             };
 
+            const replayStep = (i) => {
+                if (still) return;
+                const st = states[i];
+                st.phase = 'playing';
+                st.p = 0;
+                st.triggered = true;
+                st.inView = true;
+                renderScreens();
+                kick();
+            };
+
+            const replayHandlers = replayEls.map((btn, i) => {
+                const fn = () => replayStep(i);
+                btn.addEventListener('click', fn);
+                return [btn, fn];
+            });
+
             const onScroll = () => {
-                if (still || !visible) return;
-                readTargets();
+                if (still || !sectionVisible) return;
+                readScrollTargets();
                 kick();
             };
 
             const onResize = () => {
-                measure();
-                readTargets();
+                measureScales();
+                readScrollTargets();
                 if (still) {
-                    snap();
-                    render();
+                    for (let i = 0; i < 4; i++) curV[i] = 0.5;
+                    renderScreens();
                 } else {
                     kick();
                 }
@@ -433,45 +402,82 @@ document.addEventListener('alpine:init', () => {
             const onReducedChange = (e) => {
                 still = e.matches;
                 if (raf) { cancelAnimationFrame(raf); raf = 0; }
-                measure();
-                readTargets();
-                snap();
-                render();
+                for (let i = 0; i < 4; i++) {
+                    if (still) {
+                        states[i].phase = 'done';
+                        states[i].p = 1;
+                        states[i].triggered = true;
+                        stepEls[i].classList.add('is-in');
+                        curV[i] = 0.5;
+                        targetV[i] = 0.5;
+                    }
+                }
+                measureScales();
+                renderScreens();
             };
 
             const ro = new ResizeObserver(onResize);
-            ro.observe(stepsWrap);
             scaleBoxes.forEach((b) => ro.observe(b));
 
-            const io = new IntersectionObserver(([entry]) => {
-                visible = entry.isIntersecting;
-                if (visible) {
-                    measure();
-                    readTargets();
-                    if (still) { snap(); render(); } else { kick(); }
+            const sectionIo = new IntersectionObserver(([entry]) => {
+                sectionVisible = entry.isIntersecting;
+                if (sectionVisible) {
+                    measureScales();
+                    readScrollTargets();
+                    if (still) renderScreens(); else kick();
                 } else if (raf) {
                     cancelAnimationFrame(raf);
                     raf = 0;
                     lastTs = 0;
                 }
-            }, { rootMargin: '160px 0px 160px 0px' });
-            io.observe(root);
+            }, { rootMargin: '200px 0px 200px 0px' });
+            sectionIo.observe(root);
+
+            const stepIo = new IntersectionObserver((entries) => {
+                if (still) return;
+                const vh = window.innerHeight;
+                for (const entry of entries) {
+                    const i = Number(entry.target.dataset.step);
+                    const st = states[i];
+                    if (!st) continue;
+                    if (entry.intersectionRatio >= 0.08) {
+                        entry.target.classList.add('is-in');
+                    }
+                    const readyToPlay = entry.isIntersecting
+                        && (entry.intersectionRatio >= 0.35 || entry.intersectionRect.height >= vh * 0.42);
+                    if (readyToPlay) {
+                        st.inView = true;
+                        if (!st.triggered) {
+                            st.triggered = true;
+                            st.phase = 'playing';
+                            st.p = 0;
+                        }
+                        if (st.phase === 'playing') kick();
+                    } else if (!entry.isIntersecting) {
+                        st.inView = false;
+                    }
+                }
+            }, { threshold: [0, 0.08, 0.35, 0.55] });
+            stepEls.forEach((el) => stepIo.observe(el));
 
             window.addEventListener('scroll', onScroll, { passive: true });
             window.addEventListener('resize', onResize, { passive: true });
             reducedMq.addEventListener('change', onReducedChange);
             document.fonts?.ready.then(onResize);
 
-            // Initial synchronous paint at current scroll position (or finished state for reduced motion).
-            measure();
-            readTargets();
-            snap();
-            render();
+            // Initial synchronous paint: finished if reduced motion, fresh 0% otherwise.
+            if (still) stepEls.forEach((el) => el.classList.add('is-in'));
+            measureScales();
+            readScrollTargets();
+            for (let i = 0; i < 4; i++) curV[i] = targetV[i];
+            renderScreens();
 
             this._cleanup = () => {
                 if (raf) cancelAnimationFrame(raf);
                 ro.disconnect();
-                io.disconnect();
+                sectionIo.disconnect();
+                stepIo.disconnect();
+                replayHandlers.forEach(([btn, fn]) => btn.removeEventListener('click', fn));
                 window.removeEventListener('scroll', onScroll);
                 window.removeEventListener('resize', onResize);
                 reducedMq.removeEventListener('change', onReducedChange);

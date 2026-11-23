@@ -8,8 +8,8 @@
     @endif
 
     {{--
-        Hero: a 3D Angkor Wat (three.js, resources/js/angkor) builds itself stone by stone behind a centred
-        headline. Text is plain HTML; the still image is used without JavaScript or when 3D is not possible.
+        Hero: a 3D Angkor Wat (three.js, resources/js/angkor) opens directly on the finished sunrise
+        temple behind a centred headline (no GPU-heavy build-up). Still image without JS or WebGL.
     --}}
     @php
         $heroTitle = $t('hero', 'title', __('Run your whole business in one place.'));

@@ -39,6 +39,8 @@ export function mountAngkor(stage, { ctas, hint, playBuild, onContextLost = () =
     renderer.toneMappingExposure = 1.08;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;   // three r187 retired PCFSoftShadowMap and falls back to this
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;        // temple is static: bake shadows once instead of every frame
     const canvas = renderer.domElement;
     stage.appendChild(canvas);
 
@@ -49,7 +51,7 @@ export function mountAngkor(stage, { ctas, hint, playBuild, onContextLost = () =
     const { waters } = buildTemple(scene, mats, { reflect: q.reflect, width: size.w, height: size.h, dpr });
     buildLandscape(scene, mats, { trees: q.trees });
 
-    let t = playBuild ? 0 : T_END;
+    let t = T_END;                                // open directly on the finished golden-sunrise temple
     let textBottom = 0.58;
     let frozen = false;
     let hintQueued = false;
@@ -245,7 +247,7 @@ export function mountAngkor(stage, { ctas, hint, playBuild, onContextLost = () =
                 for (const m of [].concat(o.material ?? [])) m.dispose();
             });
             for (const w of waters) w.dispose();
-            mats.stoneDepth.dispose();
+            mats.stoneDepth?.dispose();
             renderer.dispose();
             canvas.remove();
             hero.classList.remove('is-dragging');
