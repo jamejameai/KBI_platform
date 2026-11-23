@@ -10,17 +10,20 @@ import 'dart:ui' as ui;
 
 import 'package:angkor_business/app.dart';
 import 'package:angkor_business/app_scope.dart';
+import 'package:angkor_business/core/i18n/strings.dart';
 import 'package:angkor_business/core/theme/angkor_theme.dart';
+import 'package:angkor_business/data/store.dart';
 import 'package:angkor_business/features/menu/menu_widgets.dart';
 import 'package:angkor_business/features/menu/order_menu_screen.dart';
 import 'package:angkor_business/features/notifications/notifications_screen.dart';
+import 'package:angkor_business/features/onboarding/onboarding_screen.dart';
+import 'package:angkor_business/features/shell/options_launcher.dart';
+import 'package:angkor_business/features/shell/shell.dart';
+import 'package:angkor_business/features/splash/splash_screen.dart';
 import 'package:angkor_business/menu/menu_models.dart';
 import 'package:angkor_business/menu/menu_store.dart';
 import 'package:angkor_business/menu/order_alerts.dart';
 import 'package:angkor_business/menu/order_engine.dart';
-import 'package:angkor_business/core/i18n/strings.dart';
-import 'package:angkor_business/data/store.dart';
-import 'package:angkor_business/features/shell/options_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -44,6 +47,12 @@ Future<void> _loadFonts() async {
   await family('PlusJakartaSans', [
     for (final x in w) 'assets/fonts/PlusJakartaSans-$x.ttf',
   ]);
+  await family('packages/lucide_icons_flutter/Lucide', [
+    'packages/lucide_icons_flutter/assets/lucide.ttf',
+  ]);
+  await family('Lucide', [
+    'packages/lucide_icons_flutter/assets/lucide.ttf',
+  ]);
   final root =
       Platform.environment['FLUTTER_ROOT'] ?? '/opt/homebrew/share/flutter';
   final icons = File(
@@ -54,8 +63,6 @@ Future<void> _loadFonts() async {
       ..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())));
     await loader.load();
   }
-  // iPhone system font (San Francisco) from macOS, under the names Flutter
-  // uses for the iOS system font, so previews match the real device.
   final sf = File('/System/Library/Fonts/SFNS.ttf');
   if (sf.existsSync()) {
     for (final name in ['CupertinoSystemDisplay', 'CupertinoSystemText']) {
@@ -80,76 +87,139 @@ Future<void> _shot(WidgetTester tester, String name) async {
   });
 }
 
+Future<void> _renderMainSuite(
+  WidgetTester tester, {
+  required Size logicalSize,
+  String prefix = '',
+}) async {
+  tester.view.physicalSize = logicalSize * 2;
+  tester.view.devicePixelRatio = 2;
+
+  for (final lang in ['km', 'en']) {
+    final store = await BusinessStore.load(
+      MemoryStorage(),
+      clock: () => DateTime(2026, 11, 17, 15, 0),
+    );
+    store.updateSettings(languageCode: lang);
+    store.loadSampleData();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: const ValueKey('shot'),
+        child: AngkorBusinessApp(store: store, showSplash: false),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _shot(tester, '$prefix${lang}_1_home');
+
+    final st = S(lang == 'km');
+    Finder navTab(String label) => find.descendant(
+          of: find.byType(KbiBottomBar),
+          matching: find.text(label),
+        );
+
+    var first = true;
+    Future<void> option(String label, String name) async {
+      await tester.tap(navTab(st.navOptions));
+      await tester.pumpAndSettle();
+      if (first) await _shot(tester, '$prefix${lang}_1b_options');
+      first = false;
+      final tile = find.descendant(
+        of: find.byType(OptionsLauncher),
+        matching: find.text(label),
+      );
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await _shot(tester, '$prefix${lang}_$name');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+
+    await option(st.navAnalytics, '1c_analytics');
+    await option(st.navRecords, '2_records');
+    await tester.tap(navTab(st.navAi));
+    await _shot(tester, '$prefix${lang}_3_assistant');
+    await tester.tap(find.byType(ActionChip).first);
+    await _shot(tester, '$prefix${lang}_3b_assistant_answer');
+    await tester.tap(find.byKey(const Key('assistant-back-btn')));
+    await tester.pumpAndSettle();
+    await option(st.navStock, '4_stock');
+    await option(st.navDebts, '5_debts');
+
+    // Record sheet: form-only with single optional note field
+    await tester.tap(find.byKey(const Key('nav-record-btn')));
+    await tester.pumpAndSettle();
+    await _shot(tester, '$prefix${lang}_6_record_sheet');
+    await tester.tap(find.text(st.expense).last);
+    await tester.pumpAndSettle();
+    await _shot(tester, '$prefix${lang}_6b_record_expense');
+    Navigator.of(tester.element(find.text(st.newRecord))).pop();
+    await tester.pumpAndSettle();
+
+    await option(st.settingsTitle, '7_settings');
+    await option(st.dailyReport, '8_report');
+    await option(st.suppliers, '9_suppliers');
+    await option(st.shopInfoShort, '10_shop_info');
+    await option(st.aiSettingsShort, '11_ai_settings');
+    await option(st.plans, '12_plans');
+  }
+}
+
 void main() {
   testWidgets(
-    'render screens',
+    'render screens (large and small phones, EN and KM)',
     (tester) async {
       await tester.runAsync(_loadFonts);
-      tester.view.physicalSize = const Size(390 * 2, 844 * 2);
-      tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
 
-      for (final lang in ['km', 'en']) {
-        final store = await BusinessStore.load(
-          MemoryStorage(),
-          clock: () => DateTime(2026, 11, 17, 15, 0),
-        );
-        store.updateSettings(languageCode: lang);
-        store.loadSampleData();
+      // Large phone (390 x 844)
+      await _renderMainSuite(tester, logicalSize: const Size(390, 844));
+      // Small phone — iPhone SE (375 x 667)
+      await _renderMainSuite(
+        tester,
+        logicalSize: const Size(375, 667),
+        prefix: 'se_',
+      );
+
+      // Splash & Onboarding previews
+      tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+      tester.view.devicePixelRatio = 2;
+      final freshStore = await BusinessStore.load(
+        MemoryStorage(),
+        clock: () => DateTime(2026, 11, 17, 15, 0),
+      );
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: const ValueKey('shot'),
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: AngkorTheme.themeFor(isKm: false),
+            home: SplashScreen(onComplete: () {}),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 950));
+      await _shot(tester, 'preview_splash');
+
+      for (final lang in ['en', 'km']) {
+        freshStore.updateSettings(languageCode: lang);
         await tester.pumpWidget(
           RepaintBoundary(
             key: const ValueKey('shot'),
-            child: AngkorBusinessApp(store: store, showSplash: false),
+            child: AppScope(
+              store: freshStore,
+              child: MaterialApp(
+                debugShowCheckedModeBanner: false,
+                theme: AngkorTheme.themeFor(isKm: lang == 'km'),
+                home: const OnboardingScreen(),
+              ),
+            ),
           ),
         );
-        await tester.pumpAndSettle();
-        await _shot(tester, '${lang}_1_home');
-
-        final st = S(lang == 'km');
-        var first = true;
-        Future<void> option(String label, String name) async {
-          await tester.tap(find.byType(NavigationDestination).at(2));
-          await tester.pumpAndSettle();
-          if (first) await _shot(tester, '${lang}_1b_options');
-          first = false;
-          await tester.tap(
-            find.descendant(
-              of: find.byType(OptionsLauncher),
-              matching: find.text(label),
-            ),
-          );
-          await _shot(tester, '${lang}_$name');
-          await tester.pageBack();
-          await tester.pumpAndSettle();
-        }
-
-        await option(st.navRecords, '2_records');
-        await tester.tap(find.byType(NavigationDestination).at(1));
-        await _shot(tester, '${lang}_3_assistant');
-        await tester.tap(find.byType(ActionChip).first);
-        await _shot(tester, '${lang}_3b_assistant_answer');
-        await tester.tap(find.byKey(const Key('assistant-back-btn')));
-        await tester.pumpAndSettle();
-        await option(st.navStock, '4_stock');
-        await option(st.navDebts, '5_debts');
-        await tester.tap(find.byType(FloatingActionButton).first);
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.text(lang == 'km' ? 'និយាយ ឬវាយ' : 'Speak or type'),
-        );
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byType(TextField).first,
-          'ថ្ងៃនេះលក់បាន 250 ដុល្លារ ចំណាយ 80 ដុល្លារ',
-        );
-        await _shot(tester, '${lang}_6_record_sheet');
-        Navigator.of(tester.element(find.byType(TextField).first)).pop();
-        await tester.pumpAndSettle();
-        await option(st.settingsTitle, '7_settings');
+        await _shot(tester, '${lang}_0_onboarding');
       }
     },
     skip: !_enabled,
-    // Render as an iPhone (system font, Cupertino controls).
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
 
@@ -186,23 +256,23 @@ void main() {
       final alerts = OrderAlerts(menu, seenUntil: menu.orders.last.createdAt);
 
       Widget host(Widget child) => RepaintBoundary(
-        key: const ValueKey('shot'),
-        child: AppScope(
-          store: biz,
-          child: MaterialApp(
-            theme: AngkorTheme.themeFor(isKm: false),
-            home: MenuScope(
-              store: menu,
-              child: SyncScope(sync: null, child: child),
+            key: const ValueKey('shot'),
+            child: AppScope(
+              store: biz,
+              child: MaterialApp(
+                debugShowCheckedModeBanner: false,
+                theme: AngkorTheme.themeFor(isKm: false),
+                home: MenuScope(
+                  store: menu,
+                  child: SyncScope(sync: null, child: child),
+                ),
+              ),
             ),
-          ),
-        ),
-      );
+          );
 
       await tester.pumpWidget(
         host(const OrderMenuScreen(mode: OrderMenuMode.preview)),
       );
-      // Let the photo assets decode.
       for (var i = 0; i < 5; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),

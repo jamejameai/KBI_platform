@@ -58,6 +58,9 @@ class FakeRemote implements MenuRemote {
   String? get email => emailAddress;
 
   @override
+  String? get lastDevCode => null;
+
+  @override
   Future<void> sendCode(String email) async {
     sendCodeCalls++;
     if (failNextSendCode != null) {
@@ -829,7 +832,10 @@ void main() {
       // Enter invalid URL shows error
       await tester.enterText(
           find.widgetWithText(TextField, 'Webhook URL'), 'ftp://bad');
-      await tester.tap(find.text('Test webhook'));
+      final testWebhookBtn = find.text('Test webhook');
+      await tester.ensureVisible(testWebhookBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(testWebhookBtn);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.textContaining('Address must start with http:// or https://'),
@@ -839,10 +845,11 @@ void main() {
       const testUrl = 'https://example.com/api/webhook';
       await tester.enterText(
           find.widgetWithText(TextField, 'Webhook URL'), testUrl);
-      await tester.tap(find.text('Test webhook'));
+      await tester.ensureVisible(testWebhookBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(testWebhookBtn);
       await tester.pump();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.textContaining('Webhook test succeeded'), findsOneWidget);
 
       // Save webhook URL (first save button in online section)
@@ -872,7 +879,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       // The Apple-minimalist real-time order alert banner is displayed at top of orders
-      expect(find.text('🔔 New QR Order'), findsOneWidget);
+      expect(find.text('New QR order'), findsOneWidget);
       expect(find.text('#042 · Table 1'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Accept'), findsOneWidget);
 
@@ -883,7 +890,7 @@ void main() {
 
       // Order transitioned to accepted on server and banner dismissed
       expect(store.orderByRemoteId('rem-wh-1')!.status, OrderStatus.accepted);
-      expect(find.text('🔔 New QR Order'), findsNothing);
+      expect(find.text('New QR order'), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
       sync.dispose();

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/services/ai_config.dart';
@@ -168,26 +169,31 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                       labelText: s.groqApiKey,
                       hintText: s.groqApiKeyHint,
                       suffixIcon: IconButton(
-                        icon: Icon(_obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined),
+                        icon: Icon(
+                          _obscure ? LucideIcons.eye : LucideIcons.eyeOff,
+                          size: 20,
+                        ),
                         onPressed: () => setState(() => _obscure = !_obscure),
                       ),
                     ),
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    initialValue: AiConfig.availableModels.contains(_selectedModel)
-                        ? _selectedModel
-                        : AiConfig.defaultModel,
+                    initialValue:
+                        AiConfig.availableModels.contains(_selectedModel)
+                            ? _selectedModel
+                            : AiConfig.defaultModel,
                     isExpanded: true,
                     decoration: InputDecoration(labelText: s.aiModel),
                     items: [
                       for (final m in AiConfig.availableModels)
                         DropdownMenuItem(
                           value: m,
-                          child: Text(m,
-                              maxLines: 1, overflow: TextOverflow.ellipsis),
+                          child: Text(
+                            m,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                     ],
                     onChanged: (v) {
@@ -204,10 +210,10 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                               ? const SizedBox(
                                   width: 16,
                                   height: 16,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2),
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
                                 )
-                              : const Icon(Icons.bolt_outlined, size: 20),
+                              : const Icon(LucideIcons.zap, size: 20),
                           label: Text(s.testConnection),
                         ),
                       ),
@@ -233,9 +239,9 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                       children: [
                         Icon(
                           _statusOk
-                              ? Icons.check_circle_outline
-                              : Icons.error_outline,
-                          size: 18,
+                              ? LucideIcons.circleCheck
+                              : LucideIcons.circleAlert,
+                          size: 20,
                           color: _statusOk
                               ? AngkorTheme.success
                               : AngkorTheme.error,
@@ -259,10 +265,10 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
             ),
             const SizedBox(height: 20),
             GroupSection(
-              dividerIndent: 56,
+              dividerIndent: 50,
               children: [
                 RowTile(
-                  icon: Icons.storefront_outlined,
+                  icon: LucideIcons.store,
                   title: s.shopInfoTitle,
                   subtitle: s.shopInfoSubtitle,
                   onTap: () => Navigator.of(context).push(

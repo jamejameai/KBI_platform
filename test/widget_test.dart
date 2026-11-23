@@ -15,7 +15,9 @@ import 'package:angkor_business/features/more/plans_screen.dart';
 import 'package:angkor_business/features/more/shop_info_screen.dart';
 import 'package:angkor_business/features/onboarding/onboarding_screen.dart';
 import 'package:angkor_business/features/shell/options_launcher.dart';
+import 'package:angkor_business/features/shell/shell.dart';
 import 'package:angkor_business/menu/menu_store.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,7 +38,9 @@ Future<BusinessStore> pumpApp(WidgetTester tester,
 }
 
 Finder tab(String label) => find.descendant(
-    of: find.byType(NavigationBar), matching: find.text(label));
+    of: find.byType(KbiBottomBar), matching: find.text(label));
+
+Finder recordNavButton() => find.byKey(const Key('nav-record-btn'));
 
 /// Opens a feature from the Options launcher (bottom bar → Options → box).
 Future<void> openOption(WidgetTester tester, String label,
@@ -88,40 +92,59 @@ void main() {
     expect(find.text("Today's profit"), findsOneWidget);
   });
 
-  testWidgets('record by text: the example sentence saves a sale and expense',
+  testWidgets(
+      'record sheet shows form only with one optional text note and saves sale & expense',
       (tester) async {
     final store = await pumpApp(tester);
     store.completeOnboarding(businessName: 'Shop', languageCode: 'en');
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FloatingActionButton, 'Record'));
+    await tester.tap(recordNavButton());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Speak or type'));
+    // Voice switch is removed: only the form with a single note field is shown.
+    expect(find.text('Speak or type'), findsNothing);
+    await tester.tap(find.text('Manual amount'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first,
-        'ថ្ងៃនេះលក់បាន 250 ដុល្លារ ចំណាយ 80 ដុល្លារ');
+    expect(find.widgetWithText(TextFormField, 'Note (optional)'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '250');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Note (optional)'),
+      'Morning sales',
+    );
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Collect money'));
     await tester.pumpAndSettle();
-    expect(find.text('Save (2)'), findsOneWidget);
-    await tester.tap(find.text('Save (2)'));
+
+    await tester.tap(recordNavButton());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Expense'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, 'Note (optional)'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '80');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Note (optional)'),
+      'Stock restock',
+    );
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
     await tester.pumpAndSettle();
 
     expect(store.txns.length, 2);
     expect(store.txns.where((t) => t.isSale).single.amountCents, 25000);
+    expect(store.txns.where((t) => t.isSale).single.note, 'Morning sales');
     expect(store.txns.where((t) => !t.isSale).single.amountCents, 8000);
-    expect(find.text('Recorded 2 items'), findsOneWidget);
+    expect(store.txns.where((t) => !t.isSale).single.note, 'Stock restock');
     // Dashboard updated: today's profit is $170.
     expect(find.text('\$170.00'), findsWidgets);
   });
 
-  testWidgets('bottom bar has exactly Home, AI and Options', (tester) async {
+  testWidgets('bottom bar has Home, AI and Options', (tester) async {
     await pumpApp(tester, sample: true);
-    final labels = tester
-        .widgetList<NavigationDestination>(find.byType(NavigationDestination))
-        .map((d) => d.label)
-        .toList();
-    expect(labels, ['Home', 'AI', 'Options']);
+    expect(find.byType(KbiBottomBar), findsOneWidget);
+    for (final label in ['Home', 'AI', 'Options']) {
+      expect(tab(label), findsOneWidget);
+    }
+    expect(recordNavButton(), findsOneWidget);
     // No settings gear on Home any more: everything is in Options.
-    expect(find.byIcon(Icons.settings_outlined), findsNothing);
+    expect(find.byIcon(LucideIcons.settings), findsNothing);
   });
 
   testWidgets('every feature opens from Options without errors (sample data)',
@@ -157,11 +180,11 @@ void main() {
 
     await tester.tap(tab('AI'));
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(KbiBottomBar), findsNothing);
     expect(find.byKey(const Key('back-to-home-floating-btn')), findsNothing);
     await tester.tap(find.byKey(const Key('assistant-back-btn')));
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(KbiBottomBar), findsOneWidget);
   });
 
   testWidgets('Options changes language and exchange rate in place',
@@ -267,7 +290,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Open Record modal -> lands directly on Stock-connected Sale form.
-    await tester.tap(find.widgetWithText(FloatingActionButton, 'Record'));
+    await tester.tap(recordNavButton());
     await tester.pumpAndSettle();
     expect(find.text('Select sold items'), findsOneWidget);
 
@@ -309,7 +332,7 @@ void main() {
     store.completeOnboarding(businessName: 'Shop', languageCode: 'en');
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FloatingActionButton, 'Record'));
+    await tester.tap(recordNavButton());
     await tester.pumpAndSettle();
     expect(find.text('Add products to Stock first'), findsOneWidget);
     expect(find.text('Manual amount'), findsOneWidget);
@@ -512,7 +535,7 @@ void main() {
     await pumpApp(tester, sample: true, lang: 'km');
     expect(find.text('Kampuchea Business Intelligence'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FloatingActionButton, 'កត់ត្រា'));
+    await tester.tap(recordNavButton());
     await tester.pumpAndSettle();
     expect(find.text('ជ្រើសរើសទំនិញដែលបានលក់'), findsOneWidget);
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -36,7 +37,7 @@ class TablesTab extends StatelessWidget {
 
     if (tables.isEmpty) {
       return EmptyState(
-        icon: Icons.table_restaurant_outlined,
+        icon: LucideIcons.utensils,
         title: ms.emptyTablesTitle,
         body: ms.emptyTablesBody,
         actionLabel: ms.addTables,
@@ -55,11 +56,11 @@ class TablesTab extends StatelessWidget {
         const QrOrderingStatus(),
         const SizedBox(height: 16),
         GroupSection(
-          dividerIndent: 56,
+          dividerIndent: 50,
           children: [
             for (final t in tables)
               RowTile(
-                icon: Icons.table_restaurant_outlined,
+                icon: LucideIcons.qrCode,
                 title: ms.table(t.name),
                 subtitle: t.area.isEmpty ? null : t.area,
                 trailing: Row(
@@ -71,14 +72,6 @@ class TablesTab extends StatelessWidget {
                       if (!t.active) const SizedBox(width: 6),
                       Tag(ms.tabOrders),
                     ],
-                    const SizedBox(width: 6),
-                    const Icon(Icons.qr_code_2, color: AngkorTheme.gray),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.chevron_right,
-                      color: AngkorTheme.gray,
-                      size: 22,
-                    ),
                   ],
                 ),
                 onTap: () => showMenuSheet(context, TableSheet(tableId: t.id)),
@@ -121,17 +114,17 @@ class QrOrderingStatus extends StatelessWidget {
         final failed = !hosted && server.status == WifiMenuStatus.failed;
         final (icon, title, body) = ready
             ? (
-                Icons.wifi_rounded,
+                LucideIcons.wifi,
                 ms.qrOnTitle,
                 hosted ? ms.qrOnHostedBody : ms.qrOnBody,
               )
             : hosted
-            ? (Icons.cloud_off_outlined, ms.qrNotSetUpTitle, ms.qrNotSetUpBody)
+            ? (LucideIcons.cloudOff, ms.qrNotSetUpTitle, ms.qrNotSetUpBody)
             : starting
-            ? (Icons.wifi_find_rounded, ms.qrStarting, null)
+            ? (LucideIcons.wifi, ms.qrStarting, null)
             : failed
-            ? (Icons.error_outline, ms.qrFailedTitle, ms.qrFailedBody)
-            : (Icons.wifi_off_rounded, ms.qrNoWifiTitle, ms.qrNoWifiBody);
+            ? (LucideIcons.circleAlert, ms.qrFailedTitle, ms.qrFailedBody)
+            : (LucideIcons.wifiOff, ms.qrNoWifiTitle, ms.qrNoWifiBody);
         final tt = Theme.of(context).textTheme;
         return AnimatedSwitcher(
           duration: const Duration(milliseconds: 220),
@@ -153,7 +146,7 @@ class QrOrderingStatus extends StatelessWidget {
                       Icon(
                         icon,
                         size: 20,
-                        color: ready ? AngkorTheme.success : AngkorTheme.dark,
+                        color: AngkorTheme.dark,
                       ),
                     const SizedBox(width: 10),
                     Expanded(child: Text(title, style: tt.titleMedium)),
@@ -274,7 +267,7 @@ class TableSheet extends StatelessWidget {
             Expanded(child: Text(ms.table(t.name), style: tt.headlineSmall)),
             IconButton(
               tooltip: ms.rename,
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(LucideIcons.pencil, size: 20),
               onPressed: () => _rename(context, t),
             ),
           ],
@@ -290,12 +283,9 @@ class TableSheet extends StatelessWidget {
                 button: true,
                 label: '${ms.qrCode} ${ms.table(t.name)}',
                 child: Material(
-                  color: AngkorTheme.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(
-                      AngkorTheme.radiusLarge,
-                    ),
-                    side: const BorderSide(color: AngkorTheme.border),
+                  color: AngkorTheme.lightGray,
+                  borderRadius: BorderRadius.circular(
+                    AngkorTheme.radiusMedium,
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
@@ -329,7 +319,7 @@ class TableSheet extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const Icon(
-                                Icons.open_in_new_rounded,
+                                LucideIcons.externalLink,
                                 size: 16,
                                 color: AngkorTheme.textSecondary,
                               ),
@@ -361,8 +351,8 @@ class TableSheet extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => _openQr(context, url),
                       icon: const Icon(
-                        Icons.open_in_browser_outlined,
-                        size: 18,
+                        LucideIcons.externalLink,
+                        size: 20,
                       ),
                       label: Text(ms.openQrMenu),
                     ),
@@ -373,7 +363,7 @@ class TableSheet extends StatelessWidget {
                       await Clipboard.setData(ClipboardData(text: url));
                       if (context.mounted) showSnack(context, ms.linkCopied);
                     },
-                    icon: const Icon(Icons.copy, size: 18),
+                    icon: const Icon(LucideIcons.copy, size: 20),
                     label: Text(ms.copyLink),
                   ),
                 ],
@@ -392,7 +382,7 @@ class TableSheet extends StatelessWidget {
                   );
                 }
               : null,
-          icon: const Icon(Icons.add),
+          icon: const Icon(LucideIcons.plus, size: 20),
           label: Text(ms.newOrder),
         ),
         SwitchListTile(
@@ -404,14 +394,14 @@ class TableSheet extends StatelessWidget {
         const Divider(),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.autorenew),
+          leading: const Icon(LucideIcons.refreshCw, size: 20),
           title: Text(ms.newQr),
           subtitle: Text(ms.newQrBody),
           onTap: () => _regenerate(context, t),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.delete_outline, color: AngkorTheme.error),
+          leading: const Icon(LucideIcons.trash2, size: 20),
           title: Text(
             s.delete,
             style: const TextStyle(color: AngkorTheme.error),

@@ -8,6 +8,7 @@ import 'package:angkor_business/data/store.dart';
 import 'package:angkor_business/features/assistant/assistant_screen.dart';
 import 'package:angkor_business/features/more/ai_settings_screen.dart';
 import 'package:angkor_business/features/more/shop_info_screen.dart';
+import 'package:angkor_business/features/shell/shell.dart';
 import 'package:angkor_business/logic/angkor_ai_service.dart';
 import 'package:angkor_business/logic/assistant.dart';
 import 'package:angkor_business/logic/shop_context_builder.dart';
@@ -266,15 +267,15 @@ void main() {
     await tester.pumpWidget(AngkorBusinessApp(store: store, showSplash: false));
     await tester.pumpAndSettle();
 
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(KbiBottomBar), findsOneWidget);
     await tester.tap(find.descendant(
-      of: find.byType(NavigationBar),
+      of: find.byType(KbiBottomBar),
       matching: find.text('AI'),
     ));
     await tester.pumpAndSettle();
 
-    // Full screen: bottom NavigationBar is hidden; clean header Back is visible, no floating button.
-    expect(find.byType(NavigationBar), findsNothing);
+    // Full screen: bottom KbiBottomBar is hidden; clean header Back is visible, no floating button.
+    expect(find.byType(KbiBottomBar), findsNothing);
     expect(find.text('Angkor Intelligence'), findsWidgets);
     expect(find.byKey(const Key('back-to-home-floating-btn')), findsNothing);
     expect(find.byKey(const Key('assistant-back-btn')), findsOneWidget);
@@ -286,8 +287,8 @@ void main() {
     await tester.tap(find.byKey(const Key('assistant-back-btn')));
     await tester.pumpAndSettle();
 
-    // Returned to Home: NavigationBar is restored.
-    expect(find.byType(NavigationBar), findsOneWidget);
+    // Returned to Home: KbiBottomBar is restored.
+    expect(find.byType(KbiBottomBar), findsOneWidget);
     expect(find.text("Today's profit"), findsOneWidget);
   });
 

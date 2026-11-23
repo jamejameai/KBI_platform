@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/theme/angkor_theme.dart';
@@ -43,7 +44,7 @@ class MenuTab extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           EmptyState(
-            icon: Icons.restaurant_menu,
+            icon: LucideIcons.utensils,
             title: ms.emptyMenuTitle,
             body: ms.emptyMenuBody,
             actionLabel: ms.addCategory,
@@ -68,7 +69,7 @@ class MenuTab extends StatelessWidget {
         const SizedBox(height: 16),
         OutlinedButton.icon(
           onPressed: () => editCategory(context),
-          icon: const Icon(Icons.add),
+          icon: const Icon(LucideIcons.plus, size: 20),
           label: Text(ms.addCategory),
         ),
       ],
@@ -143,11 +144,12 @@ class _CategorySection extends StatelessWidget {
               ],
               IconButton(
                 tooltip: ms.addItem,
-                icon: const Icon(Icons.add),
+                icon: const Icon(LucideIcons.plus, size: 20),
                 onPressed: () =>
                     MenuTab.addItem(context, categoryId: category.id),
               ),
               PopupMenuButton<_CatAction>(
+                icon: const Icon(LucideIcons.ellipsis, size: 20),
                 onSelected: (a) => _onAction(context, a),
                 itemBuilder: (_) => [
                   PopupMenuItem(value: _CatAction.rename, child: Text(ms.rename)),
@@ -289,6 +291,7 @@ class _ItemRow extends StatelessWidget {
               ),
             ),
             PopupMenuButton<_ItemAction>(
+              icon: const Icon(LucideIcons.ellipsis, size: 20),
               onSelected: (a) => _onAction(context, a),
               itemBuilder: (_) => [
                 PopupMenuItem(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/money.dart';
@@ -158,17 +159,11 @@ class _OrderMenuScreenState extends State<OrderMenuScreen> {
           if (preview)
             Container(
               width: double.infinity,
-              decoration: const BoxDecoration(
-                color: AngkorTheme.white,
-                border: Border(
-                  top: BorderSide(color: AngkorTheme.border),
-                  bottom: BorderSide(color: AngkorTheme.border),
-                ),
-              ),
+              color: AngkorTheme.white,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               child: Row(
                 children: [
-                  const Icon(Icons.visibility_outlined,
+                  const Icon(LucideIcons.eye,
                       size: 18, color: AngkorTheme.textSecondary),
                   const SizedBox(width: 8),
                   Expanded(
@@ -187,22 +182,12 @@ class _OrderMenuScreenState extends State<OrderMenuScreen> {
                 hintText: ms.search,
                 filled: true,
                 fillColor: AngkorTheme.white,
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(AngkorTheme.radiusMedium),
-                  borderSide: const BorderSide(color: AngkorTheme.border),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(AngkorTheme.radiusMedium),
-                  borderSide: const BorderSide(color: AngkorTheme.border),
-                ),
+                prefixIcon: const Icon(LucideIcons.search, size: 20),
                 suffixIcon: _search.text.isEmpty
                     ? null
                     : IconButton(
                         tooltip: context.s.cancel,
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(LucideIcons.x, size: 20),
                         onPressed: () => setState(_search.clear),
                       ),
               ),
@@ -239,7 +224,7 @@ class _OrderMenuScreenState extends State<OrderMenuScreen> {
           Expanded(
             child: cats.isEmpty
                 ? EmptyState(
-                    icon: Icons.restaurant_menu,
+                    icon: LucideIcons.utensils,
                     title: ms.emptyCustomerMenu,
                     body: '')
                 : sections.isEmpty
@@ -405,7 +390,7 @@ class _MenuItemCard extends StatelessWidget {
                                 style: tt.labelLarge?.copyWith(
                                     color: AngkorTheme.white,
                                     fontWeight: FontWeight.w700))
-                            : const Icon(Icons.add_rounded,
+                            : const Icon(LucideIcons.plus,
                                 size: 20, color: AngkorTheme.dark),
                       ),
                     ),
@@ -592,7 +577,7 @@ class _ItemSheetState extends State<_ItemSheet> {
                 IconButton.outlined(
                   tooltip: '−',
                   onPressed: _qty > 1 ? () => setState(() => _qty--) : null,
-                  icon: const Icon(Icons.remove),
+                  icon: const Icon(LucideIcons.minus, size: 20),
                 ),
                 SizedBox(
                   width: 44,
@@ -604,7 +589,7 @@ class _ItemSheetState extends State<_ItemSheet> {
                   onPressed: _qty < OrderEngine.maxQuantity
                       ? () => setState(() => _qty++)
                       : null,
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(LucideIcons.plus, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -854,8 +839,8 @@ class _CartSheetState extends State<_CartSheet> {
                     style: tt.bodySmall),
               if (l.note.isNotEmpty)
                 Row(children: [
-                  const Icon(Icons.sticky_note_2_outlined,
-                      size: 13, color: AngkorTheme.textSecondary),
+                  const Icon(LucideIcons.stickyNote,
+                      size: 14, color: AngkorTheme.textSecondary),
                   const SizedBox(width: 4),
                   Expanded(child: Text(l.note, style: tt.bodySmall)),
                 ]),
@@ -878,8 +863,8 @@ class _CartSheetState extends State<_CartSheet> {
                       onPressed: () => widget.cart.setQty(l, l.quantity - 1),
                       icon: Icon(
                           l.quantity == 1
-                              ? Icons.delete_outline
-                              : Icons.remove_rounded,
+                              ? LucideIcons.trash2
+                              : LucideIcons.minus,
                           size: 18),
                     ),
                     Text('${l.quantity}',
@@ -891,7 +876,7 @@ class _CartSheetState extends State<_CartSheet> {
                       onPressed: l.quantity < OrderEngine.maxQuantity
                           ? () => widget.cart.setQty(l, l.quantity + 1)
                           : null,
-                      icon: const Icon(Icons.add_rounded, size: 18),
+                      icon: const Icon(LucideIcons.plus, size: 18),
                     ),
                   ]),
                 ),

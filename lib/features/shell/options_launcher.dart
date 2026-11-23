@@ -2,12 +2,15 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/money.dart';
 import '../../core/theme/angkor_theme.dart';
+import '../../core/widgets/common.dart';
 import '../../menu/menu_store.dart';
 import '../../menu/menu_strings.dart';
+import '../analytics/analytics_screen.dart';
 import '../debts/debts_screen.dart';
 import '../menu/menu_screen.dart';
 import '../more/ai_settings_screen.dart';
@@ -25,6 +28,7 @@ enum Feature {
   stock,
   debts,
   menu,
+  analytics,
   report,
   suppliers,
   shopInfo,
@@ -40,6 +44,7 @@ const _daily = [
   Feature.stock,
   Feature.debts,
   Feature.menu,
+  Feature.analytics,
   Feature.report,
   Feature.suppliers,
 ];
@@ -53,7 +58,11 @@ const _shop = [
 ];
 
 /// Opens [f]: pushes its screen, or shows its small editor.
-Future<void> openFeature(BuildContext context, Feature f) async {
+Future<void> openFeature(
+  BuildContext context,
+  Feature f, {
+  MenuStore? menu,
+}) async {
   Future<void> push(Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   switch (f) {
@@ -65,6 +74,8 @@ Future<void> openFeature(BuildContext context, Feature f) async {
       return push(const DebtsScreen());
     case Feature.menu:
       return push(const MenuScreen());
+    case Feature.analytics:
+      return push(AnalyticsScreen(menu: menu));
     case Feature.report:
       return push(const ReportScreen());
     case Feature.suppliers:
@@ -94,13 +105,17 @@ Future<void> chooseLanguage(BuildContext context) async {
     builder: (ctx) {
       final tt = Theme.of(ctx).textTheme;
       Widget option(String code, String label) => ListTile(
-        minTileHeight: 56,
-        title: Text(label, style: tt.titleMedium),
-        trailing: current == code
-            ? const Icon(Icons.check_rounded, color: AngkorTheme.dark)
-            : null,
-        onTap: () => Navigator.pop(ctx, code),
-      );
+            minTileHeight: 56,
+            title: Text(label, style: tt.titleMedium),
+            trailing: current == code
+                ? const Icon(
+                    LucideIcons.check,
+                    size: 20,
+                    color: AngkorTheme.dark,
+                  )
+                : null,
+            onTap: () => Navigator.pop(ctx, code),
+          );
       return SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
@@ -123,7 +138,7 @@ Future<void> chooseLanguage(BuildContext context) async {
 }
 
 /// Full-screen launcher: the app blurs away and every feature appears as a
-/// box in the middle of the screen. Returns the feature that was tapped.
+/// clean borderless white tile on the grouped background.
 Future<Feature?> showOptionsLauncher(BuildContext context, {MenuStore? menu}) {
   HapticFeedback.selectionClick();
   return Navigator.of(context).push<Feature>(
@@ -132,8 +147,8 @@ Future<Feature?> showOptionsLauncher(BuildContext context, {MenuStore? menu}) {
       barrierDismissible: true,
       barrierLabel: context.sRead.close,
       barrierColor: Colors.transparent,
-      transitionDuration: const Duration(milliseconds: 420),
-      reverseTransitionDuration: const Duration(milliseconds: 220),
+      transitionDuration: const Duration(milliseconds: 260),
+      reverseTransitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (_, animation, _) =>
           OptionsLauncher(animation: animation, menu: menu),
     ),
@@ -153,7 +168,7 @@ class OptionsLauncher extends StatelessWidget {
     final reduce = MediaQuery.of(context).disableAnimations;
     final fade = CurvedAnimation(
       parent: animation,
-      curve: const Interval(0, 0.6, curve: Curves.easeOut),
+      curve: Curves.easeOutCubic,
     );
 
     final sections = [(s.dailyWork, _daily), (s.shopAndSettings, _shop)];
@@ -178,7 +193,7 @@ class OptionsLauncher extends StatelessWidget {
                   ),
                   child: ColoredBox(
                     color: AngkorTheme.lightGray.withValues(
-                      alpha: 0.82 * fade.value,
+                      alpha: 0.88 * fade.value,
                     ),
                   ),
                 ),
@@ -191,7 +206,7 @@ class OptionsLauncher extends StatelessWidget {
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 12, 12, 0),
+                    padding: const EdgeInsets.fromLTRB(24, 12, 16, 0),
                     child: Row(
                       children: [
                         Expanded(
@@ -223,28 +238,26 @@ class OptionsLauncher extends StatelessWidget {
                                     Padding(
                                       padding: const EdgeInsets.fromLTRB(
                                         8,
-                                        12,
+                                        16,
                                         8,
                                         10,
                                       ),
                                       child: Text(
-                                        title.toUpperCase(),
-                                        style: tt.labelSmall?.copyWith(
+                                        title,
+                                        style: tt.bodySmall?.copyWith(
                                           color: AngkorTheme.textSecondary,
-                                          letterSpacing: 0.4,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                     ),
                                     GridView(
                                       gridDelegate:
                                           SliverGridDelegateWithFixedCrossAxisCount(
-                                            crossAxisCount: 3,
-                                            mainAxisSpacing: 10,
-                                            crossAxisSpacing: 10,
-                                            // Room for an icon, two lines of label
-                                            // and a value, at the user's text size.
-                                            mainAxisExtent: 72 + 50 * textScale,
-                                          ),
+                                        crossAxisCount: 3,
+                                        mainAxisSpacing: 10,
+                                        crossAxisSpacing: 10,
+                                        mainAxisExtent: 68 + 46 * textScale,
+                                      ),
                                       shrinkWrap: true,
                                       physics:
                                           const NeverScrollableScrollPhysics(),
@@ -280,7 +293,7 @@ class OptionsLauncher extends StatelessWidget {
   }
 }
 
-/// Each box rises and settles a moment after the one before it.
+/// Subtle fade and upward settle for each feature tile.
 class _Staggered extends StatelessWidget {
   const _Staggered({
     required this.animation,
@@ -297,13 +310,13 @@ class _Staggered extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (reduceMotion) return child;
-    final start = (0.08 + index * 0.035).clamp(0.0, 0.6);
+    final start = (0.05 + index * 0.025).clamp(0.0, 0.55);
     final curve = CurvedAnimation(
       parent: animation,
       curve: Interval(
         start,
-        (start + 0.4).clamp(0.0, 1.0),
-        curve: Curves.easeOutBack,
+        (start + 0.45).clamp(0.0, 1.0),
+        curve: Curves.easeOutCubic,
       ),
       reverseCurve: Curves.easeIn,
     );
@@ -315,8 +328,8 @@ class _Staggered extends StatelessWidget {
         return Opacity(
           opacity: v.clamp(0.0, 1.0),
           child: Transform.translate(
-            offset: Offset(0, 14 * (1 - v)),
-            child: Transform.scale(scale: 0.88 + 0.12 * v, child: c),
+            offset: Offset(0, 10 * (1 - v)),
+            child: c,
           ),
         );
       },
@@ -336,59 +349,99 @@ class _FeatureBox extends StatefulWidget {
 class _FeatureBoxState extends State<_FeatureBox> {
   bool _down = false;
 
-  (IconData, String, String?) _content(BuildContext context) {
+  (Widget, String, String?) _content(BuildContext context) {
     final s = context.s;
     final settings = context.store.settings;
     return switch (widget.feature) {
-      Feature.records => (Icons.receipt_long_outlined, s.navRecords, null),
-      Feature.stock => (Icons.inventory_2_outlined, s.navStock, null),
-      Feature.debts => (Icons.people_alt_outlined, s.navDebts, null),
-      Feature.menu => (Icons.restaurant_menu, context.ms.toolTitle, null),
-      Feature.report => (Icons.summarize_outlined, s.dailyReport, null),
-      Feature.suppliers => (Icons.local_shipping_outlined, s.suppliers, null),
-      Feature.shopInfo => (Icons.storefront_outlined, s.shopInfoShort, null),
+      Feature.records => (
+          const Icon(LucideIcons.receiptText, size: 20, color: AngkorTheme.dark),
+          s.navRecords,
+          null,
+        ),
+      Feature.stock => (
+          const Icon(LucideIcons.package, size: 20, color: AngkorTheme.dark),
+          s.navStock,
+          null,
+        ),
+      Feature.debts => (
+          const Icon(LucideIcons.users, size: 20, color: AngkorTheme.dark),
+          s.navDebts,
+          null,
+        ),
+      Feature.menu => (
+          const Icon(LucideIcons.utensils, size: 20, color: AngkorTheme.dark),
+          context.ms.toolTitle,
+          null,
+        ),
+      Feature.analytics => (
+          const Icon(
+            LucideIcons.chartNoAxesColumn,
+            size: 20,
+            color: AngkorTheme.dark,
+          ),
+          s.navAnalytics,
+          null,
+        ),
+      Feature.report => (
+          const Icon(LucideIcons.fileText, size: 20, color: AngkorTheme.dark),
+          s.dailyReport,
+          null,
+        ),
+      Feature.suppliers => (
+          const Icon(LucideIcons.truck, size: 20, color: AngkorTheme.dark),
+          s.suppliers,
+          null,
+        ),
+      Feature.shopInfo => (
+          const Icon(LucideIcons.store, size: 20, color: AngkorTheme.dark),
+          s.shopInfoShort,
+          null,
+        ),
       Feature.language => (
-        Icons.translate,
-        s.language,
-        settings.isKhmer ? 'ខ្មែរ' : 'English',
-      ),
+          const Icon(LucideIcons.languages, size: 20, color: AngkorTheme.dark),
+          s.language,
+          settings.isKhmer ? 'ខ្មែរ' : 'English',
+        ),
       Feature.exchangeRate => (
-        Icons.currency_exchange,
-        s.exchangeRate,
-        '\$1 = ${Money.khr(settings.khrPerUsd)}',
-      ),
-      Feature.ai => (Icons.auto_awesome_outlined, s.aiSettingsShort, null),
+          const Icon(
+            LucideIcons.arrowLeftRight,
+            size: 20,
+            color: AngkorTheme.dark,
+          ),
+          s.exchangeRate,
+          '\$1 = ${Money.khr(settings.khrPerUsd)}',
+        ),
+      Feature.ai => (
+          const KbiAiIcon(size: 20, color: AngkorTheme.dark),
+          s.aiSettingsShort,
+          null,
+        ),
       Feature.plans => (
-        Icons.workspace_premium_outlined,
-        s.plans,
-        s.planName(settings.plan),
-      ),
-      Feature.settings => (Icons.settings_outlined, s.settingsTitle, null),
+          const Icon(LucideIcons.crown, size: 20, color: AngkorTheme.dark),
+          s.plans,
+          s.planName(settings.plan),
+        ),
+      Feature.settings => (
+          const Icon(LucideIcons.settings, size: 20, color: AngkorTheme.dark),
+          s.settingsTitle,
+          null,
+        ),
     };
   }
 
   @override
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
-    final (icon, label, value) = _content(context);
+    final (iconWidget, label, value) = _content(context);
     final menu = widget.menu;
 
     final box = DecoratedBox(
       decoration: BoxDecoration(
         color: AngkorTheme.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AngkorTheme.border, width: 0.6),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A171A18),
-            blurRadius: 12,
-            offset: Offset(0, 3),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(AngkorTheme.radiusMedium),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
-        // Never clips: very large text shrinks to fit the box instead.
+        padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
         child: LayoutBuilder(
           builder: (context, c) => FittedBox(
             fit: BoxFit.scaleDown,
@@ -397,14 +450,10 @@ class _FeatureBoxState extends State<_FeatureBox> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AngkorTheme.lightGray,
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: Icon(icon, size: 23, color: AngkorTheme.dark),
+                  SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: Center(child: iconWidget),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -413,22 +462,24 @@ class _FeatureBoxState extends State<_FeatureBox> {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: tt.labelMedium?.copyWith(
-                      fontSize: 12.5,
-                      height: 1.2,
+                      fontSize: 13,
+                      height: 1.25,
                       fontWeight: FontWeight.w600,
                       color: AngkorTheme.dark,
                     ),
                   ),
-                  if (value != null)
+                  if (value != null) ...[
+                    const SizedBox(height: 2),
                     Text(
                       value,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: tt.labelSmall?.copyWith(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         color: AngkorTheme.textSecondary,
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
@@ -450,9 +501,9 @@ class _FeatureBoxState extends State<_FeatureBox> {
           HapticFeedback.lightImpact();
           Navigator.of(context).pop(widget.feature);
         },
-        child: AnimatedScale(
-          scale: _down ? 0.94 : 1,
-          duration: const Duration(milliseconds: 120),
+        child: AnimatedOpacity(
+          opacity: _down ? 0.72 : 1,
+          duration: const Duration(milliseconds: 100),
           curve: Curves.easeOut,
           child: Stack(
             children: [
@@ -487,7 +538,7 @@ class _CountBadge extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: AngkorTheme.warning,
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(AngkorTheme.radiusSmall),
           ),
           child: Text(
             '$n',
@@ -514,9 +565,8 @@ class _CloseButton extends StatelessWidget {
       style: IconButton.styleFrom(
         backgroundColor: AngkorTheme.white,
         minimumSize: const Size(44, 44),
-        side: const BorderSide(color: AngkorTheme.border, width: 0.6),
       ),
-      icon: const Icon(Icons.close_rounded, size: 20),
+      icon: const Icon(LucideIcons.x, size: 20),
     );
   }
 }

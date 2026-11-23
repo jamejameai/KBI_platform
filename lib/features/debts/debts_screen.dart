@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_scope.dart';
 import '../../core/money.dart';
 import '../../core/theme/angkor_theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/motion.dart';
 import '../../data/models.dart';
 import '../../logic/insights.dart';
 
@@ -35,25 +37,61 @@ class DebtsScreen extends StatelessWidget {
       actions: [
         IconButton(
           tooltip: s.addCustomer,
-          icon: const Icon(Icons.person_add_alt),
+          icon: const Icon(LucideIcons.userPlus, size: 20),
           onPressed: () => _add(context),
         ),
       ],
       children: [
-        AppCard(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        Container(
+          decoration: BoxDecoration(
+            color: AngkorTheme.dark,
+            borderRadius: BorderRadius.circular(AngkorTheme.radiusXL),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
             children: [
-              Text(s.totalOwed, style: tt.bodyMedium),
-              const SizedBox(height: 2),
-              Text(Money.usd(total), style: tt.displayLarge),
+              const Positioned(
+                right: -12,
+                bottom: -6,
+                child: AngkorTempleSilhouette(
+                  width: 196,
+                  opacity: 0.18,
+                  tint: AngkorTheme.white,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s.totalOwed,
+                      style: tt.bodyMedium?.copyWith(
+                        color: AngkorTheme.white.withValues(alpha: 0.72),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      Money.usd(total),
+                      style:
+                          tt.displayLarge?.copyWith(color: AngkorTheme.white),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      s.debtorsCount(Insights.debtors(store.customers).length),
+                      style: tt.bodySmall?.copyWith(
+                        color: AngkorTheme.white.withValues(alpha: 0.68),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
         if (customers.isEmpty)
           EmptyState(
-            icon: Icons.people_alt_outlined,
+            icon: LucideIcons.users,
             title: s.noDebts,
             body: s.noDebtsBody,
             actionLabel: s.addCustomer,
@@ -71,9 +109,10 @@ class DebtsScreen extends StatelessWidget {
                     backgroundColor: AngkorTheme.lightGray,
                     foregroundColor: AngkorTheme.dark,
                     child: Text(
-                        c.name.trim().characters.firstOrNull?.toUpperCase() ??
-                            '?',
-                        style: tt.titleMedium),
+                      c.name.trim().characters.firstOrNull?.toUpperCase() ??
+                          '?',
+                      style: tt.titleMedium,
+                    ),
                   ),
                   title: Text(c.name, style: tt.titleMedium),
                   subtitle: Text(
@@ -89,21 +128,28 @@ class DebtsScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: c.balanceCents > 0
                             ? [
-                                Text(Money.usd(c.balanceCents),
-                                    style: tt.titleMedium?.copyWith(
-                                        fontWeight: FontWeight.w600)),
+                                Text(
+                                  Money.usd(c.balanceCents),
+                                  style: tt.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                                 Text(s.owes, style: tt.bodySmall),
                               ]
                             : [Text(s.paidUp, style: tt.bodySmall)],
                       ),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.chevron_right,
-                          color: AngkorTheme.gray, size: 22),
+                      const SizedBox(width: 6),
+                      const Icon(
+                        LucideIcons.chevronRight,
+                        color: AngkorTheme.gray,
+                        size: 20,
+                      ),
                     ],
                   ),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                        builder: (_) => CustomerScreen(customerId: c.id)),
+                      builder: (_) => CustomerScreen(customerId: c.id),
+                    ),
                   ),
                 ),
             ],
@@ -164,15 +210,21 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
     final isNew = widget.customer == null;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
+        20,
+        0,
+        20,
+        24 + MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Form(
         key: _form,
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(isNew ? s.addCustomer : s.editCustomer,
-                  style: Theme.of(context).textTheme.headlineSmall),
+              Text(
+                isNew ? s.addCustomer : s.editCustomer,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _name,
@@ -192,7 +244,10 @@ class _CustomerFormSheetState extends State<_CustomerFormSheet> {
               if (isNew) ...[
                 const SizedBox(height: 12),
                 AmountField(
-                    controller: _debt, label: s.firstDebt, allowEmpty: true),
+                  controller: _debt,
+                  label: s.firstDebt,
+                  allowEmpty: true,
+                ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _note,
@@ -222,7 +277,6 @@ class CustomerScreen extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final c = store.customerById(customerId);
     if (c == null) {
-      // Deleted while this page was closing.
       return const Scaffold(body: SizedBox.shrink());
     }
     final entries = [...c.entries]..sort((a, b) => b.date.compareTo(a.date));
@@ -235,12 +289,12 @@ class CustomerScreen extends StatelessWidget {
           if (c.phone.isNotEmpty)
             IconButton(
               tooltip: s.call,
-              icon: const Icon(Icons.call_outlined),
+              icon: const Icon(LucideIcons.phone, size: 20),
               onPressed: () => launchUrl(Uri(scheme: 'tel', path: c.phone)),
             ),
           PopupMenuButton<String>(
             tooltip: s.more,
-            icon: const Icon(Icons.more_horiz),
+            icon: const Icon(LucideIcons.ellipsis, size: 20),
             onSelected: (v) async {
               if (v == 'edit') {
                 await showModalBottomSheet<void>(
@@ -252,10 +306,12 @@ class CustomerScreen extends StatelessWidget {
               } else if (v == 'delete') {
                 final navigator = Navigator.of(context);
                 final storeRead = context.storeRead;
-                final ok = await confirmAction(context,
-                    title: s.deleteCustomer,
-                    body: '${c.name}\n${s.cannotUndo}',
-                    confirmLabel: s.delete);
+                final ok = await confirmAction(
+                  context,
+                  title: s.deleteCustomer,
+                  body: '${c.name}\n${s.cannotUndo}',
+                  confirmLabel: s.delete,
+                );
                 if (ok) {
                   navigator.pop();
                   storeRead.deleteCustomer(c.id);
@@ -266,8 +322,10 @@ class CustomerScreen extends StatelessWidget {
               PopupMenuItem(value: 'edit', child: Text(s.edit)),
               PopupMenuItem(
                 value: 'delete',
-                child: Text(s.deleteCustomer,
-                    style: const TextStyle(color: AngkorTheme.error)),
+                child: Text(
+                  s.deleteCustomer,
+                  style: const TextStyle(color: AngkorTheme.error),
+                ),
               ),
             ],
           ),
@@ -282,33 +340,39 @@ class CustomerScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(c.balanceCents > 0 ? s.owes : s.paidUp,
-                      style: tt.bodyMedium),
+                  Text(
+                    c.balanceCents > 0 ? s.owes : s.paidUp,
+                    style: tt.bodyMedium,
+                  ),
                   const SizedBox(height: 2),
-                  Text(Money.usd(c.balanceCents > 0 ? c.balanceCents : 0),
-                      style: tt.displayLarge),
+                  Text(
+                    Money.usd(c.balanceCents > 0 ? c.balanceCents : 0),
+                    style: tt.displayLarge,
+                  ),
                   if (c.phone.isNotEmpty) Text(c.phone, style: tt.bodySmall),
                 ],
               ),
             ),
             const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _entry(context, c, isPayment: false),
-                  child: Text(s.addDebt),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => _entry(context, c, isPayment: false),
+                    child: Text(s.addDebt),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: c.balanceCents > 0
-                      ? () => _entry(context, c, isPayment: true)
-                      : null,
-                  child: Text(s.receivePayment),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: c.balanceCents > 0
+                        ? () => _entry(context, c, isPayment: true)
+                        : null,
+                    child: Text(s.receivePayment),
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
             if (entries.isNotEmpty) ...[
               SectionTitle(s.history),
               GroupSection(
@@ -316,7 +380,9 @@ class CustomerScreen extends StatelessWidget {
                   for (final e in entries)
                     Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       child: Row(
                         children: [
                           Expanded(
@@ -324,23 +390,26 @@ class CustomerScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                    e.note.isEmpty
-                                        ? (e.isPayment ? s.paid : s.borrowed)
-                                        : e.note,
-                                    style: tt.titleMedium),
+                                  e.note.isEmpty
+                                      ? (e.isPayment ? s.paid : s.borrowed)
+                                      : e.note,
+                                  style: tt.titleMedium,
+                                ),
                                 Text(
-                                    '${e.isPayment ? s.paid : s.borrowed} · ${s.shortDate(e.date)}',
-                                    style: tt.bodySmall),
+                                  '${e.isPayment ? s.paid : s.borrowed} · ${s.shortDate(e.date)}',
+                                  style: tt.bodySmall,
+                                ),
                               ],
                             ),
                           ),
                           Text(
                             '${e.isPayment ? '−' : '+'}${Money.usd(e.amountCents)}',
                             style: tt.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: e.isPayment
-                                    ? AngkorTheme.success
-                                    : AngkorTheme.dark),
+                              fontWeight: FontWeight.w600,
+                              color: e.isPayment
+                                  ? AngkorTheme.success
+                                  : AngkorTheme.dark,
+                            ),
                           ),
                         ],
                       ),
@@ -354,8 +423,11 @@ class CustomerScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _entry(BuildContext context, Customer c,
-      {required bool isPayment}) {
+  Future<void> _entry(
+    BuildContext context,
+    Customer c, {
+    required bool isPayment,
+  }) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -377,8 +449,8 @@ class _DebtEntrySheet extends StatefulWidget {
 class _DebtEntrySheetState extends State<_DebtEntrySheet> {
   final _form = GlobalKey<FormState>();
   late final _amount = TextEditingController(
-      text:
-          widget.isPayment ? Money.toInput(widget.customer.balanceCents) : '');
+    text: widget.isPayment ? Money.toInput(widget.customer.balanceCents) : '',
+  );
   final _note = TextEditingController();
   bool _asSale = true;
 
@@ -407,7 +479,11 @@ class _DebtEntrySheetState extends State<_DebtEntrySheet> {
     final balance = widget.customer.balanceCents;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
+        20,
+        0,
+        20,
+        24 + MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Form(
         key: _form,
         child: SingleChildScrollView(
@@ -441,7 +517,7 @@ class _DebtEntrySheetState extends State<_DebtEntrySheet> {
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   value: _asSale,
-                  activeTrackColor: AngkorTheme.success,
+                  activeTrackColor: AngkorTheme.dark,
                   onChanged: (v) => setState(() => _asSale = v),
                   title: Text(s.recordAsSale),
                   subtitle: Text(s.recordAsSaleHelp),

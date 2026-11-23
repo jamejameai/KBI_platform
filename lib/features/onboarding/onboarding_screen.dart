@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/services/shop_photos.dart';
@@ -134,7 +135,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   decoration: BoxDecoration(
                     color: AngkorTheme.lightGray,
                     borderRadius:
-                        BorderRadius.circular(AngkorTheme.radiusLarge),
+                        BorderRadius.circular(AngkorTheme.radiusMedium),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Column(
@@ -145,20 +146,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             setState(() => _showDetails = !_showDetails),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 12),
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                           child: Row(
                             children: [
-                              const Icon(Icons.tune_outlined,
-                                  size: 18, color: AngkorTheme.dark),
-                              const SizedBox(width: 10),
                               Expanded(
-                                child: Text(s.moreShopDetails,
-                                    style: tt.titleSmall),
+                                child: Text(
+                                  s.moreShopDetails,
+                                  style: tt.titleSmall,
+                                ),
                               ),
                               Icon(
                                 _showDetails
-                                    ? Icons.expand_less
-                                    : Icons.expand_more,
+                                    ? LucideIcons.chevronUp
+                                    : LucideIcons.chevronDown,
+                                size: 20,
                                 color: AngkorTheme.gray,
                               ),
                             ],
@@ -207,8 +210,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     TextCapitalization.sentences,
                                 decoration: InputDecoration(
                                   fillColor: AngkorTheme.white,
-                                  labelText:
-                                      '${s.shopAddress} (${s.optional})',
+                                  labelText: '${s.shopAddress} (${s.optional})',
                                 ),
                               ),
                               const SizedBox(height: 10),
@@ -242,7 +244,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Icon(
-                      Icons.lock_outline,
+                      LucideIcons.lock,
                       size: 16,
                       color: AngkorTheme.gray,
                     ),

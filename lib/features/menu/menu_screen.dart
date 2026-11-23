@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/theme/angkor_theme.dart';
@@ -59,7 +60,7 @@ class _MenuScreenState extends State<MenuScreen> {
           return Scaffold(
             appBar: AppBar(title: Text(ms.title)),
             body: EmptyState(
-              icon: Icons.error_outline,
+              icon: LucideIcons.circleAlert,
               title: ms.loadFailed,
               body: '${snap.error}',
               actionLabel: ms.retry,
@@ -140,12 +141,12 @@ class _MenuHubState extends State<_MenuHub> {
       actions: [
         IconButton(
           tooltip: ms.kitchen,
-          icon: const Icon(Icons.soup_kitchen_outlined),
+          icon: const Icon(LucideIcons.chefHat, size: 20),
           onPressed: () => pushMenuPage(context, const KitchenScreen()),
         ),
         IconButton(
           tooltip: ms.preview,
-          icon: const Icon(Icons.visibility_outlined),
+          icon: const Icon(LucideIcons.eye, size: 20),
           onPressed: () => pushMenuPage(
             context,
             const OrderMenuScreen(mode: OrderMenuMode.preview),
@@ -154,7 +155,7 @@ class _MenuHubState extends State<_MenuHub> {
         ),
         IconButton(
           tooltip: ms.settings,
-          icon: const Icon(Icons.tune),
+          icon: const Icon(LucideIcons.slidersHorizontal, size: 20),
           onPressed: () => showMenuSheet(context, const MenuSettingsSheet()),
         ),
       ],
@@ -162,7 +163,7 @@ class _MenuHubState extends State<_MenuHub> {
         _Tab.orders => FloatingActionButton.extended(
           heroTag: 'menu-fab',
           onPressed: _newOrder,
-          icon: const Icon(Icons.add),
+          icon: const Icon(LucideIcons.plus, size: 20),
           label: Text(ms.newOrder),
         ),
         _Tab.menu =>
@@ -171,7 +172,7 @@ class _MenuHubState extends State<_MenuHub> {
               : FloatingActionButton.extended(
                   heroTag: 'menu-fab',
                   onPressed: () => MenuTab.addItem(context),
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(LucideIcons.plus, size: 20),
                   label: Text(ms.addItem),
                 ),
         _Tab.tables =>
@@ -180,7 +181,7 @@ class _MenuHubState extends State<_MenuHub> {
               : FloatingActionButton.extended(
                   heroTag: 'menu-fab',
                   onPressed: () => TablesTab.addTables(context),
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(LucideIcons.plus, size: 20),
                   label: Text(ms.addTable),
                 ),
       },
@@ -203,7 +204,8 @@ class _MenuHubState extends State<_MenuHub> {
             child: Row(
               children: [
                 const Icon(
-                  Icons.pause_circle_outline,
+                  LucideIcons.circlePause,
+                  size: 20,
                   color: AngkorTheme.textSecondary,
                 ),
                 const SizedBox(width: 12),
@@ -577,7 +579,7 @@ class _MenuSettingsSheetState extends State<MenuSettingsSheet> {
                     ),
                     IconButton(
                       tooltip: ms.copyLink,
-                      icon: const Icon(Icons.copy, size: 18),
+                      icon: const Icon(LucideIcons.copy, size: 20),
                       onPressed: () async {
                         await Clipboard.setData(ClipboardData(text: shopUrl));
                         if (context.mounted) showSnack(context, ms.linkCopied);

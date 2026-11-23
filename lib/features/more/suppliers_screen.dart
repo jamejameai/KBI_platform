@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_scope.dart';
@@ -30,14 +31,14 @@ class SuppliersScreen extends StatelessWidget {
       actions: [
         IconButton(
           tooltip: s.addSupplier,
-          icon: const Icon(Icons.add),
+          icon: const Icon(LucideIcons.plus, size: 20),
           onPressed: () => _edit(context),
         ),
       ],
       children: [
         if (suppliers.isEmpty)
           EmptyState(
-            icon: Icons.local_shipping_outlined,
+            icon: LucideIcons.truck,
             title: s.noSuppliers,
             body: s.noSuppliersBody,
             actionLabel: s.addSupplier,
@@ -68,7 +69,7 @@ class SuppliersScreen extends StatelessWidget {
                         if (x.phone.isNotEmpty)
                           IconButton(
                             tooltip: s.call,
-                            icon: const Icon(Icons.call_outlined),
+                            icon: const Icon(LucideIcons.phone, size: 20),
                             onPressed: () =>
                                 launchUrl(Uri(scheme: 'tel', path: x.phone)),
                           ),
@@ -122,10 +123,12 @@ class _SupplierSheetState extends State<_SupplierSheet> {
     final s = context.sRead;
     final store = context.storeRead;
     final navigator = Navigator.of(context);
-    final ok = await confirmAction(context,
-        title: s.delete,
-        body: '${widget.supplier!.name}\n${s.cannotUndo}',
-        confirmLabel: s.delete);
+    final ok = await confirmAction(
+      context,
+      title: s.delete,
+      body: '${widget.supplier!.name}\n${s.cannotUndo}',
+      confirmLabel: s.delete,
+    );
     if (!ok) return;
     store.deleteSupplier(widget.supplier!.id);
     navigator.pop();
@@ -137,15 +140,21 @@ class _SupplierSheetState extends State<_SupplierSheet> {
     final isNew = widget.supplier == null;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
+        20,
+        0,
+        20,
+        24 + MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Form(
         key: _form,
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(isNew ? s.addSupplier : s.editSupplier,
-                  style: Theme.of(context).textTheme.headlineSmall),
+              Text(
+                isNew ? s.addSupplier : s.editSupplier,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _name,
@@ -165,8 +174,8 @@ class _SupplierSheetState extends State<_SupplierSheet> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _supplies,
-                decoration: InputDecoration(
-                    labelText: '${s.supplies} (${s.optional})'),
+                decoration:
+                    InputDecoration(labelText: '${s.supplies} (${s.optional})'),
               ),
               const SizedBox(height: 20),
               SizedBox(
@@ -177,10 +186,11 @@ class _SupplierSheetState extends State<_SupplierSheet> {
                 const SizedBox(height: 8),
                 TextButton.icon(
                   style: TextButton.styleFrom(
-                      foregroundColor: AngkorTheme.error,
-                      minimumSize: const Size.fromHeight(48)),
+                    foregroundColor: AngkorTheme.error,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
                   onPressed: _delete,
-                  icon: const Icon(Icons.delete_outline),
+                  icon: const Icon(LucideIcons.trash2, size: 20),
                   label: Text(s.delete),
                 ),
               ],

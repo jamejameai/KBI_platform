@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/money.dart';
 import '../../core/services/receipts.dart';
-import '../../core/services/voice_input.dart';
 import '../../core/theme/angkor_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models.dart';
@@ -26,16 +26,21 @@ Future<void> showRecordSheet(BuildContext context) async {
   );
   if (savedIds == null || savedIds.isEmpty) return;
   messenger.hideCurrentSnackBar();
-  messenger.showSnackBar(SnackBar(
-    content: Text(s.recordedN(savedIds.length)),
-    duration: const Duration(milliseconds: 2500),
-    persist: false,
-  ));
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(s.recordedN(savedIds.length)),
+      duration: const Duration(milliseconds: 2500),
+      persist: false,
+    ),
+  );
 }
 
-/// Saves parsed voice/text entries. Returns the new record ids.
+/// Saves parsed text entries (used by AI chat record confirmation).
 List<String> saveParsedEntries(
-    BuildContext context, List<ParsedEntry> entries, String sentence) {
+  BuildContext context,
+  List<ParsedEntry> entries,
+  String sentence,
+) {
   final store = context.storeRead;
   final note = sentence.trim();
   return [
@@ -51,17 +56,8 @@ List<String> saveParsedEntries(
   ];
 }
 
-class _RecordSheet extends StatefulWidget {
+class _RecordSheet extends StatelessWidget {
   const _RecordSheet();
-
-  @override
-  State<_RecordSheet> createState() => _RecordSheetState();
-}
-
-class _RecordSheetState extends State<_RecordSheet> {
-  // Default to Form -> Sale (connected to Stock) so owners can quickly select
-  // sold items without manually typing products and prices.
-  bool _formMode = true;
 
   @override
   Widget build(BuildContext context) {
@@ -72,26 +68,15 @@ class _RecordSheetState extends State<_RecordSheet> {
           EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.92,
+        initialChildSize: 0.90,
         minChildSize: 0.55,
         maxChildSize: 0.96,
         builder: (context, scroll) {
-          final header = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(s.newRecord, style: tt.headlineMedium),
-              const SizedBox(height: 16),
-              AppSegmented<bool>(
-                segments: {true: s.form, false: s.speakOrType},
-                selected: _formMode,
-                onChanged: (v) => setState(() => _formMode = v),
-              ),
-              const SizedBox(height: 20),
-            ],
+          final header = Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(s.newRecord, style: tt.headlineMedium),
           );
-          return _formMode
-              ? _FormMode(scroll: scroll, header: header)
-              : _SpeakMode(scroll: scroll, header: header);
+          return _FormMode(scroll: scroll, header: header);
         },
       ),
     );
@@ -144,301 +129,6 @@ class _SheetLayout extends StatelessWidget {
   }
 }
 
-// ----------------------------------------------------------------- speak
-
-class _SpeakMode extends StatefulWidget {
-  const _SpeakMode({required this.scroll, required this.header});
-  final ScrollController scroll;
-  final Widget header;
-
-  @override
-  State<_SpeakMode> createState() => _SpeakModeState();
-}
-
-class _SpeakModeState extends State<_SpeakMode> {
-  final _text = TextEditingController();
-  final _voice = VoiceInput();
-  List<ParsedEntry> _entries = const [];
-  bool _listening = false;
-  String? _voiceMessage;
-
-  @override
-  void dispose() {
-    _voice.dispose();
-    _text.dispose();
-    super.dispose();
-  }
-
-  void _parse() => setState(() => _entries = RecordParser.parse(_text.text));
-
-  Future<void> _toggleMic() async {
-    final s = context.sRead;
-    if (_listening) {
-      await _voice.stop();
-      if (mounted) setState(() => _listening = false);
-      return;
-    }
-    setState(() {
-      _listening = true;
-      _voiceMessage = null;
-    });
-    final result = await _voice.start(
-      khmer: context.storeRead.settings.isKhmer,
-      onText: (t) {
-        if (!mounted) return;
-        _text.text = t;
-        _parse();
-      },
-      onDone: () {
-        if (mounted) setState(() => _listening = false);
-      },
-    );
-    if (!mounted) return;
-    setState(() {
-      switch (result) {
-        case VoiceStart.ok:
-          break;
-        case VoiceStart.khmerMissing:
-          _voiceMessage = s.khmerVoiceUnavailable;
-        case VoiceStart.unavailable:
-          _listening = false;
-          _voiceMessage = s.voiceUnavailable;
-      }
-    });
-  }
-
-  void _save() {
-    if (_entries.isEmpty) return;
-    final ids = saveParsedEntries(context, _entries, _text.text);
-    Navigator.pop(context, ids);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.s;
-    final tt = Theme.of(context).textTheme;
-    final hasText = _text.text.trim().isNotEmpty;
-    return _SheetLayout(
-      scroll: widget.scroll,
-      button: ElevatedButton(
-        onPressed: _entries.isEmpty ? null : _save,
-        child: Text(_entries.isEmpty ? s.save : s.saveN(_entries.length)),
-      ),
-      children: [
-        widget.header,
-        Center(
-          child: Semantics(
-            button: true,
-            label: _listening ? s.listening : s.tapToSpeak,
-            excludeSemantics: true,
-            child: InkResponse(
-              onTap: _toggleMic,
-              radius: 48,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 84,
-                height: 84,
-                // Black mic; red only while recording (like Voice Memos).
-                decoration: BoxDecoration(
-                  color: _listening ? AngkorTheme.error : AngkorTheme.dark,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(_listening ? Icons.stop : Icons.mic,
-                    size: 38, color: AngkorTheme.white),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          _listening ? s.listening : s.tapToSpeak,
-          textAlign: TextAlign.center,
-          style: tt.titleSmall,
-        ),
-        if (_voiceMessage != null) ...[
-          const SizedBox(height: 12),
-          InfoBox(text: _voiceMessage!),
-        ],
-        const SizedBox(height: 20),
-        TextField(
-          controller: _text,
-          minLines: 2,
-          maxLines: 4,
-          textInputAction: TextInputAction.done,
-          onChanged: (_) => _parse(),
-          decoration: InputDecoration(hintText: s.speakHint),
-        ),
-        const SizedBox(height: 12),
-        if (!hasText) ...[
-          Text(s.examples, style: tt.labelMedium),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final ex in s.recordExamples)
-                ActionChip(
-                  label: Text(ex),
-                  onPressed: () {
-                    _text.text = ex;
-                    _parse();
-                  },
-                ),
-            ],
-          ),
-        ] else if (_entries.isEmpty)
-          InfoBox(text: s.notUnderstood)
-        else ...[
-          Text(s.weUnderstood, style: tt.titleMedium),
-          const SizedBox(height: 8),
-          for (var i = 0; i < _entries.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: ParsedEntryCard(
-                entry: _entries[i],
-                onChanged: (e) => setState(() {
-                  _entries = [..._entries]..[i] = e;
-                }),
-                onRemove: () => setState(() {
-                  _entries = [..._entries]..removeAt(i);
-                }),
-              ),
-            ),
-        ],
-      ],
-    );
-  }
-}
-
-/// One understood entry: type and currency can be corrected before saving.
-class ParsedEntryCard extends StatelessWidget {
-  const ParsedEntryCard({
-    super.key,
-    required this.entry,
-    required this.onChanged,
-    this.onRemove,
-  });
-
-  final ParsedEntry entry;
-  final ValueChanged<ParsedEntry> onChanged;
-  final VoidCallback? onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.s;
-    final tt = Theme.of(context).textTheme;
-    final color = moneyColor(entry.type);
-    final rate = context.store.settings.khrPerUsd;
-    final amount = entry.currency == Currency.usd
-        ? Money.usd(entry.originalMinor)
-        : Money.khr(entry.originalMinor);
-    final usdEq = entry.currency == Currency.khr
-        ? ' ≈ ${Money.usd(Money.khrToCents(entry.originalMinor, rate))}'
-        : '';
-    final sign = entry.type == TxnType.sale ? '+' : '−';
-    return AppCard(
-      color: AngkorTheme.lightGray,
-      padding: const EdgeInsets.fromLTRB(16, 8, 4, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s.typeLabel(entry.type), style: tt.bodySmall),
-                    Text('$sign$amount$usdEq',
-                        style: tt.headlineSmall?.copyWith(color: color)),
-                  ],
-                ),
-              ),
-              if (onRemove != null)
-                IconButton(
-                  tooltip: s.delete,
-                  icon: const Icon(Icons.close, color: AngkorTheme.gray),
-                  onPressed: onRemove,
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: AppSegmented<TxnType>(
-                    segments: {
-                      TxnType.sale: s.sale,
-                      TxnType.expense: s.expense,
-                    },
-                    selected: entry.type,
-                    onChanged: (v) => onChanged(entry.withType(v)),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 2,
-                  child: AppSegmented<Currency>(
-                    segments: const {Currency.usd: '\$', Currency.khr: '៛'},
-                    selected: entry.currency,
-                    onChanged: (v) => onChanged(entry.withCurrency(v)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (entry.currencyGuessed)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(children: [
-                const Icon(Icons.info_outline,
-                    size: 16, color: AngkorTheme.warning),
-                const SizedBox(width: 4),
-                Text(s.checkCurrency,
-                    style: tt.bodySmall?.copyWith(color: AngkorTheme.dark)),
-              ]),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class InfoBox extends StatelessWidget {
-  const InfoBox({super.key, required this.text});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AngkorTheme.lightGray,
-        borderRadius: BorderRadius.circular(AngkorTheme.radiusMedium),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.info_outline, size: 18, color: AngkorTheme.dark),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(text,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: AngkorTheme.dark)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ------------------------------------------------------------------ form
-
 class _FormMode extends StatefulWidget {
   const _FormMode({required this.scroll, required this.header});
   final ScrollController scroll;
@@ -446,6 +136,75 @@ class _FormMode extends StatefulWidget {
 
   @override
   State<_FormMode> createState() => _FormModeState();
+}
+
+/// Borderless quick preset pills ($1, $5, $10, $25, $50 or KHR).
+class _QuickAmountChips extends StatelessWidget {
+  const _QuickAmountChips({
+    required this.currency,
+    required this.currentText,
+    required this.onSelect,
+  });
+
+  final Currency currency;
+  final String currentText;
+  final ValueChanged<String> onSelect;
+
+  static const _usdPresets = [
+    ('\$1', '1'),
+    ('\$5', '5'),
+    ('\$10', '10'),
+    ('\$25', '25'),
+    ('\$50', '50'),
+  ];
+  static const _khrPresets = [
+    ('4,000៛', '4000'),
+    ('10,000៛', '10000'),
+    ('20,000៛', '20000'),
+    ('50,000៛', '50000'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final presets = currency == Currency.usd ? _usdPresets : _khrPresets;
+    final trimmed = currentText.trim();
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < presets.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () => onSelect(presets[i].$2),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: trimmed == presets[i].$2
+                      ? AngkorTheme.dark
+                      : AngkorTheme.lightGray,
+                  borderRadius:
+                      BorderRadius.circular(AngkorTheme.radiusSmall),
+                ),
+                child: Text(
+                  presets[i].$1,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: trimmed == presets[i].$2
+                        ? AngkorTheme.white
+                        : AngkorTheme.dark,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 class _FormModeState extends State<_FormMode> {
@@ -468,7 +227,6 @@ class _FormModeState extends State<_FormMode> {
 
   @override
   void dispose() {
-    // A photo taken but never saved is removed so it doesn't waste space.
     if (!_saved && _receipt != null) Receipts.delete(_receipt);
     _amount.dispose();
     _note.dispose();
@@ -610,6 +368,7 @@ class _FormModeState extends State<_FormMode> {
     final products = store.products;
     final rate = store.settings.khrPerUsd;
     final isStockSale = _type == TxnType.sale && !_manualSale;
+    final showFields = !isStockSale || products.isNotEmpty;
 
     final cartItems = _resolvedCart(store);
     final totalCents = _cartTotalCents(cartItems);
@@ -618,9 +377,11 @@ class _FormModeState extends State<_FormMode> {
     final filteredProducts = query.isEmpty
         ? products
         : products
-            .where((p) =>
-                p.name.toLowerCase().contains(query) ||
-                p.unit.toLowerCase().contains(query))
+            .where(
+              (p) =>
+                  p.name.toLowerCase().contains(query) ||
+                  p.unit.toLowerCase().contains(query),
+            )
             .toList();
 
     final receiptFile = Receipts.file(_receipt);
@@ -640,8 +401,7 @@ class _FormModeState extends State<_FormMode> {
         label = totalCents > 0
             ? s.collectMoneyAmount(_formatTotal(totalCents, _currency, rate))
             : s.collectMoney;
-        onPressed =
-            totalCents > 0 ? () => _saveStockSale(cartItems) : null;
+        onPressed = totalCents > 0 ? () => _saveStockSale(cartItems) : null;
       } else {
         label = s.collectMoney;
         onPressed = _saveManualOrExpense;
@@ -713,11 +473,11 @@ class _FormModeState extends State<_FormMode> {
                   const SizedBox(width: 8),
                   TextButton.icon(
                     style: TextButton.styleFrom(
-                      minimumSize: const Size(0, 34),
+                      minimumSize: const Size(0, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
                     onPressed: _openAddProduct,
-                    icon: const Icon(Icons.add, size: 18),
+                    icon: const Icon(LucideIcons.plus, size: 20),
                     label: Text(s.newItem),
                   ),
                 ],
@@ -726,7 +486,7 @@ class _FormModeState extends State<_FormMode> {
                 alignment: Alignment.centerLeft,
                 child: TextButton(
                   style: TextButton.styleFrom(
-                    minimumSize: const Size(0, 32),
+                    minimumSize: const Size(0, 36),
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     foregroundColor: AngkorTheme.textSecondary,
@@ -742,11 +502,11 @@ class _FormModeState extends State<_FormMode> {
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: s.searchProducts,
-                    prefixIcon: const Icon(Icons.search, size: 20),
+                    prefixIcon: const Icon(LucideIcons.search, size: 20),
                     suffixIcon: _search.text.isEmpty
                         ? null
                         : IconButton(
-                            icon: const Icon(Icons.close, size: 18),
+                            icon: const Icon(LucideIcons.x, size: 20),
                             onPressed: () {
                               _search.clear();
                               setState(() {});
@@ -770,7 +530,7 @@ class _FormModeState extends State<_FormMode> {
                   decoration: BoxDecoration(
                     color: AngkorTheme.lightGray,
                     borderRadius:
-                        BorderRadius.circular(AngkorTheme.radiusLarge),
+                        BorderRadius.circular(AngkorTheme.radiusMedium),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Column(
@@ -796,22 +556,6 @@ class _FormModeState extends State<_FormMode> {
                   onCurrencyChanged: (c) => setState(() => _currency = c),
                 ),
               ],
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _note,
-                maxLength: 120,
-                decoration: InputDecoration(
-                    labelText: '${s.note} (${s.optional})', counterText: ''),
-              ),
-              const SizedBox(height: 8),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.calendar_today_outlined),
-                title: Text(s.date),
-                subtitle: Text(s.dayLabel(_date, context.store.now())),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: _pickDate,
-              ),
             ],
           ] else ...[
             if (_type == TxnType.sale && _manualSale) ...[
@@ -819,11 +563,11 @@ class _FormModeState extends State<_FormMode> {
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   style: TextButton.styleFrom(
-                    minimumSize: const Size(0, 36),
+                    minimumSize: const Size(0, 44),
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                   ),
                   onPressed: () => setState(() => _manualSale = false),
-                  icon: const Icon(Icons.inventory_2_outlined, size: 18),
+                  icon: const Icon(LucideIcons.package, size: 20),
                   label: Text(s.pickFromStock),
                 ),
               ),
@@ -854,20 +598,30 @@ class _FormModeState extends State<_FormMode> {
                 ),
               ],
             ),
+            const SizedBox(height: 10),
+            _QuickAmountChips(
+              currency: _currency,
+              currentText: _amount.text,
+              onSelect: (val) => setState(() => _amount.text = val),
+            ),
+          ],
+          if (showFields) ...[
             const SizedBox(height: 16),
+            // Single optional text note field across the entire record sheet.
             TextFormField(
               controller: _note,
               maxLength: 120,
               decoration: InputDecoration(
-                  labelText: '${s.note} (${s.optional})', counterText: ''),
+                labelText: '${s.note} (${s.optional})',
+                counterText: '',
+              ),
             ),
             const SizedBox(height: 8),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.calendar_today_outlined),
+              leading: const Icon(LucideIcons.calendar, size: 20),
               title: Text(s.date),
               subtitle: Text(s.dayLabel(_date, context.store.now())),
-              trailing: const Icon(Icons.chevron_right),
               onTap: _pickDate,
             ),
             if (_type == TxnType.expense) ...[
@@ -876,7 +630,7 @@ class _FormModeState extends State<_FormMode> {
               Text(s.receipt, style: tt.titleMedium),
               const SizedBox(height: 4),
               Text(s.receiptHelp, style: tt.bodySmall),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               if (receiptFile != null)
                 Stack(
                   children: [
@@ -892,13 +646,18 @@ class _FormModeState extends State<_FormMode> {
                       ),
                     ),
                     Positioned(
-                      top: 4,
-                      right: 4,
+                      top: 6,
+                      right: 6,
                       child: IconButton.filled(
                         tooltip: s.removePhoto,
                         style: IconButton.styleFrom(
-                            backgroundColor: AngkorTheme.dark),
-                        icon: const Icon(Icons.close),
+                          backgroundColor: AngkorTheme.dark,
+                        ),
+                        icon: const Icon(
+                          LucideIcons.x,
+                          size: 20,
+                          color: AngkorTheme.white,
+                        ),
                         onPressed: () {
                           Receipts.delete(_receipt);
                           setState(() => _receipt = null);
@@ -908,23 +667,25 @@ class _FormModeState extends State<_FormMode> {
                   ],
                 )
               else
-                Row(children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _picking ? null : () => _pickPhoto(true),
-                      icon: const Icon(Icons.photo_camera_outlined),
-                      label: Text(s.takePhoto),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _picking ? null : () => _pickPhoto(true),
+                        icon: const Icon(LucideIcons.camera, size: 20),
+                        label: Text(s.takePhoto),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _picking ? null : () => _pickPhoto(false),
-                      icon: const Icon(Icons.photo_library_outlined),
-                      label: Text(s.fromGallery),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _picking ? null : () => _pickPhoto(false),
+                        icon: const Icon(LucideIcons.image, size: 20),
+                        label: Text(s.fromGallery),
+                      ),
                     ),
-                  ),
-                ]),
+                  ],
+                ),
             ],
           ],
         ],
@@ -953,19 +714,28 @@ class _EmptyStockPrompt extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Center(
-            child: Icon(Icons.inventory_2_outlined,
-                size: 38, color: AngkorTheme.gray),
+            child: Icon(
+              LucideIcons.package,
+              size: 24,
+              color: AngkorTheme.gray,
+            ),
           ),
           const SizedBox(height: 12),
-          Text(s.needStockFirstTitle,
-              style: tt.titleLarge, textAlign: TextAlign.center),
+          Text(
+            s.needStockFirstTitle,
+            style: tt.titleLarge,
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 6),
-          Text(s.needStockFirstBody,
-              style: tt.bodyMedium, textAlign: TextAlign.center),
+          Text(
+            s.needStockFirstBody,
+            style: tt.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 16),
           ElevatedButton.icon(
             onPressed: onAddProduct,
-            icon: const Icon(Icons.add),
+            icon: const Icon(LucideIcons.plus, size: 20),
             label: Text(s.addProduct),
           ),
           const SizedBox(height: 4),
@@ -1036,17 +806,19 @@ class _StockSaleProductRow extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             if (!canSell)
-              Text(s.outOfStock,
-                  style: tt.labelSmall?.copyWith(color: AngkorTheme.error))
+              Text(
+                s.outOfStock,
+                style: tt.labelSmall?.copyWith(color: AngkorTheme.error),
+              )
             else if (!selected)
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
                   backgroundColor: AngkorTheme.white,
-                  minimumSize: const Size(0, 36),
+                  minimumSize: const Size(44, 44),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
                 onPressed: () => onChanged(1),
-                child: const Icon(Icons.add, size: 18),
+                child: const Icon(LucideIcons.plus, size: 20),
               )
             else
               Column(
@@ -1055,20 +827,23 @@ class _StockSaleProductRow extends StatelessWidget {
                   Container(
                     decoration: BoxDecoration(
                       color: AngkorTheme.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AngkorTheme.border),
+                      borderRadius:
+                          BorderRadius.circular(AngkorTheme.radiusSmall),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         InkWell(
                           borderRadius: const BorderRadius.horizontal(
-                              left: Radius.circular(10)),
+                            left: Radius.circular(AngkorTheme.radiusSmall),
+                          ),
                           onTap: () => onChanged(quantity - 1),
                           child: const Padding(
                             padding: EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
-                            child: Icon(Icons.remove, size: 16),
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            child: Icon(LucideIcons.minus, size: 20),
                           ),
                         ),
                         ConstrainedBox(
@@ -1081,16 +856,19 @@ class _StockSaleProductRow extends StatelessWidget {
                         ),
                         InkWell(
                           borderRadius: const BorderRadius.horizontal(
-                              right: Radius.circular(10)),
+                            right: Radius.circular(AngkorTheme.radiusSmall),
+                          ),
                           onTap: quantity < product.stock
                               ? () => onChanged(quantity + 1)
                               : null,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
                             child: Icon(
-                              Icons.add,
-                              size: 16,
+                              LucideIcons.plus,
+                              size: 20,
                               color: quantity < product.stock
                                   ? AngkorTheme.dark
                                   : AngkorTheme.gray,
@@ -1104,7 +882,7 @@ class _StockSaleProductRow extends StatelessWidget {
                   Text(
                     Money.usd(product.priceCents * quantity),
                     style: tt.bodySmall?.copyWith(
-                      color: AngkorTheme.success,
+                      color: AngkorTheme.dark,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

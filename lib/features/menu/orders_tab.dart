@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/money.dart';
@@ -71,7 +72,7 @@ class _OrdersTabState extends State<OrdersTab> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(
               children: [
-                const Icon(Icons.cloud_off_outlined,
+                const Icon(LucideIcons.cloudOff,
                     size: 16, color: AngkorTheme.textSecondary),
                 const SizedBox(width: 8),
                 Expanded(
@@ -98,7 +99,7 @@ class _OrdersTabState extends State<OrdersTab> {
           ?syncErrorLine,
           ?incomingBanner,
           EmptyState(
-            icon: Icons.receipt_long_outlined,
+            icon: LucideIcons.receiptText,
             title: ms.noOrdersTitle,
             body: ms.noOrdersBody,
             actionLabel: ms.newOrder,
@@ -219,7 +220,7 @@ class _OrderCardState extends State<OrderCard> {
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Row(children: [
-                const Icon(Icons.sticky_note_2_outlined,
+                const Icon(LucideIcons.stickyNote,
                     size: 15, color: AngkorTheme.textSecondary),
                 const SizedBox(width: 4),
                 Text(ms.specialInstructions, style: tt.bodySmall),
@@ -571,18 +572,8 @@ class _IncomingOrderBanner extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
+              color: AngkorTheme.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AngkorTheme.border,
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -593,14 +584,14 @@ class _IncomingOrderBanner extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: AngkorTheme.success.withValues(alpha: 0.1),
+                        color: AngkorTheme.lightGray,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.bolt,
-                              size: 14, color: AngkorTheme.success),
+                          const Icon(LucideIcons.zap,
+                              size: 14, color: AngkorTheme.dark),
                           const SizedBox(width: 4),
                           Text(
                             order.source == OrderSource.tableQr
@@ -609,7 +600,7 @@ class _IncomingOrderBanner extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: AngkorTheme.success,
+                              color: AngkorTheme.dark,
                             ),
                           ),
                         ],
@@ -617,7 +608,7 @@ class _IncomingOrderBanner extends StatelessWidget {
                     ),
                     const Spacer(),
                     IconButton(
-                      icon: const Icon(Icons.close,
+                      icon: const Icon(LucideIcons.x,
                           size: 18, color: AngkorTheme.textSecondary),
                       onPressed: () => sync?.dismissNewOrderBanner(),
                       visualDensity: VisualDensity.compact,
@@ -652,16 +643,17 @@ class _IncomingOrderBanner extends StatelessWidget {
                     const SizedBox(width: 12),
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        backgroundColor: AngkorTheme.success,
-                        foregroundColor: Colors.white,
+                        backgroundColor: AngkorTheme.dark,
+                        foregroundColor: AngkorTheme.white,
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 10),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius:
+                              BorderRadius.circular(AngkorTheme.radiusSmall),
                         ),
                       ),
                       onPressed: () => sync?.acceptOrder(order.id),
-                      icon: const Icon(Icons.check, size: 16),
+                      icon: const Icon(LucideIcons.check, size: 16),
                       label: Text(ms.accept),
                     ),
                   ],

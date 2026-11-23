@@ -13,6 +13,7 @@ import 'package:angkor_business/menu/menu_store.dart';
 import 'package:angkor_business/menu/order_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 final now = DateTime(2026, 11, 17, 9, 0);
@@ -269,8 +270,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.close), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close));
+    expect(find.byIcon(LucideIcons.x), findsOneWidget);
+    await tester.tap(find.byIcon(LucideIcons.x));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/money.dart';
@@ -136,21 +137,20 @@ class _ItemEditorScreenState extends State<ItemEditorScreen> {
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const Icon(LucideIcons.camera, size: 20),
               title: Text(ms.camera),
               onTap: () => Navigator.pop(ctx, 'camera')),
           ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const Icon(LucideIcons.image, size: 20),
               title: Text(ms.gallery),
               onTap: () => Navigator.pop(ctx, 'gallery')),
           ListTile(
-              leading: const Icon(Icons.auto_awesome_outlined),
+              leading: const KbiAiIcon(size: 20, color: AngkorTheme.dark),
               title: Text(ms.samplePhotos),
               onTap: () => Navigator.pop(ctx, 'sample')),
           if (_photo != null)
             ListTile(
-                leading: const Icon(Icons.delete_outline,
-                    color: AngkorTheme.error),
+                leading: const Icon(LucideIcons.trash2, size: 20),
                 title: Text(ms.removePhoto,
                     style: const TextStyle(color: AngkorTheme.error)),
                 onTap: () => Navigator.pop(ctx, 'remove')),
@@ -276,13 +276,12 @@ class _ItemEditorScreenState extends State<ItemEditorScreen> {
                             child: Container(
                               width: 34,
                               height: 34,
-                              decoration: BoxDecoration(
+                              decoration: const BoxDecoration(
                                 color: AngkorTheme.white,
                                 shape: BoxShape.circle,
-                                border: Border.all(color: AngkorTheme.border),
                               ),
                               child: const Icon(
-                                Icons.photo_camera_outlined,
+                                LucideIcons.camera,
                                 size: 18,
                                 color: AngkorTheme.dark,
                               ),
@@ -409,7 +408,7 @@ class _ItemEditorScreenState extends State<ItemEditorScreen> {
                       ),
                       IconButton(
                         tooltip: ms.removeOption,
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(LucideIcons.x, size: 20),
                         onPressed: () => setState(() =>
                             _groups = [..._groups]..removeAt(i)),
                       ),
@@ -438,7 +437,7 @@ class _ItemEditorScreenState extends State<ItemEditorScreen> {
                   child: IgnorePointer(
                     child: OutlinedButton.icon(
                       onPressed: () {},
-                      icon: const Icon(Icons.add),
+                      icon: const Icon(LucideIcons.plus, size: 20),
                       label: Text(ms.addOption),
                     ),
                   ),
@@ -603,7 +602,7 @@ class _OptionGroupEditorState extends State<OptionGroupEditor> {
               IconButton(
                 tooltip: '−',
                 onPressed: _max > 1 ? () => setState(() => _max--) : null,
-                icon: const Icon(Icons.remove_circle_outline),
+                icon: const Icon(LucideIcons.minus, size: 20),
               ),
               Text('$_max', style: tt.titleLarge),
               IconButton(
@@ -611,7 +610,7 @@ class _OptionGroupEditorState extends State<OptionGroupEditor> {
                 onPressed: _max < _choices.length
                     ? () => setState(() => _max++)
                     : null,
-                icon: const Icon(Icons.add_circle_outline),
+                icon: const Icon(LucideIcons.plus, size: 20),
               ),
             ]),
             SectionTitle(ms.choices),
@@ -619,7 +618,6 @@ class _OptionGroupEditorState extends State<OptionGroupEditor> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: AppCard(
-                  borderColor: AngkorTheme.border,
                   padding: const EdgeInsets.fromLTRB(12, 12, 4, 4),
                   child: Column(children: [
                     Row(children: [
@@ -639,7 +637,7 @@ class _OptionGroupEditorState extends State<OptionGroupEditor> {
                       ),
                       IconButton(
                         tooltip: s.delete,
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(LucideIcons.x, size: 20),
                         onPressed: () {
                           setState(() {
                             _choices.remove(c);
@@ -690,7 +688,7 @@ class _OptionGroupEditorState extends State<OptionGroupEditor> {
             OutlinedButton.icon(
               onPressed: () => setState(
                   () => _choices.add(_ChoiceDraft(widget.newId('oc'), null))),
-              icon: const Icon(Icons.add),
+              icon: const Icon(LucideIcons.plus, size: 20),
               label: Text(ms.addChoice),
             ),
           ],

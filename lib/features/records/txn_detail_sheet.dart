@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/money.dart';
@@ -54,10 +55,12 @@ class _TxnDetail extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                  width: 120,
-                  child: Text(label,
-                      style:
-                          tt.bodyMedium?.copyWith(color: AngkorTheme.dark))),
+                width: 120,
+                child: Text(
+                  label,
+                  style: tt.bodyMedium?.copyWith(color: AngkorTheme.dark),
+                ),
+              ),
               Expanded(child: Text(value, style: tt.titleMedium)),
             ],
           ),
@@ -70,13 +73,19 @@ class _TxnDetail extends StatelessWidget {
         children: [
           Text(s.recordDetails, style: tt.headlineMedium),
           const SizedBox(height: 16),
-          Row(children: [
-            Icon(txn.isSale ? Icons.south_west : Icons.north_east,
-                color: color),
-            const SizedBox(width: 8),
-            Text(s.typeLabel(txn.type),
-                style: tt.titleLarge?.copyWith(color: color)),
-          ]),
+          Row(
+            children: [
+              Icon(
+                txn.isSale
+                    ? LucideIcons.arrowDownLeft
+                    : LucideIcons.arrowUpRight,
+                size: 20,
+                color: AngkorTheme.dark,
+              ),
+              const SizedBox(width: 8),
+              Text(s.typeLabel(txn.type), style: tt.titleLarge),
+            ],
+          ),
           const SizedBox(height: 4),
           Text(
             '${txn.isSale ? '+' : '−'}${Money.usd(txn.amountCents)}',
@@ -89,8 +98,10 @@ class _TxnDetail extends StatelessWidget {
           if (txn.note.isNotEmpty) row(s.note, txn.note),
           if (txn.items.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(s.soldItems,
-                style: tt.bodyMedium?.copyWith(color: AngkorTheme.dark)),
+            Text(
+              s.soldItems,
+              style: tt.bodyMedium?.copyWith(color: AngkorTheme.dark),
+            ),
             const SizedBox(height: 6),
             for (final item in txn.items)
               Padding(
@@ -108,8 +119,10 @@ class _TxnDetail extends StatelessWidget {
                 ),
               ),
           ] else if (product != null && txn.quantity != null)
-            row(s.navStock,
-                '${product.name} × ${txn.quantity} ${product.unit}'),
+            row(
+              s.navStock,
+              '${product.name} × ${txn.quantity} ${product.unit}',
+            ),
           if (receipt != null) ...[
             const SizedBox(height: 8),
             Text(s.receipt, style: tt.titleMedium),
@@ -131,7 +144,7 @@ class _TxnDetail extends StatelessWidget {
               minimumSize: const Size.fromHeight(48),
             ),
             onPressed: () => _delete(context),
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icon(LucideIcons.trash2, size: 20),
             label: Text(s.deleteRecord),
           ),
         ],

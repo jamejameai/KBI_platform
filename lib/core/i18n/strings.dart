@@ -18,12 +18,57 @@ class S {
 
   // Navigation
   String get navHome => _t('ទំព័រដើម', 'Home');
+  String get navAnalytics => _t('វិភាគ', 'Analytics');
   String get navRecords => _t('កំណត់ត្រា', 'Records');
   String get navAssistant => _t('ជំនួយការ AI', 'Assistant');
   String get navStock => _t('ស្តុក', 'Stock');
   String get navDebts => _t('បំណុល', 'Debts');
   String get navAi => _t('ជំនួយការ AI', 'AI');
   String get navOptions => _t('ជម្រើស', 'Options');
+
+  // Data Analytics dashboard
+  String get analyticsTitle => _t('ការវិភាគទិន្នន័យ', 'Data Analytics');
+  String get overview => _t('ទិដ្ឋភាពទូទៅ', 'Overview');
+  String get performance => _t('ប្រសិទ្ធភាពអាជីវកម្ម', 'Business performance');
+  String get range7d => _t('៧ថ្ងៃ', '7D');
+  String get range1m => _t('១ខែ', '1M');
+  String get range3m => _t('៣ខែ', '3M');
+  String get range1y => _t('១ឆ្នាំ', '1Y');
+  String get rangeAll => _t('ទាំងអស់', 'ALL');
+  String get profitMargin => _t('អត្រាចំណេញ', 'Profit margin');
+  String get expenseRatio => _t('សមាមាត្រចំណាយ', 'Expense ratio');
+  String get cashflowHealth => _t('សុខភាពលំហូរសាច់ប្រាក់', 'Cashflow health');
+  String get netCashflow => _t('លំហូរសាច់ប្រាក់សុទ្ធ', 'Net cashflow');
+  String get avgSale => _t('មធ្យមក្នុង១លើក', 'Avg sale');
+  String get stockValue => _t('តម្លៃស្តុកសរុប', 'Stock value');
+  String get potentialProfit => _t('ចំណេញរំពឹងទុក', 'Est. profit');
+  String get receivables => _t('ប្រាក់ជំពាក់សរុប', 'Receivables');
+  String get totalRecords => _t('កំណត់ត្រាសរុប', 'Total records');
+  String get breakdown => _t('ការបែងចែក', 'Breakdown');
+  String get salesDistribution => _t('ការបែងចែកការលក់', 'Sales distribution');
+  String get expenseDistribution =>
+      _t('ការបែងចែកចំណាយ', 'Expense distribution');
+  String get directSales => _t('លក់ផ្ទាល់ / លក់រាយ', 'Direct cash sales');
+  String get otherCategory => _t('ផ្សេងៗ', 'Other');
+  String get topSellers => _t('ទំនិញលក់ដាច់បំផុត', 'Top sellers');
+  String get needsAttention => _t('ត្រូវយកចិត្តទុកដាក់', 'Needs attention');
+  String get allClear => _t('អ្វីៗដំណើរការល្អ!', 'Everything looks healthy!');
+  String get allClearBody => _t(
+      'គ្មានទំនិញជិតអស់ស្តុក ឬបំណុលកកស្ទះទេ។',
+      'No low-stock items or unpaid customer balances right now.');
+  String get vsLastPeriod => _t('ធៀបនឹងរយៈពេលមុន', 'vs prior period');
+  String get quickActions => _t('ចូលរហ័ស', 'Quick access');
+  String get watchlists => _t('តាមដានសំខាន់ៗ', 'Business health');
+  String get quickAmounts => _t('ចំនួនរហ័ស', 'Quick amounts');
+  String get tapChartHint =>
+      _t('អូសលើក្រាហ្វដើម្បីមើលលម្អិត', 'Drag chart to inspect values');
+  String recordsCount(int n) =>
+      _t('$n កំណត់ត្រា', '$n ${n == 1 ? 'record' : 'records'}');
+  String debtorsCount(int n) =>
+      _t('$n អតិថិជន', '$n ${n == 1 ? 'customer' : 'customers'}');
+  String unitsSold(int n, String unit) =>
+      _t('លក់បាន $n $unit', '$n $unit sold');
+  String get activeOrders => _t('ការកុម្ម៉ង់កំពុងបើក', 'Open menu orders');
 
   // Options launcher
   String get allFeatures => _t('មុខងារទាំងអស់', 'All features');
@@ -141,31 +186,6 @@ class S {
 
   // Record sheet
   String get newRecord => _t('កត់ត្រាថ្មី', 'New record');
-  String get speakOrType => _t('និយាយ ឬវាយ', 'Speak or type');
-  String get form => _t('បំពេញទម្រង់', 'Form');
-  String get speakHint => _t('ឧ. ថ្ងៃនេះលក់បាន 250 ដុល្លារ ចំណាយ 80 ដុល្លារ',
-      'e.g. Today I sold \$250 and spent \$80');
-  String get tapToSpeak => _t('ចុចដើម្បីនិយាយ', 'Tap to speak');
-  String get listening => _t('កំពុងស្តាប់… ចុចដើម្បីបញ្ឈប់',
-      'Listening… tap to stop');
-  String get weUnderstood => _t('យើងយល់ថា៖', 'We understood:');
-  String get notUnderstood => _t(
-      'រកមិនឃើញចំនួនទឹកប្រាក់ទេ។ សូមនិយាយពាក្យ «លក់» ឬ «ចំណាយ» ហើយបន្ទាប់មកចំនួនលុយ។',
-      'No amount found. Say “sold” or “spent” followed by the amount.');
-  String get checkCurrency => _t('សូមពិនិត្យរូបិយប័ណ្ណ', 'Check the currency');
-  String saveN(int n) => _t('រក្សាទុក ($n)', 'Save ($n)');
-  String get examples => _t('ឧទាហរណ៍', 'Examples');
-  List<String> get recordExamples => km
-      ? const [
-          'ថ្ងៃនេះលក់បាន 250 ដុល្លារ ចំណាយ 80 ដុល្លារ',
-          'លក់បាន 150 ពាន់រៀល',
-          'ទិញទំនិញចូលហាង 40 ដុល្លារ',
-        ]
-      : const [
-          'Today I sold \$250 and spent \$80',
-          'Sales 150000 riel',
-          'Bought stock for \$40',
-        ];
   String get receipt => _t('បង្កាន់ដៃ', 'Receipt');
   String get takePhoto => _t('ថតបង្កាន់ដៃ', 'Photo receipt');
   String get fromGallery => _t('ពីរូបភាព', 'From gallery');
@@ -176,12 +196,6 @@ class S {
   String get photoFailed =>
       _t('មិនអាចយករូបភាពបានទេ', 'Could not get the photo');
   String get date => _t('កាលបរិច្ឆេទ', 'Date');
-  String get voiceUnavailable => _t(
-      'ទូរសព្ទនេះមិនអាចប្រើសំឡេងបានទេ។ សូមប្រើប៊ូតុងមីក្រូហ្វូនលើក្តារចុចជំនួសវិញ។',
-      'Voice input is not available on this phone. Use the microphone key on your keyboard instead.');
-  String get khmerVoiceUnavailable => _t(
-      'ទូរសព្ទនេះមិនស្គាល់សំឡេងខ្មែរទេ — កំពុងប្រើភាសាអង់គ្លេស។ អ្នកក៏អាចប្រើមីក្រូហ្វូនលើក្តារចុចខ្មែរបានដែរ។',
-      'Khmer voice is not supported on this phone, using English. You can also use the Khmer keyboard microphone.');
   String recordedN(int n) =>
       _t('បានកត់ត្រា $n', 'Recorded $n item${n == 1 ? '' : 's'}');
   String get collectMoney => _t('ប្រមូលប្រាក់', 'Collect money');
@@ -283,7 +297,6 @@ class S {
   String get assistantNote => _t(
       'ចម្លើយគណនាពីកំណត់ត្រាលើទូរសព្ទរបស់អ្នក។',
       'Answers are calculated from the records on your phone.');
-  String get speak => _t('និយាយ', 'Speak');
 
   // Stock
   String get stockTitle => _t('ស្តុកទំនិញ', 'Stock');

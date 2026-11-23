@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/constants/developer_profile.dart';
@@ -63,16 +64,16 @@ class MoreScreen extends StatelessWidget {
       children: [
         GroupSection(
           header: s.businessSection,
-          dividerIndent: 56,
+          dividerIndent: 50,
           children: [
             RowTile(
-              icon: Icons.storefront_outlined,
+              icon: LucideIcons.store,
               title: s.businessName,
               value: settings.businessName,
               onTap: () => editBusinessName(context),
             ),
             RowTile(
-              icon: Icons.badge_outlined,
+              icon: LucideIcons.fileText,
               title: s.shopInfoTitle,
               subtitle: settings.ownerNotes.isNotEmpty
                   ? settings.ownerNotes
@@ -81,22 +82,24 @@ class MoreScreen extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: Row(children: [
-                const Icon(Icons.translate),
-                const SizedBox(width: 16),
-                Expanded(child: Text(s.language, style: tt.bodyLarge)),
-                SizedBox(
-                  width: 132,
-                  child: AppSegmented<String>(
-                    segments: const {'km': 'ខ្មែរ', 'en': 'EN'},
-                    selected: settings.languageCode,
-                    onChanged: (v) => store.updateSettings(languageCode: v),
+              child: Row(
+                children: [
+                  const Icon(LucideIcons.languages, size: 20),
+                  const SizedBox(width: 14),
+                  Expanded(child: Text(s.language, style: tt.bodyLarge)),
+                  SizedBox(
+                    width: 132,
+                    child: AppSegmented<String>(
+                      segments: const {'km': 'ខ្មែរ', 'en': 'EN'},
+                      selected: settings.languageCode,
+                      onChanged: (v) => store.updateSettings(languageCode: v),
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
             ),
             RowTile(
-              icon: Icons.currency_exchange,
+              icon: LucideIcons.arrowLeftRight,
               title: s.exchangeRate,
               value: '\$1 = ${Money.khr(settings.khrPerUsd)}',
               onTap: () => editExchangeRate(context),
@@ -106,16 +109,16 @@ class MoreScreen extends StatelessWidget {
         const SizedBox(height: 28),
         GroupSection(
           header: s.toolsSection,
-          dividerIndent: 56,
+          dividerIndent: 50,
           children: [
             RowTile(
-              icon: Icons.auto_awesome_outlined,
+              leading: const KbiAiIcon(size: 20, color: AngkorTheme.dark),
               title: s.aiSettingsTitle,
               subtitle: s.aiSettingsSubtitle,
               onTap: () => _push(context, const AiSettingsScreen()),
             ),
             RowTile(
-              icon: Icons.workspace_premium_outlined,
+              icon: LucideIcons.crown,
               title: s.plans,
               value: s.planName(settings.plan),
               onTap: () => _push(context, const PlansScreen()),
@@ -126,34 +129,38 @@ class MoreScreen extends StatelessWidget {
         GroupSection(
           header: s.dataSection,
           footer: s.dataStaysOnPhone,
-          dividerIndent: 56,
+          dividerIndent: 50,
           children: [
             RowTile(
-              icon: Icons.dataset_outlined,
+              icon: LucideIcons.database,
               title: s.loadSample,
               showChevron: false,
               onTap: () async {
                 final navigator = Navigator.of(context);
-                final ok = await confirmAction(context,
-                    title: s.loadSample,
-                    body: s.loadSampleWarn,
-                    confirmLabel: s.continueLabel,
-                    destructive: false);
+                final ok = await confirmAction(
+                  context,
+                  title: s.loadSample,
+                  body: s.loadSampleWarn,
+                  confirmLabel: s.continueLabel,
+                  destructive: false,
+                );
                 if (!ok) return;
                 store.loadSampleData();
                 navigator.pop();
               },
             ),
             RowTile(
-              icon: Icons.delete_outline,
+              icon: LucideIcons.trash2,
               title: s.resetAll,
               destructive: true,
               onTap: () async {
                 final navigator = Navigator.of(context);
-                final ok = await confirmAction(context,
-                    title: s.resetAll,
-                    body: '${s.resetWarn}\n${s.cannotUndo}',
-                    confirmLabel: s.delete);
+                final ok = await confirmAction(
+                  context,
+                  title: s.resetAll,
+                  body: '${s.resetWarn}\n${s.cannotUndo}',
+                  confirmLabel: s.delete,
+                );
                 if (!ok) return;
                 navigator.pop();
                 store.resetAll();
@@ -169,7 +176,8 @@ class MoreScreen extends StatelessWidget {
         Center(
           child: Text(
             'Developed by ${DeveloperProfile.displayName} • ${DeveloperProfile.role}',
-            style: tt.bodySmall?.copyWith(color: AngkorTheme.gray, fontSize: 11),
+            style:
+                tt.bodySmall?.copyWith(color: AngkorTheme.gray, fontSize: 11),
             textAlign: TextAlign.center,
           ),
         ),
@@ -201,13 +209,18 @@ Future<String?> _textDialog(
           autofocus: true,
           keyboardType: number ? TextInputType.number : TextInputType.text,
           decoration: InputDecoration(
-              labelText: label, helperText: helper, helperMaxLines: 2),
+            labelText: label,
+            helperText: helper,
+            helperMaxLines: 2,
+          ),
           validator: (v) => validator?.call(v ?? ''),
         ),
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(ctx), child: Text(s.cancel)),
+          onPressed: () => Navigator.pop(ctx),
+          child: Text(s.cancel),
+        ),
         TextButton(
           onPressed: () {
             if (form.currentState!.validate()) {
@@ -219,6 +232,4 @@ Future<String?> _textDialog(
       ],
     ),
   );
-  // The controller is not disposed here on purpose: the dialog's closing
-  // animation still uses it. It has no listeners, so GC frees it.
 }

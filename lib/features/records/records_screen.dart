@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/money.dart';
@@ -40,7 +41,6 @@ class _RecordsScreenState extends State<RecordsScreen> {
     final isCurrent = month.year == now.year && month.month == now.month;
     final summary = Insights.summarize(store.txns, period);
 
-    // Group the month's records by day (newest first).
     final groups = <DateTime, List<Txn>>{};
     for (final t in store.txns) {
       if (!period.contains(t.date) || !_matches(t)) continue;
@@ -53,7 +53,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'record-records',
         onPressed: () => showRecordSheet(context),
-        icon: const Icon(Icons.mic_none),
+        icon: const Icon(LucideIcons.plus, size: 20),
         label: Text(s.record),
       ),
       children: [
@@ -61,41 +61,50 @@ class _RecordsScreenState extends State<RecordsScreen> {
           children: [
             IconButton(
               tooltip: s.previousMonth,
-              icon: const Icon(Icons.chevron_left),
+              icon: const Icon(LucideIcons.chevronLeft, size: 20),
               onPressed: () => setState(
-                  () => _month = DateTime(month.year, month.month - 1)),
+                () => _month = DateTime(month.year, month.month - 1),
+              ),
             ),
             Expanded(
-              child: Text(s.monthYear(month),
-                  textAlign: TextAlign.center, style: tt.titleLarge),
+              child: Text(
+                s.monthYear(month),
+                textAlign: TextAlign.center,
+                style: tt.titleLarge,
+              ),
             ),
             IconButton(
               tooltip: s.nextMonth,
-              icon: const Icon(Icons.chevron_right),
+              icon: const Icon(LucideIcons.chevronRight, size: 20),
               onPressed: isCurrent
                   ? null
                   : () => setState(
-                      () => _month = DateTime(month.year, month.month + 1)),
+                        () => _month = DateTime(month.year, month.month + 1),
+                      ),
             ),
           ],
         ),
         const SizedBox(height: 8),
-        StatsCard(stats: [
-          StatTile(
-            label: s.sales,
-            value: Money.usdShort(summary.salesCents),
-            valueColor: AngkorTheme.success,
-          ),
-          StatTile(
-              label: s.expenses, value: Money.usdShort(summary.expenseCents)),
-          StatTile(
-            label: summary.profitCents >= 0 ? s.profit : s.loss,
-            value: Money.usdShort(summary.profitCents),
-            valueColor: summary.profitCents >= 0
-                ? AngkorTheme.dark
-                : AngkorTheme.error,
-          ),
-        ]),
+        StatsCard(
+          stats: [
+            StatTile(
+              label: s.sales,
+              value: Money.usdShort(summary.salesCents),
+              valueColor: AngkorTheme.success,
+            ),
+            StatTile(
+              label: s.expenses,
+              value: Money.usdShort(summary.expenseCents),
+            ),
+            StatTile(
+              label: summary.profitCents >= 0 ? s.profit : s.loss,
+              value: Money.usdShort(summary.profitCents),
+              valueColor: summary.profitCents >= 0
+                  ? AngkorTheme.dark
+                  : AngkorTheme.error,
+            ),
+          ],
+        ),
         const SizedBox(height: 16),
         AppSegmented<_Filter>(
           segments: {
@@ -108,7 +117,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
         ),
         if (groups.isEmpty)
           EmptyState(
-            icon: Icons.receipt_long_outlined,
+            icon: LucideIcons.receiptText,
             title: s.noRecords,
             body: s.emptyHomeBody,
           ),
@@ -116,6 +125,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
           const SizedBox(height: 20),
           _DayHeader(day: entry.key, txns: entry.value, now: now),
           GroupSection(
+            dividerIndent: 50,
             children: [
               for (final t in entry.value)
                 TxnTile(txn: t, onTap: () => showTxnDetail(context, t)),

@@ -3,12 +3,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/services/ai_config.dart';
 import '../../core/services/groq_client.dart';
-import '../../core/services/voice_input.dart';
 import '../../core/theme/angkor_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../logic/angkor_ai_service.dart';
@@ -54,8 +54,8 @@ class _ChatMessage {
   bool saved = false;
 }
 
-/// Full-screen "Angkor Intelligence" reality chat powered by Groq and grounded
-/// in every record, price, stock item, note, debt, menu, and shop profile.
+/// Full-screen "Angkor Intelligence" chat grounded in shop records, stock,
+/// notes, debts, menu, and shop profile.
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({
     super.key,
@@ -82,7 +82,6 @@ class _AssistantScreenState extends State<AssistantScreen>
     with SingleTickerProviderStateMixin {
   final _input = TextEditingController();
   final _scroll = ScrollController();
-  final _voice = VoiceInput();
   final List<_ChatMessage> _messages = [];
 
   late final AiConfig _config = widget.aiConfigOverride ?? AiConfig.shared;
@@ -99,7 +98,6 @@ class _AssistantScreenState extends State<AssistantScreen>
   MenuStore? _menuStore;
   Timer? _depsTimer;
   bool _depsStarted = false;
-  bool _listening = false;
   bool _typing = false;
   int _generation = 0;
 
@@ -138,8 +136,6 @@ class _AssistantScreenState extends State<AssistantScreen>
     _depsTimer?.cancel();
 
     if (_menuStore == null && MenuStore.current == null && mounted) {
-      // Load snapshot without touching MenuStore.shared() so tests that later
-      // mock SharedPreferences never inherit an unmocked shared future.
       unawaited(
         MenuStore.load(MenuPrefsStorage()).then((store) {
           if (mounted) setState(() => _menuStore = store);
@@ -173,7 +169,6 @@ class _AssistantScreenState extends State<AssistantScreen>
     _beatController
       ..removeListener(_onBeatTick)
       ..dispose();
-    _voice.dispose();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -222,8 +217,6 @@ class _AssistantScreenState extends State<AssistantScreen>
       return;
     }
 
-    // Drive the Sent -> Seen -> Typing choreography smoothly with an
-    // AnimationController while Groq generates the response in parallel.
     late AngkorAiReply reply;
     final beatFuture = _beatController
         .forward(from: 0)
@@ -292,32 +285,6 @@ class _AssistantScreenState extends State<AssistantScreen>
     showSnack(context, context.sRead.copied);
   }
 
-  Future<void> _toggleMic() async {
-    final s = context.sRead;
-    if (_listening) {
-      await _voice.stop();
-      if (mounted) setState(() => _listening = false);
-      return;
-    }
-    setState(() => _listening = true);
-    final result = await _voice.start(
-      khmer: context.storeRead.settings.isKhmer,
-      onText: (t) {
-        if (mounted) setState(() => _input.text = t);
-      },
-      onDone: () {
-        if (mounted) setState(() => _listening = false);
-      },
-    );
-    if (!mounted) return;
-    if (result == VoiceStart.unavailable) {
-      setState(() => _listening = false);
-      showSnack(context, s.voiceUnavailable);
-    } else if (result == VoiceStart.khmerMissing) {
-      showSnack(context, s.khmerVoiceUnavailable);
-    }
-  }
-
   void _handleBackToHome() {
     FocusScope.of(context).unfocus();
     if (widget.onBackToHome != null) {
@@ -376,11 +343,12 @@ class _AssistantScreenState extends State<AssistantScreen>
                 onNewChat: _newChat,
                 onMenuSelected: _openMenuAction,
               ),
+              const Divider(height: 0.6, thickness: 0.6),
               Expanded(
                 child: ScreenBody(
                   child: ListView(
                     controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                     children: [
                       if (_messages.isEmpty) ...[
                         _WelcomeHero(
@@ -388,7 +356,7 @@ class _AssistantScreenState extends State<AssistantScreen>
                           hasKey: hasKey,
                           onSetupTap: () => _openMenuAction('ai'),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                       ],
                       _BotBubble(
                         text: greeting,
@@ -403,19 +371,15 @@ class _AssistantScreenState extends State<AssistantScreen>
                   ),
                 ),
               ),
-              Container(
-                decoration: const BoxDecoration(
-                  color: AngkorTheme.white,
-                  border: Border(
-                    top: BorderSide(color: AngkorTheme.border, width: 0.6),
-                  ),
-                ),
+              const Divider(height: 0.6, thickness: 0.6),
+              ColoredBox(
+                color: AngkorTheme.white,
                 child: ScreenBody(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       SizedBox(
-                        height: 46,
+                        height: 48,
                         child: ListView(
                           scrollDirection: Axis.horizontal,
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -435,19 +399,9 @@ class _AssistantScreenState extends State<AssistantScreen>
                       SafeArea(
                         top: false,
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 6, 12, 10),
+                          padding: const EdgeInsets.fromLTRB(16, 8, 12, 10),
                           child: Row(
                             children: [
-                              IconButton(
-                                tooltip: _listening ? s.listening : s.speak,
-                                onPressed: _toggleMic,
-                                icon: Icon(
-                                  _listening ? Icons.stop : Icons.mic_none,
-                                  color: _listening
-                                      ? AngkorTheme.error
-                                      : AngkorTheme.dark,
-                                ),
-                              ),
                               Expanded(
                                 child: TextField(
                                   controller: _input,
@@ -471,7 +425,8 @@ class _AssistantScreenState extends State<AssistantScreen>
                                 onPressed:
                                     _typing ? null : () => _ask(_input.text),
                                 icon: const Icon(
-                                  Icons.arrow_upward,
+                                  LucideIcons.arrowUp,
+                                  size: 20,
                                   color: AngkorTheme.white,
                                 ),
                               ),
@@ -525,9 +480,9 @@ class _AssistantScreenState extends State<AssistantScreen>
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const Icon(
-                                Icons.check_circle,
-                                size: 18,
-                                color: AngkorTheme.success,
+                                LucideIcons.circleCheck,
+                                size: 20,
+                                color: AngkorTheme.dark,
                               ),
                               const SizedBox(width: 6),
                               Text(s.saved, style: tt.titleSmall),
@@ -535,7 +490,7 @@ class _AssistantScreenState extends State<AssistantScreen>
                           )
                         : ElevatedButton.icon(
                             onPressed: () => _save(m),
-                            icon: const Icon(Icons.check),
+                            icon: const Icon(LucideIcons.check, size: 20),
                             label: Text(s.saveTheseRecords),
                           ),
                   if (m.hasError && (m.sourceText ?? '').isNotEmpty) ...[
@@ -552,13 +507,13 @@ class _AssistantScreenState extends State<AssistantScreen>
                                   setState(() => _messages.remove(m));
                                   _ask(q);
                                 },
-                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          icon: const Icon(LucideIcons.refreshCw, size: 20),
                           label: Text(s.retry),
                         ),
                         if (m.errorCode == 'auth')
                           OutlinedButton.icon(
                             onPressed: () => _openMenuAction('ai'),
-                            icon: const Icon(Icons.key_outlined, size: 18),
+                            icon: const Icon(LucideIcons.lock, size: 20),
                             label: Text(s.aiSettingsTitle),
                           ),
                       ],
@@ -595,20 +550,14 @@ class _ChatHeader extends StatelessWidget {
     final statusText = isTyping
         ? s.statusTyping
         : (hasKey ? s.statusActive : s.statusOffline);
-    final statusColor = isTyping
-        ? AngkorTheme.success
-        : (hasKey ? AngkorTheme.textSecondary : AngkorTheme.warning);
+    final statusColor =
+        isTyping ? AngkorTheme.dark : AngkorTheme.textSecondary;
 
     return Material(
       color: AngkorTheme.white,
       child: SafeArea(
         bottom: false,
-        child: Container(
-          decoration: const BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: AngkorTheme.border, width: 0.6),
-            ),
-          ),
+        child: Padding(
           padding: EdgeInsets.fromLTRB(onBack != null ? 4 : 16, 10, 8, 10),
           child: Row(
             children: [
@@ -617,7 +566,7 @@ class _ChatHeader extends StatelessWidget {
                   key: const Key('assistant-back-btn'),
                   tooltip: s.backToHome,
                   onPressed: onBack,
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+                  icon: const Icon(LucideIcons.arrowLeft, size: 20),
                 ),
               AngkorAiAvatar(
                 size: 38,
@@ -644,7 +593,7 @@ class _ChatHeader extends StatelessWidget {
                         style: tt.bodySmall?.copyWith(
                           color: statusColor,
                           fontWeight:
-                              isTyping ? FontWeight.w600 : FontWeight.w500,
+                              isTyping ? FontWeight.w600 : FontWeight.w400,
                         ),
                       ),
                     ),
@@ -655,18 +604,18 @@ class _ChatHeader extends StatelessWidget {
                 IconButton(
                   tooltip: s.newChat,
                   onPressed: onNewChat,
-                  icon: const Icon(Icons.refresh_rounded),
+                  icon: const Icon(LucideIcons.refreshCw, size: 20),
                 ),
               PopupMenuButton<String>(
                 tooltip: s.aiSettingsTitle,
-                icon: const Icon(Icons.tune_rounded),
+                icon: const Icon(LucideIcons.slidersHorizontal, size: 20),
                 onSelected: onMenuSelected,
                 itemBuilder: (ctx) => [
                   PopupMenuItem(
                     value: 'shop',
                     child: Row(
                       children: [
-                        const Icon(Icons.badge_outlined, size: 20),
+                        const Icon(LucideIcons.store, size: 20),
                         const SizedBox(width: 10),
                         Text(s.shopInfoTitle),
                       ],
@@ -676,7 +625,7 @@ class _ChatHeader extends StatelessWidget {
                     value: 'ai',
                     child: Row(
                       children: [
-                        const Icon(Icons.auto_awesome_outlined, size: 20),
+                        const KbiAiIcon(size: 20),
                         const SizedBox(width: 10),
                         Text(s.aiSettingsTitle),
                       ],
@@ -713,7 +662,7 @@ class _WelcomeHero extends StatelessWidget {
         child: Column(
           children: [
             AngkorAiAvatar(
-              size: 68,
+              size: 64,
               showStatusDot: true,
               isOnline: hasKey,
             ),
@@ -728,21 +677,23 @@ class _WelcomeHero extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             if (!hasKey) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Material(
                 color: AngkorTheme.white,
-                shape: StadiumBorder(
-                  side: const BorderSide(color: AngkorTheme.border),
-                ),
+                shape: const StadiumBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: onSetupTap,
                   child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
                     child: Text(
                       s.aiKeyMissingHint,
-                      style: tt.labelSmall?.copyWith(color: AngkorTheme.warning),
+                      style: tt.labelSmall?.copyWith(
+                        color: AngkorTheme.textSecondary,
+                      ),
                     ),
                   ),
                 ),
@@ -778,13 +729,13 @@ class _UserBubble extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
               decoration: const BoxDecoration(
                 color: AngkorTheme.dark,
                 borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(18),
-                  topRight: Radius.circular(18),
-                  bottomLeft: Radius.circular(18),
+                  topLeft: Radius.circular(AngkorTheme.radiusMedium),
+                  topRight: Radius.circular(AngkorTheme.radiusMedium),
+                  bottomLeft: Radius.circular(AngkorTheme.radiusMedium),
                   bottomRight: Radius.circular(4),
                 ),
               ),
@@ -794,7 +745,7 @@ class _UserBubble extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -807,13 +758,13 @@ class _UserBubble extends StatelessWidget {
                   Text(
                     s.msgSeen,
                     style: tt.labelSmall?.copyWith(
-                      color: AngkorTheme.success,
+                      color: AngkorTheme.dark,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ] else ...[
                   const Icon(
-                    Icons.check,
+                    LucideIcons.check,
                     size: 13,
                     color: AngkorTheme.textSecondary,
                   ),
@@ -869,17 +820,16 @@ class _BotBubble extends StatelessWidget {
                   constraints: const BoxConstraints(maxWidth: 460),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 11,
+                      horizontal: 16,
+                      vertical: 12,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: AngkorTheme.white,
-                      border: Border.all(color: AngkorTheme.border, width: 0.7),
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(18),
-                        topRight: Radius.circular(18),
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(AngkorTheme.radiusMedium),
+                        topRight: Radius.circular(AngkorTheme.radiusMedium),
                         bottomLeft: Radius.circular(4),
-                        bottomRight: Radius.circular(18),
+                        bottomRight: Radius.circular(AngkorTheme.radiusMedium),
                       ),
                     ),
                     child: Column(
@@ -900,7 +850,7 @@ class _BotBubble extends StatelessWidget {
                 ),
                 if (timestamp != null || offlineLabel != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 3, left: 4),
+                    padding: const EdgeInsets.only(top: 4, left: 4),
                     child: Wrap(
                       spacing: 6,
                       runSpacing: 2,
@@ -912,17 +862,18 @@ class _BotBubble extends StatelessWidget {
                           Text(
                             offlineLabel!,
                             style: tt.labelSmall?.copyWith(
-                              color: AngkorTheme.warning,
+                              color: AngkorTheme.textSecondary,
                             ),
                           ),
                         InkWell(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius:
+                              BorderRadius.circular(AngkorTheme.radiusSmall),
                           onTap: onCopy,
                           child: const Padding(
-                            padding: EdgeInsets.all(2),
+                            padding: EdgeInsets.all(4),
                             child: Icon(
-                              Icons.copy_rounded,
-                              size: 13,
+                              LucideIcons.copy,
+                              size: 14,
                               color: AngkorTheme.gray,
                             ),
                           ),
@@ -953,15 +904,14 @@ class _TypingBubble extends StatelessWidget {
           const AngkorAiAvatar(size: 30),
           const SizedBox(width: 8),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            decoration: const BoxDecoration(
               color: AngkorTheme.white,
-              border: Border.all(color: AngkorTheme.border, width: 0.7),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(18),
-                topRight: Radius.circular(18),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(AngkorTheme.radiusMedium),
+                topRight: Radius.circular(AngkorTheme.radiusMedium),
                 bottomLeft: Radius.circular(4),
-                bottomRight: Radius.circular(18),
+                bottomRight: Radius.circular(AngkorTheme.radiusMedium),
               ),
             ),
             child: const _TypingDots(),
@@ -1011,7 +961,8 @@ class _TypingDotsState extends State<_TypingDots>
                   height: 7,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AngkorTheme.dark.withValues(alpha: 0.35 + 0.55 * wave),
+                    color: AngkorTheme.dark
+                        .withValues(alpha: 0.35 + 0.55 * wave),
                   ),
                 ),
               ),
@@ -1044,18 +995,22 @@ class _RichChatText extends StatelessWidget {
       final bold = match.group(1);
       final code = match.group(2);
       if (bold != null) {
-        spans.add(TextSpan(
-          text: bold,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ));
-      } else if (code != null) {
-        spans.add(TextSpan(
-          text: code,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            backgroundColor: AngkorTheme.lightGray,
+        spans.add(
+          TextSpan(
+            text: bold,
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-        ));
+        );
+      } else if (code != null) {
+        spans.add(
+          TextSpan(
+            text: code,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              backgroundColor: AngkorTheme.lightGray,
+            ),
+          ),
+        );
       }
       cursor = match.end;
     }

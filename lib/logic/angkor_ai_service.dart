@@ -194,7 +194,7 @@ class AngkorAiService {
     String q, {
     required BusinessStore store,
     required DateTime now,
-    required List<ParsedEntry> pars edEntries,
+    required List<ParsedEntry> parsedEntries,
     required String errorCode,
     String? errorDetail,
   }) {

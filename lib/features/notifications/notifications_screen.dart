@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/money.dart';
@@ -40,7 +41,6 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  // What was new when the page opened stays marked while it is open.
   late final Set<String> _newIds = {
     for (final o in widget.alerts.items)
       if (widget.alerts.isUnread(o)) o.id,
@@ -49,7 +49,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   void initState() {
     super.initState();
-    // Opening the inbox counts as seeing it: the badge clears at once.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.alerts.markAllRead();
     });
@@ -62,7 +61,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       listenable: widget.alerts,
       builder: (context, _) {
         final items = widget.alerts.items;
-        // Orders arriving while the page is open are new too.
         for (final o in items) {
           if (widget.alerts.isUnread(o)) _newIds.add(o.id);
         }
@@ -77,7 +75,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 40),
                 child: EmptyState(
-                  icon: Icons.notifications_none_rounded,
+                  icon: LucideIcons.bell,
                   title: s.noNotifications,
                   body: s.noNotificationsBody,
                 ),
@@ -85,7 +83,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             if (fresh.isNotEmpty) ...[
               _Header(s.newSection),
               GroupSection(
-                dividerIndent: 72,
+                dividerIndent: 50,
                 children: [
                   for (final o in fresh) _AlertTile(order: o, fresh: true),
                 ],
@@ -95,7 +93,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             if (earlier.isNotEmpty) ...[
               _Header(s.earlierSection),
               GroupSection(
-                dividerIndent: 72,
+                dividerIndent: 50,
                 children: [for (final o in earlier) _AlertTile(order: o)],
               ),
             ],
@@ -121,28 +119,17 @@ class _SoundCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AngkorTheme.lightGray,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                on ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-                size: 20,
-                color: AngkorTheme.dark,
-              ),
+            Icon(
+              on ? LucideIcons.volume2 : LucideIcons.volumeX,
+              size: 20,
+              color: AngkorTheme.dark,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    s.orderSound,
-                    style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-                  ),
+                  Text(s.orderSound, style: tt.titleSmall),
                   Text(s.orderSoundHelp, style: tt.bodySmall),
                 ],
               ),
@@ -165,13 +152,15 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
-    child: Text(
-      text,
-      style: Theme.of(context).textTheme.titleMedium
-          ?.copyWith(fontWeight: FontWeight.w700, color: AngkorTheme.dark),
-    ),
-  );
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+        child: Text(
+          text,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AngkorTheme.dark,
+              ),
+        ),
+      );
 }
 
 /// "2× Iced coffee, 1× Num pang" — short enough for one line.
@@ -195,23 +184,13 @@ class _AlertTile extends StatelessWidget {
       child: InkWell(
         onTap: () => showMenuSheet(context, OrderDetailSheet(orderId: o.id)),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: fresh ? AngkorTheme.paleGreen : AngkorTheme.lightGray,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  isTable
-                      ? Icons.table_restaurant_outlined
-                      : Icons.shopping_bag_outlined,
-                  size: 21,
-                  color: AngkorTheme.dark,
-                ),
+              Icon(
+                isTable ? LucideIcons.utensils : LucideIcons.shoppingBag,
+                size: 20,
+                color: AngkorTheme.dark,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -226,9 +205,8 @@ class _AlertTile extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: tt.titleSmall?.copyWith(
-                              fontWeight: fresh
-                                  ? FontWeight.w700
-                                  : FontWeight.w600,
+                              fontWeight:
+                                  fresh ? FontWeight.w700 : FontWeight.w600,
                             ),
                           ),
                         ),
@@ -273,8 +251,7 @@ class _AlertTile extends StatelessWidget {
 }
 
 /// A small, quiet banner that slides down from the top for a new customer
-/// order, then leaves by itself. Tapping it opens the inbox; swiping it up
-/// dismisses it.
+/// order, then leaves by itself.
 class OrderToast {
   OrderToast._();
 
@@ -343,17 +320,17 @@ class _ToastCardState extends State<_ToastCard>
     with SingleTickerProviderStateMixin {
   late final _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 320),
-    reverseDuration: const Duration(milliseconds: 200),
+    duration: const Duration(milliseconds: 260),
+    reverseDuration: const Duration(milliseconds: 180),
   );
-  late final _slide = Tween(begin: const Offset(0, -1.2), end: Offset.zero)
-      .animate(
-        CurvedAnimation(
-          parent: _c,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeIn,
-        ),
-      );
+  late final _slide =
+      Tween(begin: const Offset(0, -1.2), end: Offset.zero).animate(
+    CurvedAnimation(
+      parent: _c,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeIn,
+    ),
+  );
 
   @override
   void initState() {
@@ -385,35 +362,20 @@ class _ToastCardState extends State<_ToastCard>
           onTap: widget.onTap,
           child: Container(
             margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             decoration: BoxDecoration(
               color: AngkorTheme.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AngkorTheme.border, width: 0.6),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x1F171A18),
-                  blurRadius: 24,
-                  offset: Offset(0, 8),
-                ),
-              ],
+              borderRadius: BorderRadius.circular(AngkorTheme.radiusMedium),
+              boxShadow: AngkorTheme.fabShadow,
             ),
             child: Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AngkorTheme.paleGreen,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.notifications_active_outlined,
-                    size: 19,
-                    color: AngkorTheme.dark,
-                  ),
+                const Icon(
+                  LucideIcons.bellRing,
+                  size: 20,
+                  color: AngkorTheme.dark,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -437,11 +399,6 @@ class _ToastCardState extends State<_ToastCard>
                       ),
                     ],
                   ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AngkorTheme.gray,
-                  size: 20,
                 ),
               ],
             ),

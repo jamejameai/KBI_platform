@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/money.dart';
@@ -105,8 +106,8 @@ class ItemPhoto extends StatelessWidget {
           height: size,
           color: AngkorTheme.lightGray,
           alignment: Alignment.center,
-          child: Icon(Icons.restaurant_menu_rounded,
-              size: size * 0.36, color: AngkorTheme.gray),
+          child: const Icon(LucideIcons.utensils,
+              size: 20, color: AngkorTheme.gray),
         );
 
     Widget framed(Widget child) => Container(
@@ -116,10 +117,6 @@ class ItemPhoto extends StatelessWidget {
           decoration: BoxDecoration(
             color: AngkorTheme.lightGray,
             borderRadius: br,
-          ),
-          foregroundDecoration: BoxDecoration(
-            borderRadius: br,
-            border: Border.all(color: AngkorTheme.border),
           ),
           child: child,
         );
@@ -276,8 +273,8 @@ class OrderLinesView extends StatelessWidget {
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(Icons.sticky_note_2_outlined,
-                                  size: large ? 18 : 15,
+                              const Icon(LucideIcons.stickyNote,
+                                  size: 16,
                                   color: AngkorTheme.textSecondary),
                               const SizedBox(width: 4),
                               Expanded(

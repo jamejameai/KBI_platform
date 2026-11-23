@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme/angkor_theme.dart';
 import '../../core/widgets/common.dart';
@@ -83,7 +84,7 @@ class _KitchenScreenState extends State<KitchenScreen> {
       body: tickets.isEmpty
           ? Center(
               child: EmptyState(
-                icon: Icons.soup_kitchen_outlined,
+                icon: LucideIcons.chefHat,
                 title: ms.kitchenEmpty,
                 body: ms.kitchenEmptyBody,
               ),

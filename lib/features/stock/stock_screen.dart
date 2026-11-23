@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_scope.dart';
@@ -15,10 +16,12 @@ class StockScreen extends StatelessWidget {
   const StockScreen({super.key});
 
   static Future<Product?> openForm(BuildContext context, [Product? p]) {
-    return Navigator.of(context).push<Product>(MaterialPageRoute(
-      builder: (_) => ProductForm(product: p),
-      fullscreenDialog: true,
-    ));
+    return Navigator.of(context).push<Product>(
+      MaterialPageRoute(
+        builder: (_) => ProductForm(product: p),
+        fullscreenDialog: true,
+      ),
+    );
   }
 
   @override
@@ -34,24 +37,39 @@ class StockScreen extends StatelessWidget {
       actions: [
         IconButton(
           tooltip: s.addProduct,
-          icon: const Icon(Icons.add),
+          icon: const Icon(LucideIcons.plus, size: 20),
           onPressed: () => openForm(context),
         ),
       ],
       children: [
         if (products.isEmpty)
           EmptyState(
-            icon: Icons.inventory_2_outlined,
+            icon: LucideIcons.package,
             title: s.noProducts,
             body: s.noProductsBody,
             actionLabel: s.addProduct,
             onAction: () => openForm(context),
           )
         else ...[
-          StatsCard(stats: [
-            StatTile(label: s.navStock, value: s.productsCount(products.length)),
-            StatTile(label: s.lowStockTitle, value: '$lowCount'),
-          ]),
+          StatsCard(
+            stats: [
+              StatTile(
+                label: s.navStock,
+                value: s.productsCount(products.length),
+              ),
+              StatTile(
+                label: s.stockValue,
+                value: Money.usdShort(
+                  Insights.inventoryValue(products).retailValueCents,
+                ),
+                valueColor: AngkorTheme.success,
+              ),
+              StatTile(
+                label: s.lowStockTitle,
+                value: '$lowCount',
+              ),
+            ],
+          ),
           const SizedBox(height: 20),
           GroupSection(
             dividerIndent: 76,
@@ -60,7 +78,7 @@ class StockScreen extends StatelessWidget {
                 InkWell(
                   onTap: () => _showProduct(context, p.id),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                     child: Row(
                       children: [
                         ProductPhoto(file: p.photoFile, size: 46),
@@ -70,22 +88,20 @@ class StockScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(p.name, style: tt.titleMedium),
-                              Text('${Money.usd(p.priceCents)} / ${p.unit}',
-                                  style: tt.bodySmall),
+                              Text(
+                                '${Money.usd(p.priceCents)} / ${p.unit}',
+                                style: tt.bodySmall,
+                              ),
                             ],
                           ),
                         ),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text('${p.stock} ${p.unit}',
-                                style: tt.titleMedium),
+                            Text('${p.stock} ${p.unit}', style: tt.titleMedium),
                             if (p.isLow) LowBadge(label: s.low),
                           ],
                         ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.chevron_right,
-                            color: AngkorTheme.gray, size: 22),
                       ],
                     ),
                   ),
@@ -122,16 +138,21 @@ class LowBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 2),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: const BoxDecoration(
-              color: AngkorTheme.warning, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 5),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-      ]),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: const BoxDecoration(
+              color: AngkorTheme.warning,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 5),
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
     );
   }
 }
@@ -186,53 +207,58 @@ class _ProductSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          StatsCard(color: AngkorTheme.lightGray, stats: [
-            StatTile(label: s.salePrice, value: Money.usd(p.priceCents)),
-            StatTile(label: s.costPrice, value: Money.usd(p.costCents)),
-            StatTile(
-              label: s.profitPerUnit,
-              value: Money.usd(margin),
-              valueColor: margin >= 0 ? AngkorTheme.dark : AngkorTheme.error,
-            ),
-          ]),
+          StatsCard(
+            color: AngkorTheme.lightGray,
+            stats: [
+              StatTile(label: s.salePrice, value: Money.usd(p.priceCents)),
+              StatTile(label: s.costPrice, value: Money.usd(p.costCents)),
+              StatTile(
+                label: s.profitPerUnit,
+                value: Money.usd(margin),
+                valueColor: margin >= 0 ? AngkorTheme.dark : AngkorTheme.error,
+              ),
+            ],
+          ),
           if (supplier != null) ...[
             const SizedBox(height: 8),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.local_shipping_outlined),
               title: Text(supplier.name),
               subtitle: Text(s.supplier),
               trailing: supplier.phone.isEmpty
                   ? null
                   : IconButton(
                       tooltip: s.call,
-                      icon: const Icon(Icons.call_outlined),
+                      icon: const Icon(LucideIcons.phone, size: 20),
                       onPressed: () =>
                           launchUrl(Uri(scheme: 'tel', path: supplier.phone)),
                     ),
             ),
           ],
           const SizedBox(height: 20),
-          Row(children: [
-            Expanded(
-              child: ElevatedButton(
-                onPressed: p.stock == 0 ? null : () => _sell(context, p),
-                child: Text(s.sell),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: p.stock == 0 ? null : () => _sell(context, p),
+                  child: Text(s.sell),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => _restock(context, p),
-                child: Text(s.restock),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => _restock(context, p),
+                  child: Text(s.restock),
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
           const SizedBox(height: 8),
           TextButton(
             style: TextButton.styleFrom(
-                foregroundColor: AngkorTheme.error,
-                minimumSize: const Size.fromHeight(48)),
+              foregroundColor: AngkorTheme.error,
+              minimumSize: const Size.fromHeight(48),
+            ),
             onPressed: () => _delete(context, p),
             child: Text(s.deleteProduct),
           ),
@@ -245,10 +271,12 @@ class _ProductSheet extends StatelessWidget {
     final s = context.sRead;
     final store = context.storeRead;
     final navigator = Navigator.of(context);
-    final ok = await confirmAction(context,
-        title: s.deleteProduct,
-        body: '${p.name}\n${s.cannotUndo}',
-        confirmLabel: s.delete);
+    final ok = await confirmAction(
+      context,
+      title: s.deleteProduct,
+      body: '${p.name}\n${s.cannotUndo}',
+      confirmLabel: s.delete,
+    );
     if (!ok) return;
     store.deleteProduct(p.id);
     await ProductPhotos.delete(p.photoFile);
@@ -273,7 +301,8 @@ class _ProductSheet extends StatelessWidget {
     try {
       store.sellProduct(p.id, result.$1);
       messenger.showSnackBar(
-          SnackBar(content: Text(s.soldItem(p.name, result.$1))));
+        SnackBar(content: Text(s.soldItem(p.name, result.$1))),
+      );
     } on StateError {
       messenger.showSnackBar(SnackBar(content: Text(s.notEnoughStock)));
     }
@@ -288,25 +317,30 @@ class _ProductSheet extends StatelessWidget {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => QuantitySheet(
-          title: '${s.restock} · ${p.name}', unitCost: p.costCents),
+        title: '${s.restock} · ${p.name}',
+        unitCost: p.costCents,
+      ),
     );
     if (result == null) return;
     store.restockProduct(p.id, result.$1, totalCostCents: result.$2);
     messenger.showSnackBar(
-        SnackBar(content: Text(s.restockedItem(p.name, result.$1))));
+      SnackBar(content: Text(s.restockedItem(p.name, result.$1))),
+    );
   }
 }
 
 /// Asks for a quantity, and optionally a total cost.
-/// Pops with (quantity, totalCostCents).
 class QuantitySheet extends StatefulWidget {
-  const QuantitySheet(
-      {super.key, required this.title, this.max, this.totalFor, this.unitCost});
+  const QuantitySheet({
+    super.key,
+    required this.title,
+    this.max,
+    this.totalFor,
+    this.unitCost,
+  });
   final String title;
   final int? max;
   final String Function(int qty)? totalFor;
-
-  /// When set, a "total cost" field is shown and pre-filled as qty × unitCost.
   final int? unitCost;
 
   @override
@@ -335,7 +369,6 @@ class _QuantitySheetState extends State<QuantitySheet> {
 
   int get _q => CountField.parse(_qty.text) ?? 0;
 
-  /// Keeps the total cost = qty × unit cost until the owner edits it.
   void _syncCost() {
     final unit = widget.unitCost;
     if (unit == null || _costEdited) return;
@@ -356,7 +389,11 @@ class _QuantitySheetState extends State<QuantitySheet> {
     final tt = Theme.of(context).textTheme;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          20, 0, 20, 24 + MediaQuery.of(context).viewInsets.bottom),
+        20,
+        0,
+        20,
+        24 + MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Form(
         key: _form,
         child: Column(

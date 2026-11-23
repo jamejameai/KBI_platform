@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_scope.dart';
@@ -24,7 +25,8 @@ class _ReportScreenState extends State<ReportScreen> {
   /// Plain-text report used for Telegram / copy.
   static String buildText(BusinessStore store, DateTime day, S s) {
     final sum = Insights.summarize(store.txns, Period.day(day));
-    final top = Insights.topProducts(store.txns, store.products, Period.day(day));
+    final top =
+        Insights.topProducts(store.txns, store.products, Period.day(day));
     final low = Insights.lowStock(store.products);
     final owed = Insights.totalOwed(store.customers);
     final b = StringBuffer()
@@ -34,7 +36,8 @@ class _ReportScreenState extends State<ReportScreen> {
       ..writeln('${s.sales}: ${Money.usd(sum.salesCents)}')
       ..writeln('${s.expenses}: ${Money.usd(sum.expenseCents)}')
       ..writeln(
-          '${sum.profitCents >= 0 ? s.profit : s.loss}: ${Money.usd(sum.profitCents.abs())}')
+        '${sum.profitCents >= 0 ? s.profit : s.loss}: ${Money.usd(sum.profitCents.abs())}',
+      )
       ..writeln('${s.transactions}: ${sum.count}');
     if (top.isNotEmpty) {
       b
@@ -66,14 +69,17 @@ class _ReportScreenState extends State<ReportScreen> {
     final encoded = Uri.encodeComponent(text);
     var opened = false;
     try {
-      opened = await launchUrl(Uri.parse('tg://msg?text=$encoded'),
-          mode: LaunchMode.externalApplication);
+      opened = await launchUrl(
+        Uri.parse('tg://msg?text=$encoded'),
+        mode: LaunchMode.externalApplication,
+      );
     } catch (_) {}
     if (!opened) {
       try {
         opened = await launchUrl(
-            Uri.parse('https://t.me/share/url?url=%20&text=$encoded'),
-            mode: LaunchMode.externalApplication);
+          Uri.parse('https://t.me/share/url?url=%20&text=$encoded'),
+          mode: LaunchMode.externalApplication,
+        );
       } catch (_) {}
     }
     if (!opened) {
@@ -106,92 +112,122 @@ class _ReportScreenState extends State<ReportScreen> {
 
     Widget line(String a, String b, {Widget? lead, Color? color}) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-          child: Row(children: [
-            if (lead != null) ...[lead, const SizedBox(width: 10)],
-            Expanded(child: Text(a, style: tt.titleMedium)),
-            Text(b, style: tt.titleMedium?.copyWith(color: color)),
-          ]),
+          child: Row(
+            children: [
+              if (lead != null) ...[lead, const SizedBox(width: 10)],
+              Expanded(child: Text(a, style: tt.titleMedium)),
+              Text(b, style: tt.titleMedium?.copyWith(color: color)),
+            ],
+          ),
         );
 
     return LargeTitleScaffold(
       title: s.dailyReport,
       children: [
-        Row(children: [
-          IconButton(
-            tooltip: s.previousDay,
-            icon: const Icon(Icons.chevron_left),
-            onPressed: () => setState(
-                () => _day = DateTime(day.year, day.month, day.day - 1)),
-          ),
-          Expanded(
-            child: Text(s.dayLabel(day, now),
-                textAlign: TextAlign.center, style: tt.titleLarge),
-          ),
-          IconButton(
-            tooltip: s.nextDay,
-            icon: const Icon(Icons.chevron_right),
-            onPressed: isToday
-                ? null
-                : () => setState(
-                    () => _day = DateTime(day.year, day.month, day.day + 1)),
-          ),
-        ]),
+        Row(
+          children: [
+            IconButton(
+              tooltip: s.previousDay,
+              icon: const Icon(LucideIcons.chevronLeft, size: 20),
+              onPressed: () => setState(
+                () => _day = DateTime(day.year, day.month, day.day - 1),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                s.dayLabel(day, now),
+                textAlign: TextAlign.center,
+                style: tt.titleLarge,
+              ),
+            ),
+            IconButton(
+              tooltip: s.nextDay,
+              icon: const Icon(LucideIcons.chevronRight, size: 20),
+              onPressed: isToday
+                  ? null
+                  : () => setState(
+                        () => _day = DateTime(day.year, day.month, day.day + 1),
+                      ),
+            ),
+          ],
+        ),
         const SizedBox(height: 8),
-        StatsCard(stats: [
-          StatTile(
+        StatsCard(
+          stats: [
+            StatTile(
               label: s.sales,
               value: Money.usdShort(sum.salesCents),
-              valueColor: AngkorTheme.success),
-          StatTile(label: s.expenses, value: Money.usdShort(sum.expenseCents)),
-        ]),
+              valueColor: AngkorTheme.success,
+            ),
+            StatTile(
+              label: s.expenses,
+              value: Money.usdShort(sum.expenseCents),
+            ),
+          ],
+        ),
         const SizedBox(height: 8),
-        StatsCard(stats: [
-          StatTile(
-            label: sum.profitCents >= 0 ? s.profit : s.loss,
-            value: Money.usdShort(sum.profitCents),
-            valueColor:
-                sum.profitCents >= 0 ? AngkorTheme.dark : AngkorTheme.error,
-          ),
-          StatTile(label: s.transactions, value: '${sum.count}'),
-        ]),
+        StatsCard(
+          stats: [
+            StatTile(
+              label: sum.profitCents >= 0 ? s.profit : s.loss,
+              value: Money.usdShort(sum.profitCents),
+              valueColor:
+                  sum.profitCents >= 0 ? AngkorTheme.dark : AngkorTheme.error,
+            ),
+            StatTile(label: s.transactions, value: '${sum.count}'),
+          ],
+        ),
         if (top.isNotEmpty) ...[
           SectionTitle(s.topProducts),
-          GroupSection(children: [
-            for (final r in top.take(5))
-              line(r.product.name,
-                  '${r.quantity} ${r.product.unit} · ${Money.usd(r.salesCents)}'),
-          ]),
+          GroupSection(
+            children: [
+              for (final r in top.take(5))
+                line(
+                  r.product.name,
+                  '${r.quantity} ${r.product.unit} · ${Money.usd(r.salesCents)}',
+                ),
+            ],
+          ),
         ],
         if (low.isNotEmpty) ...[
           SectionTitle(s.lowStockTitle),
-          GroupSection(children: [
-            for (final p in low)
-              line(p.name, '${p.stock} ${p.unit}',
+          GroupSection(
+            children: [
+              for (final p in low)
+                line(
+                  p.name,
+                  '${p.stock} ${p.unit}',
                   lead: Container(
-                    width: 8,
-                    height: 8,
+                    width: 7,
+                    height: 7,
                     decoration: const BoxDecoration(
-                        color: AngkorTheme.warning, shape: BoxShape.circle),
-                  )),
-          ]),
+                      color: AngkorTheme.warning,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ],
         if (debtors.isNotEmpty) ...[
           SectionTitle(s.whoOwes),
-          GroupSection(children: [
-            for (final c in debtors.take(5))
-              line(c.name, Money.usd(c.balanceCents)),
-          ]),
+          GroupSection(
+            children: [
+              for (final c in debtors.take(5))
+                line(c.name, Money.usd(c.balanceCents)),
+            ],
+          ),
         ],
         const SizedBox(height: 28),
         ElevatedButton.icon(
           onPressed: () => _share(text),
-          icon: const Icon(Icons.send_outlined, size: 20),
+          icon: const Icon(LucideIcons.send, size: 20),
           label: Text(s.shareTelegram),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: () => _copy(text),
-          icon: const Icon(Icons.copy_outlined, size: 20),
+          icon: const Icon(LucideIcons.copy, size: 20),
           label: Text(s.copyText),
         ),
       ],

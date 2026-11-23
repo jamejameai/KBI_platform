@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/money.dart';
@@ -25,9 +26,11 @@ class _ProductFormState extends State<ProductForm> {
   late final _name = TextEditingController(text: p?.name ?? '');
   late final _unit = TextEditingController(text: p?.unit ?? '');
   late final _price = TextEditingController(
-      text: p == null ? '' : Money.toInput(p!.priceCents));
-  late final _cost =
-      TextEditingController(text: p == null ? '' : Money.toInput(p!.costCents));
+    text: p == null ? '' : Money.toInput(p!.priceCents),
+  );
+  late final _cost = TextEditingController(
+    text: p == null ? '' : Money.toInput(p!.costCents),
+  );
   late final _stock =
       TextEditingController(text: p == null ? '' : '${p!.stock}');
   late final _low =
@@ -150,21 +153,22 @@ class _ProductFormState extends State<ProductForm> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const Icon(LucideIcons.camera, size: 20),
               title: Text(s.takeProductPhoto),
               onTap: () => Navigator.pop(ctx, 'camera'),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const Icon(LucideIcons.image, size: 20),
               title: Text(s.chooseFromGallery),
               onTap: () => Navigator.pop(ctx, 'gallery'),
             ),
             if (_photo != null)
               ListTile(
-                leading:
-                    const Icon(Icons.delete_outline, color: AngkorTheme.error),
-                title: Text(s.removePhoto,
-                    style: const TextStyle(color: AngkorTheme.error)),
+                leading: const Icon(LucideIcons.trash2, size: 20),
+                title: Text(
+                  s.removePhoto,
+                  style: const TextStyle(color: AngkorTheme.error),
+                ),
                 onTap: () => Navigator.pop(ctx, 'remove'),
               ),
           ],
@@ -195,16 +199,7 @@ class _ProductFormState extends State<ProductForm> {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AngkorTheme.lightGray,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.auto_awesome_outlined,
-                        color: AngkorTheme.dark),
-                  ),
+                  const KbiAiIcon(size: 24, color: AngkorTheme.dark),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(s.aiPlanGateTitle, style: tt.headlineSmall),
@@ -239,7 +234,6 @@ class _ProductFormState extends State<ProductForm> {
     if (_cleaning || _picking) return;
     if (!_form.currentState!.validate()) return;
     final store = context.storeRead;
-    // An unknown supplier id (deleted) is dropped.
     final supplierId =
         store.supplierById(_supplierId) == null ? null : _supplierId;
     final savedProduct = store.saveProduct(
@@ -258,7 +252,6 @@ class _ProductFormState extends State<ProductForm> {
     );
     _saved = true;
 
-    // Delete replaced / unused photos created or replaced during editing.
     final toCheck = <String>{
       ..._sessionPhotos,
       if (p?.photoFile != null) p!.photoFile!,
@@ -283,7 +276,6 @@ class _ProductFormState extends State<ProductForm> {
     final validSupplier =
         suppliers.any((x) => x.id == _supplierId) ? _supplierId : null;
 
-    // White page: grey input fields need a white background to be visible.
     return Scaffold(
       backgroundColor: AngkorTheme.white,
       appBar: AppBar(
@@ -349,9 +341,10 @@ class _ProductFormState extends State<ProductForm> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: AmountField(
-                        controller: _cost,
-                        label: s.costPrice,
-                        allowEmpty: true),
+                      controller: _cost,
+                      label: s.costPrice,
+                      allowEmpty: true,
+                    ),
                   ),
                 ],
               ),
@@ -360,10 +353,12 @@ class _ProductFormState extends State<ProductForm> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                      child: CountField(controller: _stock, label: s.inStock)),
+                    child: CountField(controller: _stock, label: s.inStock),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
-                      child: CountField(controller: _low, label: s.lowStockAt)),
+                    child: CountField(controller: _low, label: s.lowStockAt),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -445,7 +440,7 @@ class _ProductPhotoStudioCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AngkorTheme.lightGray,
-        borderRadius: BorderRadius.circular(AngkorTheme.radiusLarge),
+        borderRadius: BorderRadius.circular(AngkorTheme.radiusMedium),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -454,7 +449,8 @@ class _ProductPhotoStudioCard extends StatelessWidget {
             Row(
               children: [
                 InkWell(
-                  borderRadius: BorderRadius.circular(AngkorTheme.radiusMedium),
+                  borderRadius:
+                      BorderRadius.circular(AngkorTheme.radiusSmall),
                   onTap: picking ? null : onChangePhoto,
                   child: Container(
                     width: 76,
@@ -462,8 +458,7 @@ class _ProductPhotoStudioCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AngkorTheme.white,
                       borderRadius:
-                          BorderRadius.circular(AngkorTheme.radiusMedium),
-                      border: Border.all(color: AngkorTheme.border),
+                          BorderRadius.circular(AngkorTheme.radiusSmall),
                     ),
                     child: picking
                         ? const Center(
@@ -474,8 +469,8 @@ class _ProductPhotoStudioCard extends StatelessWidget {
                             ),
                           )
                         : const Icon(
-                            Icons.add_photo_alternate_outlined,
-                            size: 30,
+                            LucideIcons.imagePlus,
+                            size: 24,
                             color: AngkorTheme.gray,
                           ),
                   ),
@@ -503,7 +498,7 @@ class _ProductPhotoStudioCard extends StatelessWidget {
                       minimumSize: const Size(0, 44),
                     ),
                     onPressed: picking ? null : onPickCamera,
-                    icon: const Icon(Icons.photo_camera_outlined, size: 19),
+                    icon: const Icon(LucideIcons.camera, size: 20),
                     label: Text(s.takeProductPhoto),
                   ),
                 ),
@@ -515,7 +510,7 @@ class _ProductPhotoStudioCard extends StatelessWidget {
                       minimumSize: const Size(0, 44),
                     ),
                     onPressed: picking ? null : onPickGallery,
-                    icon: const Icon(Icons.photo_library_outlined, size: 19),
+                    icon: const Icon(LucideIcons.image, size: 20),
                     label: Text(s.chooseFromGallery),
                   ),
                 ),
@@ -539,7 +534,7 @@ class _ProductPhotoStudioCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: AngkorTheme.white.withValues(alpha: 0.85),
                           borderRadius:
-                              BorderRadius.circular(AngkorTheme.radiusMedium),
+                              BorderRadius.circular(AngkorTheme.radiusSmall),
                         ),
                         child: const Center(
                           child: SizedBox(
@@ -561,14 +556,13 @@ class _ProductPhotoStudioCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Row(
                           children: [
-                            const Icon(Icons.auto_awesome,
-                                size: 14, color: AngkorTheme.success),
-                            const SizedBox(width: 4),
+                            const KbiAiIcon(size: 16, color: AngkorTheme.dark),
+                            const SizedBox(width: 6),
                             Expanded(
                               child: Text(
                                 s.aiCleanedBadge,
                                 style: tt.bodySmall?.copyWith(
-                                  color: AngkorTheme.success,
+                                  color: AngkorTheme.dark,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -612,9 +606,8 @@ class _ProductPhotoStudioCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 10),
-          // AI Photo Assistant stand-by / action bar (plan-gated).
           InkWell(
-            borderRadius: BorderRadius.circular(AngkorTheme.radiusMedium),
+            borderRadius: BorderRadius.circular(AngkorTheme.radiusSmall),
             onTap: cleaning
                 ? null
                 : !hasAiPlan
@@ -626,27 +619,24 @@ class _ProductPhotoStudioCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: AngkorTheme.white,
-                borderRadius: BorderRadius.circular(AngkorTheme.radiusMedium),
-                border: Border.all(color: AngkorTheme.border, width: 0.7),
+                borderRadius: BorderRadius.circular(AngkorTheme.radiusSmall),
               ),
               child: Row(
                 children: [
-                  Icon(
-                    hasAiPlan ? Icons.auto_awesome : Icons.lock_outline,
-                    size: 18,
-                    color: hasAiPlan
-                        ? AngkorTheme.success
-                        : AngkorTheme.textSecondary,
-                  ),
+                  if (hasAiPlan)
+                    const KbiAiIcon(size: 20, color: AngkorTheme.dark)
+                  else
+                    const Icon(
+                      LucideIcons.lock,
+                      size: 20,
+                      color: AngkorTheme.textSecondary,
+                    ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          s.aiStudioTitle,
-                          style: tt.titleSmall,
-                        ),
+                        Text(s.aiStudioTitle, style: tt.titleSmall),
                         Text(
                           cleaning
                               ? s.aiCleaning
@@ -662,10 +652,13 @@ class _ProductPhotoStudioCard extends StatelessWidget {
                   if (!hasAiPlan)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 9, vertical: 4),
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: AngkorTheme.dark,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius:
+                            BorderRadius.circular(AngkorTheme.radiusSmall),
                       ),
                       child: Text(
                         s.aiPlanRequiredBadge,
@@ -679,7 +672,7 @@ class _ProductPhotoStudioCard extends StatelessWidget {
                     isAiCleaned && hasRawPhoto
                         ? TextButton(
                             style: TextButton.styleFrom(
-                              minimumSize: const Size(0, 34),
+                              minimumSize: const Size(0, 36),
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 8),
                             ),
@@ -689,10 +682,13 @@ class _ProductPhotoStudioCard extends StatelessWidget {
                         : !isAiCleaned
                             ? Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 5),
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AngkorTheme.dark,
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: BorderRadius.circular(
+                                      AngkorTheme.radiusSmall),
                                 ),
                                 child: Text(
                                   s.aiCleanNow,
