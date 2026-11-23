@@ -3,12 +3,15 @@
  * Each of the four live-device steps sits in clean, normal page flow (zero sticky pinning):
  *   - Arrives completely fresh at p = 0 and enters with gentle scroll-matched parallax.
  *   - Once scrolled into view, auto-plays calmly from p = 0 → 1 over STEP_DURATIONS[i] seconds,
- *     then holds cleanly on the finished result with an optional Replay button.
+ *     holds cleanly on the finished result for HOLD_SECONDS (~1.8s), then auto-replays fresh.
+ *   - Stops cleanly when scrolled out of view (0% offscreen GPU).
  *   - Reduced motion / no-JS renders directly in the clean finished state (p = 1).
  */
 
 /** Calm, unhurried playback duration in seconds for each of the four steps (Phone, Kitchen, Laptop, AI). */
 export const STEP_DURATIONS = [5.0, 4.6, 4.6, 5.2];
+/** Calm freeze duration (seconds) on the finished frame before auto-replaying fresh from 0%. */
+export const HOLD_SECONDS = 1.8;
 /** Responsive damping rate for gentle scroll parallax settling. */
 export const PARALLAX_SMOOTH_RATE = 8.0;
 export const SEND_THRESHOLD = 0.83;
@@ -45,18 +48,31 @@ export function isSettled(current, target, eps = 1e-4) {
 }
 
 /**
- * Pure playback stepper for a single step's auto-play timeline.
+ * Pure playback stepper for a single step's auto-play + hold + auto-replay cycle.
  * Clamps dt to 50ms so tab switches or frame hiccups never jump the animation.
+ *   idle    → stays fresh at p = 0 until scrolled into view
+ *   playing → advances 0 → 1 over durationSeconds, then enters holding
+ *   holding → freezes cleanly at p = 1 for holdSeconds (~1.8s), then resets to playing at p = 0
  */
-export function advancePlayback(state, dtSeconds, durationSeconds) {
-    if (state.phase !== 'playing') return state;
+export function advancePlayback(state, dtSeconds, durationSeconds, holdSeconds = HOLD_SECONDS) {
+    if (state.phase === 'idle') return state;
     const dt = Math.max(0, Math.min(dtSeconds, 0.05));
-    const dur = Math.max(0.1, durationSeconds);
-    const nextP = clamp(state.p + dt / dur);
-    if (nextP >= 1) {
-        return { phase: 'done', p: 1 };
+    if (state.phase === 'playing') {
+        const dur = Math.max(0.1, durationSeconds);
+        const nextP = clamp(state.p + dt / dur);
+        if (nextP >= 1) {
+            return { phase: 'holding', p: 1, hold: 0 };
+        }
+        return { phase: 'playing', p: nextP, hold: 0 };
     }
-    return { phase: 'playing', p: nextP };
+    if (state.phase === 'holding') {
+        const nextHold = (state.hold ?? 0) + dt;
+        if (nextHold >= Math.max(0, holdSeconds)) {
+            return { phase: 'playing', p: 0, hold: 0 };
+        }
+        return { phase: 'holding', p: 1, hold: nextHold };
+    }
+    return state;
 }
 
 /**
