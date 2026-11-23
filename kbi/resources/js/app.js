@@ -1,10 +1,41 @@
 /*
  * KBI client runtime. Alpine is provided by Livewire 3 — do not import it.
- * Motion: CSS transitions + Alpine x-transition; no animation library.
+ * Motion: CSS transitions + Alpine x-transition; no animation library (the home hero's 3D scene loads on demand).
  */
+import { chooseMode, shouldPlayBuild } from './angkor/motion.js';
+
 document.documentElement.classList.add('js');
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** True when this browser can draw WebGL. The probe context is released straight away. */
+const hasWebGL = () => {
+    try {
+        const probe = document.createElement('canvas');
+        const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+        gl?.getExtension('WEBGL_lose_context')?.loseContext();
+        return !!gl;
+    } catch {
+        return false;
+    }
+};
+
+/** The hero build plays once per browser session; storage can be unavailable (private mode). */
+const HERO_SEEN_KEY = 'kbi:angkor-built';
+const heroSeenThisSession = () => {
+    try {
+        return sessionStorage.getItem(HERO_SEEN_KEY) === '1';
+    } catch {
+        return false;
+    }
+};
+const markHeroSeen = () => {
+    try {
+        sessionStorage.setItem(HERO_SEEN_KEY, '1');
+    } catch {
+        /* nothing to remember without storage */
+    }
+};
 
 document.addEventListener('alpine:init', () => {
     const Alpine = window.Alpine;
@@ -94,13 +125,43 @@ document.addEventListener('alpine:init', () => {
     });
 
     /*
-     * Home hero: 3D Angkor Wat. three.js and the scene load only here, on demand.
+     * Home hero: 3D Angkor Wat. three.js and the scene load only here, on demand. The still image takes
+     * its place when WebGL is missing, Save-Data is on, the scene is not ready within the load budget,
+     * loading fails, or the WebGL context is lost.
      */
     Alpine.data('kbiAngkor', () => ({
         scene: null,
+        poster: false,
         async init() {
-            const { mountAngkor } = await import('./angkor/scene.js');
-            this.scene = mountAngkor(this.$refs.stage, { ctas: this.$refs.ctas, hint: this.$refs.hint, playBuild: true });
+            const saveData = !!navigator.connection?.saveData;
+            if (chooseMode({ webgl: hasWebGL(), saveData, elapsedMs: 0 }) === 'poster') {
+                this.showPoster();
+                return;
+            }
+            try {
+                const { mountAngkor } = await import('./angkor/scene.js');
+                this.scene = mountAngkor(this.$refs.stage, {
+                    ctas: this.$refs.ctas,
+                    hint: this.$refs.hint,
+                    playBuild: shouldPlayBuild({ reducedMotion: reduceMotion(), seenThisSession: heroSeenThisSession() }),
+                    onContextLost: () => this.showPoster(),
+                });
+            } catch {
+                this.showPoster();
+                return;
+            }
+            if (chooseMode({ webgl: true, saveData: false, elapsedMs: performance.now() }) === 'poster') {
+                this.showPoster();
+                return;
+            }
+            markHeroSeen();
+        },
+        showPoster() {
+            this.scene?.dispose();
+            this.scene = null;
+            if (this.poster) return;
+            this.poster = true;
+            this.$refs.stage.appendChild(this.$refs.poster.content.cloneNode(true));
         },
         destroy() {
             this.scene?.dispose();

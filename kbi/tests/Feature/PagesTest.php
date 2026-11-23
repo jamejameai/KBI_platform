@@ -106,6 +106,7 @@ class PagesTest extends TestCase
             ->assertSee('images/hero/angkor-wide.webp', false)->assertSee('images/hero/angkor-tall.webp', false)
             ->assertSee('<noscript>', false)->assertSee('hero--under-nav', false)
             ->assertSee('class="hero-word"', false)->assertSee('Drag to look around')
+            ->assertSee('<p class="hero-hint" x-ref="hint" aria-hidden="true"><svg', false)
             ->assertSee('Run your whole business in one place.')
             ->assertDontSee('ak-rise', false);
         $this->withSession(['locale' => 'km'])->get(route('home'))->assertSee('អូសដើម្បីមើលជុំវិញ');

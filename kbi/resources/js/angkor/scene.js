@@ -53,6 +53,7 @@ export function mountAngkor(stage, { ctas, hint, playBuild, onContextLost = () =
     let textBottom = 0.58;
     let frozen = false;
     let hintQueued = false;
+    let hintTimer = 0;
     let raf = 0;
     let last = 0;
     const orbit = createOrbit();
@@ -113,8 +114,10 @@ export function mountAngkor(stage, { ctas, hint, playBuild, onContextLost = () =
         copy.style.opacity = g > 0 ? String(1 - g) : '';
     }
 
+    let frameCount = 0;
     function frame(now) {
         raf = 0;
+        frameCount++;
         const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
         last = now;
         if (!frozen) t = Math.min(T_END, t + dt);
@@ -126,10 +129,21 @@ export function mountAngkor(stage, { ctas, hint, playBuild, onContextLost = () =
         canvas.classList.toggle('can-drag', ready);
         if (ready && !hintQueued) {
             hintQueued = true;
-            setTimeout(() => hint.classList.add('is-shown'), 600);
+            hintTimer = setTimeout(() => hint.classList.add('is-shown'), 600);
         }
         renderer.render(scene, camera);
         canvas.classList.add('is-in');
+        if (moving()) raf = requestAnimationFrame(frame);
+    }
+
+    /* Power: draw only while something changes — the opening, a drag or its glide back, or the mouse
+       parallax settling — and never while the hero is off-screen. Input, resizing and scrolling back wake it. */
+    let visible = true;
+    const moving = () => visible && (t < T_END || orbit.dragging || orbit.g > 0
+        || Math.abs(pointer.x - pointer.sx) + Math.abs(pointer.y - pointer.sy) > 0.0005);
+    function wake() {
+        if (raf || !visible) return;
+        last = 0;
         raf = requestAnimationFrame(frame);
     }
 
@@ -137,6 +151,7 @@ export function mountAngkor(stage, { ctas, hint, playBuild, onContextLost = () =
     const onWindowPointer = (e) => {
         pointer.x = e.clientX / innerWidth - 0.5;
         pointer.y = e.clientY / innerHeight - 0.5;
+        wake();
     };
     const onDown = (e) => {
         if (t < T_END || e.button > 0) return;
@@ -147,6 +162,7 @@ export function mountAngkor(stage, { ctas, hint, playBuild, onContextLost = () =
         try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic events have no capture target */ }
         hero.classList.add('is-dragging');
         hint.classList.add('is-gone');
+        wake();
     };
     const onMove = (e) => {
         if (!orbit.dragging) return;
@@ -173,9 +189,16 @@ export function mountAngkor(stage, { ctas, hint, playBuild, onContextLost = () =
     canvas.addEventListener('pointerup', onUp);
     canvas.addEventListener('pointercancel', onUp);
     canvas.addEventListener('webglcontextlost', onContextLostEvent);
-    const resizeObserver = new ResizeObserver(resize);
+    const resizeObserver = new ResizeObserver(() => { resize(); wake(); });
     resizeObserver.observe(stage);
-    document.fonts?.ready.then(measure);
+    const visibilityObserver = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        wake();
+    });
+    visibilityObserver.observe(stage);
+    const onPageVisible = () => { if (!document.hidden) wake(); };
+    document.addEventListener('visibilitychange', onPageVisible);
+    document.fonts?.ready.then(() => { measure(); wake(); });
 
     measure();
     raf = requestAnimationFrame(frame);
@@ -183,8 +206,9 @@ export function mountAngkor(stage, { ctas, hint, playBuild, onContextLost = () =
     if (import.meta.env.DEV) {
         // Dev-only hooks for visual checks and poster rendering; stripped from production builds.
         window.__kbiAngkor = {
-            setTime: (v) => { t = v; },
-            freeze: (on) => { frozen = on; },
+            setTime: (v) => { t = v; wake(); },
+            freeze: (on) => { frozen = on; wake(); },
+            frames: () => frameCount,
             orbit,
             stats: () => meshStats(scene),
         };
@@ -193,9 +217,13 @@ export function mountAngkor(stage, { ctas, hint, playBuild, onContextLost = () =
     return {
         dispose() {
             cancelAnimationFrame(raf);
+            clearTimeout(hintTimer);
+            hint.classList.remove('is-shown');
             window.removeEventListener('pointermove', onWindowPointer);
+            document.removeEventListener('visibilitychange', onPageVisible);
             canvas.removeEventListener('webglcontextlost', onContextLostEvent);
             resizeObserver.disconnect();
+            visibilityObserver.disconnect();
             scene.traverse((o) => {
                 o.geometry?.dispose();
                 for (const m of [].concat(o.material ?? [])) m.dispose();
