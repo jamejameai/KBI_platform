@@ -12,7 +12,6 @@ import 'package:angkor_business/data/models.dart';
 import 'package:angkor_business/data/store.dart';
 import 'package:angkor_business/features/menu/menu_screen.dart';
 import 'package:angkor_business/features/more/plans_screen.dart';
-import 'package:angkor_business/features/more/shop_info_screen.dart';
 import 'package:angkor_business/features/onboarding/onboarding_screen.dart';
 import 'package:angkor_business/features/shell/options_launcher.dart';
 import 'package:angkor_business/features/shell/shell.dart';
@@ -87,8 +86,8 @@ void main() {
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
     expect(store.settings.onboarded, isTrue);
-    expect(find.text('Owner : Dara Shop'), findsOneWidget);
-    expect(find.text('Kampuchea Business Intelligence'), findsOneWidget);
+    expect(find.text('Welcome, Dara Shop'), findsOneWidget);
+    expect(find.text('KBI'), findsOneWidget);
     expect(find.text("Today's profit"), findsOneWidget);
   });
 
@@ -533,7 +532,8 @@ void main() {
   testWidgets('Khmer UI renders Home header and Stock-connected Collect money',
       (tester) async {
     await pumpApp(tester, sample: true, lang: 'km');
-    expect(find.text('Kampuchea Business Intelligence'), findsOneWidget);
+    expect(find.text('KBI'), findsOneWidget);
+    expect(find.text('សូមស្វាគមន៍, សុខា'), findsOneWidget);
 
     await tester.tap(recordNavButton());
     await tester.pumpAndSettle();
@@ -633,16 +633,12 @@ void main() {
     expect(store.settings.onboarded, isTrue);
     expect(store.settings.shopLogoFile, 'shop_logo_custom.png');
     expect(store.settings.shopBannerFile, 'shop_banner_custom.png');
-    expect(find.text('Owner : JJ Shop'), findsOneWidget);
-    expect(find.text('Dara · Mini-mart · 07:00 - 21:00'), findsOneWidget);
-    expect(find.byType(ShopBannerImage), findsOneWidget);
-    expect(find.byType(ShopLogoAvatar), findsOneWidget);
-
-    // Quick Edit button opens ShopInfoScreen with branding picker.
-    await tester.tap(find.byTooltip('Edit shop'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ShopInfoScreen), findsOneWidget);
-    expect(find.byType(ShopBrandMediaPicker), findsOneWidget);
+    expect(store.settings.ownerName, 'Dara');
+    expect(store.settings.businessType, 'Mini-mart');
+    expect(store.settings.shopHours, '07:00 - 21:00');
+    expect(find.text('Welcome, Dara'), findsOneWidget);
+    expect(find.text('Owner : JJ Shop'), findsNothing);
+    expect(find.text('Dara · Mini-mart · 07:00 - 21:00'), findsNothing);
   });
 
   testWidgets('debts tab safely renders empty customer name as question mark',

@@ -13,7 +13,6 @@ import '../../logic/insights.dart';
 import '../../menu/menu_store.dart';
 import '../../menu/order_alerts.dart';
 import '../analytics/analytics_charts.dart';
-import '../more/shop_info_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../record/record_sheet.dart';
 import '../records/txn_detail_sheet.dart';
@@ -70,9 +69,12 @@ class _HomeScreenState extends State<HomeScreen> {
       now: now,
     );
     final settings = store.settings;
+    final ownerDisplay = settings.ownerName.trim().isNotEmpty
+        ? settings.ownerName.trim()
+        : settings.businessName.trim();
 
     return LargeTitleScaffold(
-      title: s.ownerShopTitle(settings.businessName),
+      title: s.welcomeOwner(ownerDisplay),
       hideLargeTitle: true,
       brandHeader: const _HomeBrandHeader(),
       bottomPadding: 36,
@@ -100,15 +102,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ],
       children: [
-        // 1. Quiet Shop Profile Strip (banner, logo, Owner : Shop, Edit)
+        // 1. Minimal owner welcome display ("Welcome, <owner name>")
         EntranceFadeSlide(
-          child: _ShopHeroCard(
-            settings: settings,
-            dateLabel: s.fullDate(now),
-            onEdit: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ShopInfoScreen()),
-            ),
-          ),
+          child: _ShopHeroCard(settings: settings),
         ),
         const SizedBox(height: 12),
 
@@ -840,119 +836,46 @@ class _HealthScrollCard extends StatelessWidget {
   }
 }
 
-/// Shop hero card: optional cover banner, rounded brand logo, `Owner : <Shop>`,
-/// shop details, and quick Edit button.
+/// Minimal owner greeting header: shows only `"Welcome, <owner name>"`.
 class _ShopHeroCard extends StatelessWidget {
-  const _ShopHeroCard({
-    required this.settings,
-    required this.dateLabel,
-    required this.onEdit,
-  });
+  const _ShopHeroCard({required this.settings});
 
   final BusinessSettings settings;
-  final String dateLabel;
-  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
     final s = context.s;
     final tt = Theme.of(context).textTheme;
-    final meta = [
-      if (settings.ownerName.isNotEmpty) settings.ownerName,
-      if (settings.businessType.isNotEmpty) settings.businessType,
-      if (settings.shopHours.isNotEmpty) settings.shopHours,
-    ].join(' · ');
-    final contact = [
-      if (settings.shopPhone.isNotEmpty) settings.shopPhone,
-      if (settings.shopAddress.isNotEmpty) settings.shopAddress,
-    ].join(' · ');
+    final ownerDisplay = settings.ownerName.trim().isNotEmpty
+        ? settings.ownerName.trim()
+        : settings.businessName.trim();
 
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (settings.shopBannerFile != null) ...[
-            ShopBannerImage(file: settings.shopBannerFile, height: 108),
-            const Divider(height: 1),
-          ],
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                ShopLogoAvatar(
-                  file: settings.shopLogoFile,
-                  shopName: settings.businessName,
-                  size: 48,
-                  radius: AngkorTheme.radiusSmall,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          s.ownerShopTitle(settings.businessName),
-                          style: tt.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(dateLabel, style: tt.bodySmall),
-                      if (meta.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          meta,
-                          style:
-                              tt.bodySmall?.copyWith(color: AngkorTheme.dark),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                      if (contact.isNotEmpty) ...[
-                        const SizedBox(height: 1),
-                        Text(
-                          contact,
-                          style: tt.bodySmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: s.editShop,
-                  icon: const Icon(
-                    LucideIcons.pencil,
-                    size: 20,
-                    color: AngkorTheme.textSecondary,
-                  ),
-                  onPressed: onEdit,
-                ),
-              ],
-            ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 2),
+      child: Semantics(
+        header: true,
+        child: Text(
+          s.welcomeOwner(ownerDisplay),
+          style: tt.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AngkorTheme.dark,
           ),
-        ],
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
     );
   }
 }
 
-/// Brand mark + "Kampuchea Business Intelligence" in the Home header.
+/// Brand mark + "KBI" in the Home header.
 class _HomeBrandHeader extends StatelessWidget {
   const _HomeBrandHeader();
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: S.fullAppName,
+      label: S.brand,
       container: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -982,23 +905,17 @@ class _HomeBrandHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                S.fullAppName,
-                maxLines: 1,
-                style: const TextStyle(
-                  fontFamily: AngkorTheme.fontEnglish,
-                  fontFamilyFallback: AngkorTheme.fontFallbackEn,
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.25,
-                  color: AngkorTheme.dark,
-                  leadingDistribution: TextLeadingDistribution.even,
-                ),
-              ),
+          const Text(
+            S.brand,
+            maxLines: 1,
+            style: TextStyle(
+              fontFamily: AngkorTheme.fontEnglish,
+              fontFamilyFallback: AngkorTheme.fontFallbackEn,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+              color: AngkorTheme.dark,
+              leadingDistribution: TextLeadingDistribution.even,
             ),
           ),
         ],

@@ -233,7 +233,7 @@ void main() {
         (tester) async {
       await pumpSample(tester);
 
-      expect(find.text('Kampuchea Business Intelligence'), findsOneWidget);
+      expect(find.text('KBI'), findsOneWidget);
       expect(find.text("Today's profit"), findsOneWidget);
 
       // Toggle hero period pill to This month.

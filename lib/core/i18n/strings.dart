@@ -145,8 +145,13 @@ class S {
   String get dataStaysOnPhone => _t(
       'ទិន្នន័យរបស់អ្នករក្សាទុកនៅលើទូរសព្ទនេះ។',
       'Your data is saved on this phone.');
-  String ownerShopTitle(String shopName) =>
-      _t('ម្ចាស់ហាង : $shopName', 'Owner : $shopName');
+  String welcomeOwner(String name) {
+    final clean = name.trim();
+    if (clean.isEmpty) return _t('សូមស្វាគមន៍', 'Welcome');
+    return _t('សូមស្វាគមន៍, $clean', 'Welcome, $clean');
+  }
+
+  String ownerShopTitle(String shopName) => welcomeOwner(shopName);
   String get shopBrandLogo => _t('រូបសញ្ញាហាង', 'Shop brand logo');
   String get shopBanner => _t('ផ្ទាំងបដាហាង', 'Shop banner');
   String get addLogo => _t('ដាក់រូបហាង', 'Add logo');
