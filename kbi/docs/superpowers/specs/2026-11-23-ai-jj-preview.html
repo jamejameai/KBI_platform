@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KBI AI advisor preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400..700&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #171a18; --muted: #4a514c; --gray: #858c87; --line: #e3e7e3; --mist: #f3f5f3; --pos: #2f7d4f; --pale: #dcebdd;
+    --sans: 'Plus Jakarta Sans', 'Kantumruy Pro', system-ui, sans-serif; --ease: cubic-bezier(.16, 1, .3, 1); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  [lang="km"], .km { font-family: 'Kantumruy Pro', var(--sans); }
+  .preview-bar { position: fixed; top: 14px; right: 14px; z-index: 9; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgb(255 255 255 / .8); backdrop-filter: blur(12px); box-shadow: 0 4px 18px rgb(23 26 24 / .08); font-size: 13px; }
+  .preview-bar button { border: 0; background: none; height: 32px; padding: 0 14px; border-radius: 999px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .preview-bar button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  section { max-width: 1160px; margin: 0 auto; padding: 88px 28px 96px; }
+  .head { text-align: center; max-width: 640px; margin: 0 auto; }
+  .eyebrow { margin: 0; font-size: 14px; font-weight: 600; color: var(--pos); }
+  h2 { margin: 10px 0 0; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.05; letter-spacing: -0.035em; font-weight: 700; text-wrap: balance; }
+  .head p.sub { margin: 12px 0 0; color: var(--muted); font-size: 17px; }
+  .studio { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 48px; align-items: center; }
+  .stage { position: relative; aspect-ratio: 360 / 440; max-height: 660px; justify-self: center; width: 100%; max-width: 520px; }
+  .halo { position: absolute; inset: 6% 2% 0; border-radius: 50%; background: radial-gradient(closest-side, #e7f1e8 0%, #eff5f0 55%, rgb(255 255 255 / 0) 100%); }
+  .stage svg { position: relative; width: 100%; height: 100%; display: block; overflow: visible; }
+  .nameplate { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); margin: 0; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px;
+    background: rgb(255 255 255 / .85); backdrop-filter: blur(10px); box-shadow: 0 6px 20px rgb(23 26 24 / .08); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .nameplate .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pos); box-shadow: 0 0 0 4px rgb(47 125 79 / .15); transition: background .3s; }
+  .nameplate small { font-weight: 500; color: var(--gray); }
+  .talk { display: flex; flex-direction: column; min-height: 440px; }
+  .history { min-height: 56px; color: var(--gray); font-size: 15px; transition: opacity .4s; }
+  .history p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .asked { margin: 20px 0 0; font-size: 14px; color: var(--muted); min-height: 22px; }
+  .asked b { font-weight: 600; color: var(--ink); }
+  .answer { margin-top: 10px; min-height: 190px; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.35; letter-spacing: -0.02em; font-weight: 600; text-wrap: pretty; }
+  .answer.km { line-height: 1.75; letter-spacing: 0; font-size: clamp(22px, 2.2vw, 28px); }
+  .answer .w { opacity: 0; transition: opacity .15s var(--ease); }
+  .answer .w.on { opacity: 1; }
+  .answer .num { color: var(--pos); }
+  .thinking { display: inline-flex; gap: 6px; height: 28px; align-items: center; }
+  .thinking i { width: 8px; height: 8px; border-radius: 50%; background: var(--gray); animation: dot 1s ease-in-out infinite; }
+  .thinking i:nth-child(2) { animation-delay: .15s; } .thinking i:nth-child(3) { animation-delay: .3s; }
+  @keyframes dot { 0%, 100% { opacity: .3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
+  .foot-note { margin: 10px 0 0; font-size: 13px; color: var(--gray); }
+  .ask { margin-top: auto; padding-top: 28px; }
+  .field { display: flex; align-items: center; gap: 12px; border-bottom: 1.5px solid var(--line); padding: 6px 0 10px; transition: border-color .25s; }
+  .field:focus-within { border-color: var(--ink); }
+  .field input { flex: 1; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 18px; background: transparent; color: var(--ink); }
+  .field input::placeholder { color: var(--gray); }
+  .iconbtn { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; transition: transform .2s var(--ease), background .2s; }
+  .send { background: var(--ink); color: #fff; } .send:hover { transform: translateX(2px); }
+  .speaker { background: var(--mist); color: var(--ink); } .speaker[aria-pressed="true"] { background: var(--pale); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .chips button { border: 0; background: var(--mist); color: var(--ink); height: 38px; padding: 0 15px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer; transition: background .2s; }
+  .chips button:hover { background: #e9eee9; }
+  @media (max-width: 899px) {
+    section { padding: 64px 16px 72px; }
+    .studio { grid-template-columns: 1fr; gap: 20px; margin-top: 32px; }
+    .stage { max-width: 320px; }
+    .talk { min-height: 0; }
+    .answer { min-height: 150px; }
+  }
+</style>
+</head>
+<body>
+<section aria-labelledby="ai-title">
+  <div class="head">
+    <p class="eyebrow">KBI AI</p>
+    <h2 id="ai-title">Ask JJ about your business.</h2>
+    <p class="sub">In Khmer or English. It answers from the shop's own records.</p>
+  </div>
+  <div class="studio">
+    <div class="stage">
+      <div class="halo"></div>
+      <svg viewBox="0 0 360 440" aria-hidden="true">
+        <g id="body">
+          <path id="neck" fill="#d9ac8b" d="M164 228 L198 228 L201 284 C192 294 170 294 161 284 Z"/>
+          <path id="torso" fill="#1f2622" d="M48 440 C50 346 92 304 148 286 C160 292 170 296 181 296 C192 296 202 292 214 286 C270 304 312 346 314 440 Z"/>
+          <path fill="#2b342e" d="M158 262 C170 268 192 268 204 262 L208 292 C196 302 166 302 154 292 Z"/>
+          <path fill="none" stroke="#3a443d" stroke-width="1.6" d="M156 276 C170 282 192 282 206 276 M155 286 C170 292 192 292 207 286"/>
+          <g transform="translate(246 346)"><circle r="9" fill="#2f7d4f"/><path d="M-4 4 C-4.2 1 -2.8 -2 0 -5 C2.8 -2 4.2 1 4 4 Z" fill="#dcebdd"/></g>
+          <g id="hand" opacity="0">
+            <path fill="#1f2622" d="M214 440 L226 352 C232 338 252 336 260 348 L272 440 Z"/>
+            <path fill="#ecc8aa" d="M222 356 C214 336 216 300 226 284 C232 276 244 276 248 286 C252 300 254 320 252 340 C250 354 236 362 222 356 Z"/>
+            <path d="M228 286 C236 282 242 286 244 294" fill="none" stroke="#d9ac8b" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+        </g>
+        <g id="head">
+          <ellipse fill="#ecc8aa" cx="125" cy="170" rx="8" ry="13"/>
+          <ellipse fill="#ecc8aa" cx="237" cy="170" rx="8" ry="13"/>
+          <path fill="#ecc8aa" d="M126 146 C126 98 152 74 181 74 C210 74 236 98 236 146 C236 196 214 236 181 246 C148 236 126 196 126 146 Z"/>
+          <path fill="#d9ac8b" opacity=".2" d="M214 94 C232 110 238 138 234 170 C230 204 214 230 188 242 C210 224 224 194 226 160 C228 132 222 108 214 94 Z"/>
+          <path fill="#211c1a" d="M123 152 C114 94 148 52 190 52 C236 54 260 94 245 152 C243 132 237 118 227 108 C214 114 201 117 189 115 C197 107 201 97 200 89 C190 103 176 111 160 113 C149 115 139 120 132 128 C127 135 125 143 123 152 Z"/>
+          <path fill="#211c1a" d="M124 150 C122 160 123 168 126 174 C127 166 128 158 131 150 Z"/>
+          <path fill="#211c1a" d="M244 150 C246 160 245 168 242 174 C241 166 240 158 237 150 Z"/>
+          <path fill="#3a322e" opacity=".7" d="M152 68 C172 59 202 59 222 71 C202 65 174 65 152 68 Z"/>
+          <g id="brows" fill="none" stroke="#2a221e" stroke-linecap="round" stroke-width="3.2">
+            <path id="browL" d="M146 141 Q157 137 168 140"/>
+            <path id="browR" d="M194 140 Q205 137 216 141"/>
+          </g>
+          <g id="eyeL"><path fill="#1d1714" d="M145 158 Q156 151 167 158 Q156 162 145 158 Z"/><circle cx="159" cy="156.5" r="1.5" fill="#fff"/></g>
+          <g id="eyeR"><path fill="#1d1714" d="M195 158 Q206 151 217 158 Q206 162 195 158 Z"/><circle cx="209" cy="156.5" r="1.5" fill="#fff"/></g>
+          <path d="M147 164 Q156 167 165 164 M197 164 Q206 167 215 164" fill="none" stroke="#c99a7c" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>
+          <path d="M183 172 Q181 181 186 185" fill="none" stroke="#b98868" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>
+          <circle cx="150" cy="190" r="12" fill="#e9967f" opacity=".1"/>
+          <circle cx="212" cy="190" r="12" fill="#e9967f" opacity=".1"/>
+          <g id="mouth">
+            <path data-v="rest" fill="none" stroke="#a4524c" stroke-width="3.2" stroke-linecap="round" d="M170 210 Q181 217 192 210"/>
+            <path data-v="smile" fill="#fff" stroke="#a4524c" stroke-width="2.4" stroke-linejoin="round" d="M166 207 Q181 222 196 207 Q181 214 166 207 Z"/>
+            <path data-v="M" fill="none" stroke="#a4524c" stroke-width="3.2" stroke-linecap="round" d="M170 211 Q181 213 192 211"/>
+            <g data-v="A"><path fill="#7a2f2c" d="M169 207 Q181 202 193 207 Q189 223 181 224 Q173 223 169 207 Z"/><path fill="#fff" d="M172 208 Q181 205 190 208 L189 211 Q181 210 173 211 Z"/></g>
+            <g data-v="E"><path fill="#7a2f2c" d="M165 208 Q181 203 197 208 Q191 217 181 218 Q171 217 165 208 Z"/><path fill="#fff" d="M168 209 Q181 206 194 209 L193 212 Q181 211 169 212 Z"/></g>
+            <path data-v="O" fill="#7a2f2c" d="M175 206 Q181 200 187 206 Q190 215 181 219 Q172 215 175 206 Z"/>
+          </g>
+        </g>
+      </svg>
+      <p class="nameplate"><span class="dot" id="statusDot"></span><span id="advisorName">JJ · <span lang="km">ជេជេ</span></span><small id="statusText">· online</small></p>
+    </div>
+    <div class="talk">
+      <div class="history" id="history"></div>
+      <p class="asked" id="asked"></p>
+      <div class="answer" id="answer" aria-live="polite"></div>
+      <p class="foot-note">Sample shop · Sample data — answers use only its records.</p>
+      <form class="ask" id="askForm">
+        <div class="field">
+          <input id="q" autocomplete="off" maxlength="300" placeholder="Ask in Khmer or English…" aria-label="Your question">
+          <button type="button" class="iconbtn speaker" id="speaker" aria-pressed="false" aria-label="Read answers aloud"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg></button>
+          <button class="iconbtn send" aria-label="Ask"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+        </div>
+        <div class="chips">
+          <button type="button" lang="km" data-q="ថ្ងៃនេះហាងខ្ញុំលក់បានប៉ុន្មាន?">ថ្ងៃនេះហាងខ្ញុំលក់បានប៉ុន្មាន?</button>
+          <button type="button" data-q="What stock should I reorder?">What stock should I reorder?</button>
+          <button type="button" data-q="Hi! What can KBI do?">Hi! What can KBI do?</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+<script>
+const $ = (id) => document.getElementById(id);
+
+const mouth = {}; document.querySelectorAll('#mouth [data-v]').forEach((el) => { mouth[el.dataset.v] = el; });
+const showMouth = (v) => { for (const k in mouth) mouth[k].style.display = k === v ? '' : 'none'; };
+const A = { state: 'idle', since: 0, blinkAt: 2.2, glanceX: 0, glanceTo: 0, glanceAt: 3, speak: null, nod: 0 };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = (x) => 1 - Math.pow(1 - x, 3);
+function visemeFor(ch) {
+  if (!ch || /\s/.test(ch)) return 'rest';
+  const c = ch.toLowerCase();
+  if ('a'.includes(c)) return 'A';
+  if ('eiy'.includes(c)) return 'E';
+  if ('ouw'.includes(c)) return 'O';
+  if ('mbp'.includes(c)) return 'M';
+  if (/[ក-៿]/.test(ch)) return ['A', 'E', 'O', 'M', 'A'][ch.charCodeAt(0) % 5];
+  if (/[0-9$]/.test(ch)) return 'E';
+  return 'A';
+}
+let last = performance.now(), t = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+  const st = A.state, ts = t - A.since;
+  const breath = Math.sin(t * 1.6) * 1.2;
+  const lean = st === 'listening' ? 1 : 0, think = st === 'thinking' ? ease(clamp(ts / 0.25)) : 0;
+  const speaking = st === 'speaking';
+  A.nod += ((speaking ? Math.sin(t * 7) * 1.6 : 0) - A.nod) * 0.2;
+  const tilt = Math.sin(t * 0.5) * 1.5 + think * -5 + lean * 2 + A.nod * 0.4;
+  $('body').setAttribute('transform', `translate(0 ${(-breath * 0.6 + lean * 2).toFixed(2)})`);
+  $('head').setAttribute('transform', `translate(${(lean * 2).toFixed(2)} ${(-breath + lean * 4 + A.nod).toFixed(2)}) rotate(${tilt.toFixed(2)} 181 250)`);
+  if (st === 'idle' && t > A.glanceAt) { A.glanceTo = [-3, 0, 3, 0][Math.floor(Math.random() * 4)]; A.glanceAt = t + 2 + Math.random() * 3; }
+  const gx = st === 'thinking' ? -3.5 : st === 'idle' ? A.glanceTo : 0;
+  A.glanceX += (gx - A.glanceX) * 0.15;
+  const eyeY = st === 'thinking' ? -3 * think : 0;
+  let lid = 1;
+  if (t > A.blinkAt) { const b = (t - A.blinkAt) / 0.14; lid = b < 1 ? Math.abs(1 - 2 * b) : 1; if (b >= 1) A.blinkAt = t + 2.5 + Math.random() * 3.5; }
+  for (const [id, cx] of [['eyeL', 156], ['eyeR', 206]]) $(id).setAttribute('transform', `translate(${A.glanceX.toFixed(2)} ${eyeY.toFixed(2)}) translate(${cx} 157) scale(1 ${Math.max(0.08, lid).toFixed(3)}) translate(${-cx} -157)`);
+  const browUp = lean * 3 + think * 4 + (speaking && A.speak?.emph ? 3 : 0);
+  $('browL').setAttribute('transform', `translate(0 ${(-browUp).toFixed(2)})`);
+  $('browR').setAttribute('transform', `translate(0 ${(-browUp - think * 2).toFixed(2)})`);
+  $('hand').setAttribute('opacity', think.toFixed(3));
+  $('hand').setAttribute('transform', `translate(0 ${((1 - think) * 40).toFixed(1)})`);
+  if (speaking && A.speak) {
+    const s = A.speak, pos = Math.floor(ts * (s.km ? 17 : 26));
+    if (pos !== s.pos) {
+      s.pos = pos;
+      showMouth(pos < s.text.length ? visemeFor(s.text[pos]) : 'rest');
+      while (s.next < s.words.length && s.starts[s.next] <= pos) { s.words[s.next].classList.add('on'); s.emph = /\$|[0-9]/.test(s.words[s.next].textContent); s.next++; }
+    }
+    if (pos > s.text.length + 4) setState('done');
+  }
+  if (st === 'done') { showMouth('smile'); if (ts > 0.8) setState('idle'); }
+  if (st === 'idle' || st === 'listening') showMouth('rest');
+  if (st === 'thinking') showMouth('M');
+  requestAnimationFrame(frame);
+}
+function setState(s) {
+  A.state = s; A.since = t;
+  $('statusText').textContent = { idle: '· online', listening: '· listening…', thinking: '· thinking…', speaking: '· speaking', done: '· online' }[s];
+  $('statusDot').style.background = s === 'thinking' ? '#c2620a' : '#2f7d4f';
+}
+requestAnimationFrame(frame);
+
+const ANSWERS = [
+  { match: /លក់បានប៉ុន្មាន|sell today|sales today/i, km: true, text: 'ថ្ងៃនេះ ហាងលក់បាន $190.75 ពីការកុម្ម៉ង់ចំនួន 53។ ផលិតផលលក់ដាច់ជាងគេគឺ កាហ្វេទឹកដោះគោទឹកកក។' },
+  { match: /reorder|stock|ស្តុក/i, text: 'Condensed milk is running low — only 3 left, and you use about 4 a day. Order 2 dozen this week. Everything else is fine for now.' },
+  { match: /hi|hello|what can|សួស្តី/i, text: 'Hi! I’m JJ, your KBI AI. I can tell you today’s sales, what’s running low, who still owes you, and your profit — just ask, in Khmer or English.' },
+];
+const fallback = { text: 'Good question! In the real KBI I’d answer from your shop’s own records. In this preview, try one of the suggestions below.' };
+let thinkTimer = 0, speakOn = false;
+const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function ask(q) {
+  q = q.trim(); if (!q) return;
+  const prev = $('answer').textContent.trim();
+  $('history').innerHTML = prev ? `<p>${escapeHtml(prev)}</p>` : '';
+  $('history').style.opacity = prev ? '0.55' : '0';
+  $('asked').innerHTML = `You asked · <b>${escapeHtml(q)}</b>`;
+  $('answer').className = 'answer';
+  $('answer').innerHTML = '<span class="thinking" aria-label="Thinking"><i></i><i></i><i></i></span>';
+  setState('thinking');
+  clearTimeout(thinkTimer);
+  const a = ANSWERS.find((x) => x.match.test(q)) || fallback;
+  thinkTimer = setTimeout(() => speak(a), 450);
+}
+function speak(a) {
+  const km = !!a.km || /[ក-៿]/.test(a.text);
+  const el = $('answer');
+  el.className = 'answer' + (km ? ' km' : '');
+  el.lang = km ? 'km' : 'en';
+  el.innerHTML = '';
+  const words = [], starts = []; let i = 0;
+  for (const p of a.text.split(/(\s+)/)) {
+    if (/^\s+$/.test(p)) { el.append(p); i += p.length; continue; }
+    const span = document.createElement('span');
+    span.className = 'w' + (/\$|^[0-9]+/.test(p) ? ' num' : '');
+    span.textContent = p; el.append(span); words.push(span); starts.push(i); i += p.length;
+  }
+  A.speak = { text: a.text, km, words, starts, next: 0, pos: -1, emph: false };
+  setState('speaking');
+  if (speakOn && 'speechSynthesis' in window) {
+    const v = speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(km ? 'km' : 'en'));
+    if (v) { const u = new SpeechSynthesisUtterance(a.text); u.voice = v; u.lang = v.lang; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+  }
+}
+$('askForm').addEventListener('submit', (e) => { e.preventDefault(); ask($('q').value); $('q').value = ''; });
+document.querySelectorAll('.chips button').forEach((b) => b.addEventListener('click', () => ask(b.dataset.q)));
+$('q').addEventListener('focus', () => { if (A.state === 'idle') setState('listening'); });
+$('q').addEventListener('blur', () => { if (A.state === 'listening') setState('idle'); });
+$('speaker').addEventListener('click', (e) => { speakOn = !speakOn; e.currentTarget.setAttribute('aria-pressed', String(speakOn)); if (!speakOn && 'speechSynthesis' in window) speechSynthesis.cancel(); });
+setTimeout(() => speak({ text: 'សួស្តី! I’m JJ — ជេជេ, your KBI AI. Ask me about the shop’s sales, stock or profit.' }), 400);
+window.__ai = { ask, setState, A };
+</script>
+</body>
+</html>

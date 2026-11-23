@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angkor Wat 3D preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400..700&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #171a18; --muted: #5f6661; --positive: #2f7d4f; --gray: #858c87;
+    --sans: 'Plus Jakarta Sans', 'Kantumruy Pro', ui-sans-serif, system-ui, sans-serif; --khmer: 'Kantumruy Pro', 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
+    --ease-out: cubic-bezier(.16, 1, .3, 1); }
+  html, body { margin: 0; height: 100%; background: #e6e0d5; overflow: hidden; color: var(--ink); font: 14px/1.4 var(--sans); -webkit-font-smoothing: antialiased; }
+  html[lang="km"] body { font-family: var(--khmer); }
+  a { color: inherit; text-decoration: none; }
+
+  /* site header (same structure as the live site) */
+  .nav { position: fixed; inset: 0 0 auto 0; height: 64px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 max(16px, calc((100vw - 1152px) / 2)); }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo img { width: 54px; height: 30px; display: block; }
+  .tagline { padding-left: 10px; border-left: 1px solid rgba(23,26,24,.14); font: 600 10.5px/1.25 var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .links { display: flex; gap: 2px; }
+  .links a, .actions .quiet { height: 36px; padding: 0 13px; display: inline-flex; align-items: center; border-radius: 10px; font-size: 14.5px; font-weight: 500; color: var(--muted);
+    transition: color .15s, background-color .15s; }
+  .links a:hover, .actions .quiet:hover { color: var(--ink); background: rgba(255,255,255,.45); }
+  .actions { display: flex; align-items: center; gap: 2px; }
+  .actions button.quiet { border: 0; background: none; font: inherit; font-size: 14px; cursor: pointer; }
+  .sep { width: 1px; height: 20px; background: rgba(23,26,24,.14); margin: 0 6px; }
+  .pill-btn { height: 36px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  @media (max-width: 960px) { .links, .tagline { display: none; } }
+  @media (max-width: 520px) { .actions .login, .sep { display: none; } }
+
+  /* hero copy: centred in the sky above the temple */
+  .hero-copy { position: fixed; z-index: 4; left: 50%; top: calc(64px + clamp(12px, 4.2vh, 44px)); transform: translateX(-50%);
+    width: min(940px, calc(100vw - 32px)); text-align: center; transition: opacity .3s; }
+  .hero-copy.is-hidden, .nav.is-hidden { opacity: 0; pointer-events: none; }
+  .announce { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; height: 36px; padding: 0 14px 0 5px; border-radius: 999px;
+    background: rgba(255,255,255,.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.75), 0 1px 2px rgba(23,26,24,.05), 0 10px 30px rgba(23,26,24,.07); font-size: 14px; font-weight: 500; }
+  .announce svg { flex: none; border-radius: 9px; }
+  .announce .new { flex: none; font-weight: 700; color: var(--positive); }
+  .announce .dot { flex: none; width: 3px; height: 3px; border-radius: 50%; background: var(--gray); }
+  .announce .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .3s var(--ease-out); }
+  .announce:hover .txt { background-size: 100% 1px; }
+  .announce .arrow { flex: none; color: var(--muted); transition: transform .3s var(--ease-out), color .2s; }
+  .announce:hover .arrow { transform: translateX(3px); color: var(--ink); }
+  .title { margin: clamp(12px, 2.4vh, 22px) auto 0; font-size: clamp(36px, min(7vh, 6.2vw), 76px); line-height: 1.04; font-weight: 700; letter-spacing: -0.035em; text-wrap: balance; }
+  html[lang="km"] .title { font-size: clamp(28px, min(5.3vh, 5vw), 58px); line-height: 1.34; letter-spacing: 0; font-weight: 700; }
+  .lead { margin: clamp(8px, 1.7vh, 16px) auto 0; max-width: 36em; font-size: clamp(16px, 2.3vh, 19px); line-height: 1.5; color: var(--muted); text-wrap: balance; }
+  html[lang="km"] .lead { line-height: 1.7; }
+  .ctas { margin-top: clamp(14px, 2.8vh, 28px); display: flex; gap: 12px; justify-content: center; }
+  .cta { height: clamp(44px, 6vh, 50px); padding: 0 22px; border-radius: 999px; font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+  .cta span { transition: transform .3s var(--ease-out); }
+  .cta.primary { background: var(--ink); color: #fff; box-shadow: 0 10px 28px rgba(23,26,24,.2); }
+  .cta.primary:hover span { transform: translateX(3px); }
+  .cta.secondary { background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.8), 0 1px 2px rgba(23,26,24,.05); }
+  .cta.secondary:hover span { transform: translateY(2px); }
+  @media (max-width: 639px) {
+    .ctas { flex-direction: column; } .announce { font-size: 12.5px; gap: 6px; padding-left: 12px; } .announce svg { display: none; }
+  }
+  /* intro: words rise out of a soft blur, one after another */
+  span.rv { display: inline-block; }
+  .rv { opacity: 0; transform: translateY(.42em); filter: blur(10px); }
+  .play .rv { animation: rv 1s var(--ease-out) forwards; animation-delay: calc(var(--d, 0) * 1ms); }
+  @keyframes rv { to { opacity: 1; transform: none; filter: blur(0); } }
+  @media (prefers-reduced-motion: reduce) { .rv, .play .rv { opacity: 1; transform: none; filter: none; animation: none; } }
+  canvas { display: block; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  canvas { opacity: 0; transition: opacity 1s var(--ease-out); } canvas.is-in { opacity: 1; }
+  canvas.can-drag { cursor: grab; } body.is-dragging, body.is-dragging canvas { cursor: grabbing; }
+  .hero-copy { pointer-events: none; } .hero-copy a { pointer-events: auto; }
+  .hint { position: fixed; left: 50%; bottom: 22px; z-index: 4; transform: translate(-50%, 8px); display: inline-flex; align-items: center; gap: 8px;
+    height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--ink); pointer-events: none;
+    background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.75);
+    opacity: 0; transition: opacity .6s var(--ease-out), transform .6s var(--ease-out); }
+  .hint.is-shown { opacity: 1; transform: translate(-50%, 0); }
+  .hint.is-gone { opacity: 0 !important; transform: translate(-50%, 8px) !important; transition-duration: .25s; }
+  .tag { position: fixed; bottom: 16px; left: 16px; z-index: 6; padding: 7px 13px; border-radius: 999px; background: rgba(255,255,255,.72);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-weight: 600; font-size: 13px; }
+  .tag span { font-weight: 400; color: var(--muted); }
+  .bar { position: fixed; right: 16px; bottom: 16px; z-index: 6; display: flex; gap: 10px; align-items: center;
+    padding: 8px 10px; border-radius: 999px; background: rgba(255,255,255,.8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 6px 24px rgba(0,0,0,.08); width: min(560px, calc(100vw - 32px)); box-sizing: border-box; }
+  @media (max-width: 1100px) { .tag { display: none; } }
+  button { height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  button.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px rgba(0,0,0,.16); }
+  button.ghost[aria-pressed="true"] { background: var(--ink); color: #fff; box-shadow: none; }
+  input[type=range] { flex: 1; min-width: 0; accent-color: var(--ink); }
+  .time { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 40px; text-align: right; }
+  .err { position: fixed; inset: 0; display: none; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header class="nav" id="nav">
+  <a class="logo" href="#" aria-label="KBI — Home"><img src="kbi-logo-wordmark.png" alt="" width="54" height="30"><span class="tagline" aria-hidden="true">Khmer Business<br>Intelligence</span></a>
+  <nav class="links" aria-label="Main"><a href="#" data-t="features"></a><a href="#" data-t="solutions"></a><a href="#" data-t="pricing"></a><a href="#" data-t="demo"></a><a href="#" data-t="about"></a></nav>
+  <div class="actions">
+    <button type="button" class="quiet" id="lang"></button><span class="sep" aria-hidden="true"></span>
+    <a href="#" class="quiet login" data-t="login"></a>
+    <a href="#" class="pill-btn"><span data-t="start"></span> <span aria-hidden="true">→</span></a>
+  </div>
+</header>
+
+<section class="hero-copy" id="copy" aria-labelledby="hero-title"></section>
+<div class="hint" id="hint" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 8 4 4-4 4"/><path d="M2 12h20"/><path d="m6 8-4 4 4 4"/></svg><span id="hint-text"></span></div>
+
+<div class="err" id="err">This preview needs WebGL. Please open it in Chrome or Safari.</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ------------------------------------------------------------------
+   Units are metres. +X = east, +Z = south, so the temple faces -X (west).
+   Proportions: outer (third) gallery 187 × 215 m, second gallery
+   100 × 115 m, upper level ~60 m square, central tower 65 m high.
+------------------------------------------------------------------ */
+
+const C = {
+  stone: '#d4c5ac', light: '#e0d3bd', roof: '#a8957a', pillar: '#c9b89e', shade: '#6b6052',
+  trunk: '#857a69', leaf: '#7f9470', leafDark: '#62775a',
+};
+const T_END = 5.6;                      // seconds: the whole opening, start to rest
+
+/* ---------- renderer / scene ---------- */
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (e) {
+  document.getElementById('err').style.display = 'grid';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(33, innerWidth / innerHeight, 1, 12000);
+
+/* ---------- sky (gradient + sun disc) ---------- */
+const skyU = {
+  top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() },
+  sunColor: { value: new THREE.Color('#ffcf94') }, sunDir: { value: new THREE.Vector3(1, 0, 0) }, glow: { value: 0 },
+};
+const sky = new THREE.Mesh(new THREE.SphereGeometry(6000, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, toneMapped: false, uniforms: skyU,
+  vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform vec3 top; uniform vec3 horizon; uniform vec3 sunColor; uniform vec3 sunDir; uniform float glow; varying vec3 vDir;
+    void main(){
+      vec3 d = normalize(vDir);
+      float h = clamp(d.y, 0.0, 1.0);
+      vec3 col = mix(horizon, top, pow(h, 0.55));
+      float sd = max(dot(d, normalize(sunDir)), 0.0);
+      float side = max(dot(normalize(d.xz + 1e-5), normalize(sunDir.xz + 1e-5)), 0.0);
+      col = mix(col, sunColor, glow * 0.42 * pow(side, 2.5) * pow(1.0 - h, 5.0));
+      col += sunColor * glow * (0.3 * pow(sd, 10.0) + 0.55 * pow(sd, 160.0));
+      float disc = smoothstep(0.99965, 0.99980, sd);
+      col = mix(col, vec3(1.0, 0.93, 0.78), disc * clamp(glow * 1.6, 0.0, 1.0));
+      col = mix(horizon, col, smoothstep(-0.015, 0.004, d.y));
+      gl_FragColor = vec4(col, 1.0);
+      #include <colorspace_fragment>
+    }`,
+}));
+sky.renderOrder = -1;
+scene.add(sky);
+scene.fog = new THREE.Fog(0xe5ddd2, 420, 2400);
+
+/* ---------- lights ---------- */
+const hemi = new THREE.HemisphereLight('#dfe6ee', '#c9bfae', 1.4);
+scene.add(hemi);
+
+const keyDir = new THREE.Vector3(Math.cos(0.42) * Math.cos(0.61), Math.sin(0.42), -Math.cos(0.42) * Math.sin(0.61)).normalize(); // NE, 24° up
+const key = new THREE.DirectionalLight('#ffdcae', 2.4);
+key.position.copy(keyDir).multiplyScalar(700);
+key.castShadow = true;
+key.shadow.mapSize.set(4096, 4096);
+Object.assign(key.shadow.camera, { left: -300, right: 300, top: 300, bottom: -300, near: 50, far: 1500 });
+key.shadow.bias = -0.0004;
+key.shadow.normalBias = 0.4;
+scene.add(key, key.target);
+
+const fill = new THREE.DirectionalLight('#f1e6d8', 0.55);
+fill.position.set(-520, 120, -170);   // soft light from behind the viewer, so the west face reads
+scene.add(fill);
+
+/* ---------- ground ---------- */
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000), new THREE.MeshStandardMaterial({ color: '#cdc6a9', roughness: 1 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+/* ---------- geometry helpers ---------- */
+// Build-up, the way stone is really laid: a rising "build front" (uFront, metres) decides which blocks exist.
+// The walls are treated as courses of 2.2 × 1.1 m sandstone blocks in running bond; each block is set at a
+// slightly different moment, newly set stone is briefly lighter, and faint joints show the courses.
+const buildU = { uFront: { value: 1000 } };
+const BLOCK_GLSL = `
+  const float CH = 1.1; const float CL = 2.2;
+  float hash13(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+  float blockLaid(vec3 wp) {                       // metres the front has risen since this block was set
+    float row = floor(wp.y / CH), off = mod(row, 2.0) * 0.5;
+    vec3 cell = vec3(floor(wp.x / CL + off), row, floor(wp.z / CL + off));
+    return (uFront - row * CH) - hash13(cell + 7.0) * 2.6;
+  }`;
+const stoneMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, flatShading: true, side: THREE.DoubleSide });
+const natureMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, flatShading: true });
+stoneMat.onBeforeCompile = (sh) => {
+  sh.uniforms.uFront = buildU.uFront;
+  sh.uniforms.uCap = { value: new THREE.Vector3(0.95, 0.88, 0.74) };   // inside of unfinished courses (display space)
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nuniform float uFront;\nuniform vec3 uCap;\n' + BLOCK_GLSL)
+    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      float laid = blockLaid(vWP);
+      if (laid < 0.0) discard;
+      float fresh = 1.0 - clamp(laid / 1.8, 0.0, 1.0);`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 nW = normalize(cross(dFdx(vWP), dFdy(vWP)));
+      float wall = smoothstep(0.8, 0.97, 1.0 - abs(nW.y));
+      float rowJ = floor(vWP.y / CH), cy = vWP.y / CH;
+      float cu = (abs(nW.x) > abs(nW.z) ? vWP.z : vWP.x) / CL + mod(rowJ, 2.0) * 0.5;
+      float gy = abs(fract(cy - 0.5) - 0.5) / max(fwidth(cy), 1e-4);
+      float gu = abs(fract(cu - 0.5) - 0.5) / max(fwidth(cu), 1e-4);
+      float joint = (1.0 - min(min(gy, gu), 1.0)) * wall * (1.0 - smoothstep(0.2, 0.5, max(fwidth(cy), fwidth(cu))));
+      diffuseColor.rgb *= 1.0 - 0.17 * joint;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.83, 0.62), fresh * 0.55);`)
+    .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\n  if (!gl_FrontFacing) gl_FragColor.rgb = uCap;')
+    .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+      float gAO = smoothstep(0.0, 8.0, vWP.y);
+      reflectedLight.indirectDiffuse *= mix(0.62, 1.0, gAO);
+      reflectedLight.directDiffuse *= mix(0.86, 1.0, gAO);`);
+};
+// shadows follow the same blocks, so nothing unbuilt casts a shadow
+const stoneDepthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+stoneDepthMat.onBeforeCompile = (sh) => {
+  sh.uniforms.uFront = buildU.uFront;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nuniform float uFront;\n' + BLOCK_GLSL)
+    .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (blockLaid(vWP) < 0.0) discard;');
+};
+
+function prep(g, hex) {
+  if (g.index) g = g.toNonIndexed();
+  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+  if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+  if (!g.attributes.normal) g.computeVertexNormals();
+  g.clearGroups();
+  const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return g;
+}
+// every helper takes the BASE (bottom) y
+function box(w, h, d, x, y, z, hex) { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y + h / 2, z); return prep(g, hex); }
+function cone(r, h, x, y, z, hex, seg = 6) { const g = new THREE.ConeGeometry(r, h, seg); g.translate(x, y + h / 2, z); return prep(g, hex); }
+function cyl(r, h, x, y, z, hex) { const g = new THREE.CylinderGeometry(r * 0.8, r, h, 6); g.translate(x, y + h / 2, z); return prep(g, hex); }
+function pyramid(side, h, x, y, z, hex) { const g = new THREE.ConeGeometry(side / Math.SQRT2, h, 4); g.rotateY(Math.PI / 4); g.translate(x, y + h / 2, z); return prep(g, hex); }
+function ico(r, x, y, z, hex, sy = 0.85) { const g = new THREE.IcosahedronGeometry(r, 1); g.scale(1, sy, 1); g.translate(x, y, z); return prep(g, hex); }
+// gable roof: ridge along Z, or along X when alongX
+function gable(len, w, h, x, y, z, alongX, hex) {
+  const s = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, h)]);
+  const g = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false });
+  g.translate(0, 0, -len / 2);
+  if (alongX) g.rotateY(Math.PI / 2);
+  g.translate(x, y, z);
+  return prep(g, hex);
+}
+// Khmer "redented" square: a square with two steps cut into each corner
+function redentShape(s, d) {
+  const q = [[s, s - 2 * d], [s - d, s - 2 * d], [s - d, s - d], [s - 2 * d, s - d], [s - 2 * d, s]];
+  const pts = [];
+  for (let r = 0; r < 4; r++) for (const [x, y] of q) {
+    let px = x, py = y;
+    for (let k = 0; k < r; k++) { const t = px; px = -py; py = t; }
+    pts.push(new THREE.Vector2(px, py));
+  }
+  return new THREE.Shape(pts);
+}
+function redent(s, h, x, y, z, hex, dr = 0.13) {
+  const g = new THREE.ExtrudeGeometry(redentShape(s, s * dr), { depth: h, bevelEnabled: false });
+  g.rotateX(-Math.PI / 2);
+  g.translate(x, y, z);
+  return prep(g, hex);
+}
+
+/* ---------- animated pieces ---------- */
+const pieces = [];
+function addPiece(geoms, start, dur, kind = 'rise', shadow = true, mat = stoneMat) {
+  const g = mergeGeometries(geoms, false);
+  g.computeBoundingBox();
+  const bb = g.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2, by = bb.min.y;
+  g.translate(-cx, -by, -cz);
+  const m = new THREE.Mesh(g, mat);
+  if (mat === stoneMat) m.customDepthMaterial = stoneDepthMat;
+  m.position.set(cx, by, cz);
+  m.castShadow = shadow; m.receiveShadow = true;
+  scene.add(m);
+  pieces.push({ m, start, dur, kind, y: by });
+  return m;
+}
+const easeOut = (k) => 1 - Math.pow(1 - k, 3);
+const easeInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const easeInOutSine = (k) => 0.5 - 0.5 * Math.cos(Math.PI * k);
+// The outer gallery, causeway, pools and trees stand from the first frame. The build front then rises
+// course by course from just above the outer gallery to past the tip of the central tower (65 m).
+function applyPieces(t) {
+  buildU.uFront.value = THREE.MathUtils.lerp(13.5, 71, easeInOutSine(clamp01((t - 0.15) / 4.7)));
+}
+
+/* ---------- builders ---------- */
+function tower(x, y, z, W, H, tiers, start) {
+  const s = W / 2, plinthH = H * 0.05, bodyH = H * 0.27, corniceH = H * 0.018;
+  const g0 = [redent(s * 1.18, plinthH, x, y, z, C.light), redent(s, bodyH, x, y + plinthH, z, C.stone)];
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // porches on four sides
+    const pw = W * 0.42, pd = W * 0.16, ph = bodyH * 0.78;
+    const bx = x + dx * (s + pd / 2 - 0.2), bz = z + dz * (s + pd / 2 - 0.2);
+    g0.push(box(dx ? pd : pw, ph, dx ? pw : pd, bx, y + plinthH, bz, C.stone));
+    g0.push(gable(pd + 0.6, pw + 0.4, ph * 0.38, bx, y + plinthH + ph, bz, !!dx, C.roof));
+  }
+  g0.push(redent(s * 1.08, corniceH, x, y + plinthH + bodyH, z, C.roof));
+  addPiece(g0, start, 0.5, 'rise');
+
+  const superStart = y + plinthH + bodyH + corniceH, top = y + H * 0.9, superH = top - superStart;
+  const weights = Array.from({ length: tiers }, (_, i) => 1 - i * 0.06), wsum = weights.reduce((a, b) => a + b, 0);
+  let yy = superStart, si = s;
+  for (let i = 0; i < tiers; i++) {
+    const t0 = (yy - superStart) / superH, h = superH * weights[i] / wsum;
+    si = s * 0.95 * Math.pow(1 - Math.pow(t0, 2.2), 0.55);
+    const g = [redent(si, h * 0.74, x, yy, z, C.stone), redent(si * 1.04, h * 0.1, x, yy + h * 0.74, z, C.roof), redent(si * 0.9, h * 0.14, x, yy + h * 0.86, z, C.stone)];
+    const ah = h * 0.62, ar = Math.max(0.22, si * 0.12);
+    for (const [ax, az] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) g.push(cone(ar, ah, x + ax * si * 0.82, yy + h * 0.86, z + az * si * 0.82, C.stone));
+    for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.push(cone(ar * 1.15, ah * 1.15, x + ax * si, yy + h * 0.86, z + az * si, C.stone));
+    addPiece(g, start + 0.4 + i * 0.22, 0.45, 'drop');
+    yy += h;
+  }
+  const fin = [cone(si * 0.62, H * 0.07, x, yy, z, C.stone, 8), cone(si * 0.22, H * 0.06, x, yy + H * 0.055, z, C.stone, 8)];
+  addPiece(fin, start + 0.4 + tiers * 0.22, 0.4, 'drop');
+}
+
+function gopura(x, z, y, wallAlongX, len, depth, bodyH, roofH, tiers, start) {
+  const [Lx, Lz] = wallAlongX ? [len, depth] : [depth, len];
+  const [Cx, Cz] = wallAlongX ? [len * 0.38, depth * 1.7] : [depth * 1.7, len * 0.38];
+  const g = [
+    box(Lx + 1.4, 0.8, Lz + 1.4, x, y, z, C.light),
+    box(Lx, bodyH, Lz, x, y + 0.8, z, C.stone),
+    box(Cx, bodyH * 1.1, Cz, x, y + 0.8, z, C.stone),
+    gable(len, depth + 1.2, roofH, x, y + 0.8 + bodyH, z, wallAlongX, C.roof),
+    gable(depth * 1.7, len * 0.38 + 1.2, roofH * 1.2, x, y + 0.8 + bodyH * 1.1, z, !wallAlongX, C.roof),
+  ];
+  addPiece(g, start, 0.6, 'rise');
+  let yy = y + 0.8 + bodyH * 1.1 + roofH * 0.75, s = len * 0.15;
+  const g2 = [];
+  for (let i = 0; i < tiers; i++) {
+    const h = roofH * 0.55;
+    g2.push(redent(s, h * 0.8, x, yy, z, C.stone), redent(s * 1.08, h * 0.2, x, yy + h * 0.8, z, C.roof));
+    yy += h; s *= 0.76;
+  }
+  g2.push(cone(s * 1.0, roofH * 1.0, x, yy, z, C.stone, 8));
+  addPiece(g2, start + 0.35, 0.5, 'drop');
+}
+
+function pavilion(x, z, y, size, bodyH, roofH, start) {
+  addPiece([
+    box(size + 1.6, 0.8, size + 1.6, x, y, z, C.light),
+    box(size, bodyH, size * 0.55, x, y + 0.8, z, C.stone),
+    box(size * 0.55, bodyH, size, x, y + 0.8, z, C.stone),
+    gable(size + 1, size * 0.55 + 1.2, roofH, x, y + 0.8 + bodyH, z, true, C.roof),
+    gable(size + 1, size * 0.55 + 1.2, roofH, x, y + 0.8 + bodyH, z, false, C.roof),
+    pyramid(size * 0.42, roofH * 1.7, x, y + 0.8 + bodyH + roofH * 0.45, z, C.roof),
+  ], start, 0.6, 'rise');
+}
+
+// a rectangular gallery, built in segments that sweep from the west entrance round to the east
+function ring({ hx, hz, y, depth, wallH, roofH, colonnade = false, windows = false, t0, sweep, dur, segLen = 24 }) {
+  const sides = [
+    { alongX: true, f: -hz, out: -1, L: 2 * hx }, { alongX: true, f: hz, out: 1, L: 2 * hx },
+    { alongX: false, f: -hx, out: -1, L: 2 * hz }, { alongX: false, f: hx, out: 1, L: 2 * hz },
+  ];
+  for (const sd of sides) {
+    const n = Math.max(1, Math.round(sd.L / segLen)), l = sd.L / n;
+    const P = (a, b) => (sd.alongX ? [a, b] : [b, a]);      // (along, fixed) -> [x, z]
+    const D = (a, b) => (sd.alongX ? [a, b] : [b, a]);      // (along size, across size) -> [dx, dz]
+    for (let i = 0; i < n; i++) {
+      const c = -sd.L / 2 + l * (i + 0.5), g = [];
+      const pw = colonnade ? depth + 7.6 : depth + 1.6, pOff = colonnade ? sd.out * 3.0 : 0;
+      { const [px, pz] = P(c, sd.f + pOff), [dx, dz] = D(l + 0.04, pw); g.push(box(dx, 0.7, dz, px, y, pz, C.light)); }
+      { const [px, pz] = P(c, sd.f), [dx, dz] = D(l + 0.04, depth); g.push(box(dx, wallH, dz, px, y + 0.7, pz, C.stone)); }
+      { const [px, pz] = P(c, sd.f); g.push(gable(l + 0.04, depth + 1.4, roofH, px, y + 0.7 + wallH, pz, sd.alongX, C.roof)); }
+      if (colonnade) {
+        const off = sd.f + sd.out * (depth / 2 + 3.1), np = Math.max(1, Math.round(l / 3.2));
+        for (let k = 0; k < np; k++) { const a = c - l / 2 + (k + 0.5) * l / np, [px, pz] = P(a, off); g.push(box(0.75, wallH - 0.9, 0.75, px, y + 0.7, pz, C.pillar)); }
+        const [ex, ez] = P(c, sd.f + sd.out * (depth / 2 + 1.9)), [dx, dz] = D(l + 0.04, 4.4);
+        g.push(box(dx, 0.55, dz, ex, y + 0.7 + wallH - 0.9, ez, C.roof));
+      }
+      if (windows) {
+        const off = sd.f + sd.out * (depth / 2 + 0.06), nw = Math.max(1, Math.round(l / 2.8));
+        for (let k = 0; k < nw; k++) { const a = c - l / 2 + (k + 0.5) * l / nw, [px, pz] = P(a, off), [dx, dz] = D(1.3, 0.16); g.push(box(dx, wallH * 0.42, dz, px, y + 0.7 + wallH * 0.3, pz, C.shade)); }
+      }
+      const [cx, cz] = P(c, sd.f);
+      addPiece(g, t0 + (Math.abs(Math.atan2(cz, -cx)) / Math.PI) * sweep, dur, 'rise');
+    }
+  }
+}
+
+function stairs(dx, dz, start) { // steep stair on the upper level, outward direction (dx, dz)
+  const N = 22, rise = 24 - 10.5, run = 9, width = 7.5, g = [];
+  for (let i = 0; i < N; i++) {
+    const h = rise * (i + 1) / N, out = 32 + run * (N - i - 0.5) / N, dpt = run / N + 0.02;
+    g.push(box(dx ? dpt : width, h, dx ? width : dpt, dx * out, 10.5, dz * out, C.light));
+  }
+  g.push(box(dx ? run : 0.9, rise + 0.6, dx ? 0.9 : run, dx * (32 + run / 2) + (dx ? 0 : -width / 2 - 0.45), 10.5, dz * (32 + run / 2) + (dz ? 0 : -width / 2 - 0.45), C.stone));
+  g.push(box(dx ? run : 0.9, rise + 0.6, dx ? 0.9 : run, dx * (32 + run / 2) + (dx ? 0 : width / 2 + 0.45), 10.5, dz * (32 + run / 2) + (dz ? 0 : width / 2 + 0.45), C.stone));
+  addPiece(g, start, 0.7, 'rise');
+}
+
+function library(x, z, start) {
+  addPiece([
+    box(34, 1.6, 18, x, 0, z, C.light), box(24, 5, 9, x, 1.6, z, C.stone), box(9, 5.4, 16, x, 1.6, z, C.stone),
+    gable(24, 10.4, 3, x, 6.6, z, true, C.roof), gable(16, 10.4, 3.2, x, 7.0, z, false, C.roof),
+  ], start, 0.6, 'rise');
+}
+
+/* ---------- build Angkor Wat ---------- */
+// western approach: causeway (laid from the far end towards the temple) and the Terrace of Honour
+{
+  const x0 = -122, x1 = -380, segs = 10;
+  for (let i = 0; i < segs; i++) {
+    const a = x0 + (x1 - x0) * i / segs, b = x0 + (x1 - x0) * (i + 1) / segs, len = Math.abs(b - a), mid = (a + b) / 2;
+    const g = [box(len + 0.05, 1.6, 9.6, mid, 0, 0, C.light)];
+    for (const sz of [-4.5, 4.5]) {
+      g.push(box(len + 0.05, 0.42, 0.42, mid, 2.2, sz, C.stone));
+      const np = Math.round(len / 4);
+      for (let k = 0; k < np; k++) g.push(box(0.4, 0.6, 0.4, Math.min(a, b) + (k + 0.5) * len / np, 1.6, sz, C.stone));
+    }
+    addPiece(g, 0.5 + (segs - 1 - i) * 0.1, 0.5, 'rise');
+  }
+  addPiece([box(28, 2.2, 12, -108, 0, 0, C.light), box(12, 2.2, 30, -108, 0, 0, C.light)], 1.4, 0.6, 'rise');
+}
+library(-305, -44, 1.9);
+library(-305, 44, 1.9);
+
+// reflecting pools
+const waters = [];
+function pool(cx, cz, w, d, start) {
+  const t = 1.6, h = 0.9;
+  addPiece([
+    box(w + 2 * t, h, t, cx, 0, cz - d / 2 - t / 2, C.light), box(w + 2 * t, h, t, cx, 0, cz + d / 2 + t / 2, C.light),
+    box(t, h, d, cx - w / 2 - t / 2, 0, cz, C.light), box(t, h, d, cx + w / 2 + t / 2, 0, cz, C.light),
+  ], start, 0.6, 'rise', false);
+  const dpr = Math.min(devicePixelRatio, 2);
+  const water = new Reflector(new THREE.PlaneGeometry(w, d), {
+    color: 0x93a5a9, textureWidth: Math.round(innerWidth * dpr * 0.6), textureHeight: Math.round(innerHeight * dpr * 0.6), clipBias: 0.003,
+  });
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(cx, -1, cz);
+  water.visible = false;
+  scene.add(water);
+  waters.push({ m: water, start: start + 0.4, dur: 0.9 });
+}
+pool(-218, -48, 63, 48, 1.7);
+pool(-218, 48, 63, 48, 1.8);
+
+// level 1: platform + outer (third) gallery with colonnade, corner pavilions and entrance gopuras
+addPiece([box(196, 2, 224, 0, 0, 0, C.light)], 0.2, 1.0, 'rise');
+ring({ hx: 90, hz: 104, y: 2, depth: 4.6, wallH: 4.6, roofH: 2.6, colonnade: true, t0: 1.3, sweep: 1.6, dur: 0.7 });
+for (const [px, pz] of [[-90, -104], [-90, 104], [90, -104], [90, 104]]) pavilion(px, pz, 2, 13, 5.6, 3, px < 0 ? 2.3 : 3.0);
+gopura(-90, 0, 2, false, 34, 16, 6.2, 3.2, 3, 1.3);
+gopura(-90, -40, 2, false, 16, 11, 5.4, 2.8, 2, 1.5);
+gopura(-90, 40, 2, false, 16, 11, 5.4, 2.8, 2, 1.5);
+gopura(0, -104, 2, true, 24, 13, 5.8, 3, 2, 2.4);
+gopura(0, 104, 2, true, 24, 13, 5.8, 3, 2, 2.4);
+gopura(90, 0, 2, false, 24, 13, 5.8, 3, 2, 3.0);
+
+// cruciform cloister between the outer and second galleries (west side)
+addPiece([box(36, 4.4, 4.4, -70, 2.7, 0, C.stone), gable(36, 5.8, 2.4, -70, 7.1, 0, true, C.roof), box(38, 0.7, 6, -70, 2, 0, C.light)], 2.7, 0.6, 'rise');
+addPiece([box(4.4, 4.4, 52, -70, 2.7, 0, C.stone), gable(52, 5.8, 2.4, -70, 7.1, 0, false, C.roof), box(6, 0.7, 54, -70, 2, 0, C.light)], 2.9, 0.6, 'rise');
+
+// level 2: raised base + second gallery, axial gopuras, low corner towers
+addPiece([box(106, 8.5, 121, 0, 2, 0, C.light)], 2.9, 0.9, 'rise');
+ring({ hx: 47.5, hz: 55, y: 10.5, depth: 4.4, wallH: 4.0, roofH: 2.3, windows: true, t0: 3.6, sweep: 1.1, dur: 0.6, segLen: 22 });
+gopura(-47.5, 0, 10.5, false, 14, 9, 4.6, 2.5, 2, 3.7);
+gopura(47.5, 0, 10.5, false, 14, 9, 4.6, 2.5, 2, 4.5);
+gopura(0, -55, 10.5, true, 14, 9, 4.6, 2.5, 2, 4.2);
+gopura(0, 55, 10.5, true, 14, 9, 4.6, 2.5, 2, 4.2);
+[[-47.5, -55], [-47.5, 55], [47.5, -55], [47.5, 55]].forEach(([px, pz], k) => tower(px, 10.5, pz, 7.5, 15, 4, 4.5 + k * 0.1));
+
+// level 3 (Bakan): stepped base, steep stairs, gallery with windows, inner cross galleries
+addPiece([box(74, 5, 74, 0, 10.5, 0, C.light)], 4.5, 0.8, 'rise');
+addPiece([box(69, 4.5, 69, 0, 15.5, 0, C.light)], 4.9, 0.8, 'rise');
+addPiece([box(64, 4, 64, 0, 20, 0, C.light)], 5.3, 0.8, 'rise');
+[[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dx, dz], k) => stairs(dx, dz, 5.4 + k * 0.08));
+ring({ hx: 28, hz: 28, y: 24, depth: 4.6, wallH: 4.2, roofH: 2.4, windows: true, t0: 5.9, sweep: 0.8, dur: 0.55, segLen: 20 });
+gopura(-28, 0, 24, false, 12, 9, 4.8, 2.6, 2, 6.2);
+gopura(28, 0, 24, false, 12, 9, 4.8, 2.6, 2, 6.4);
+gopura(0, -28, 24, true, 12, 9, 4.8, 2.6, 2, 6.3);
+gopura(0, 28, 24, true, 12, 9, 4.8, 2.6, 2, 6.3);
+for (const [ax, az] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+  const mid = 17.5, len = 17, x = ax * mid, z = az * mid, alongX = !!ax;
+  addPiece([
+    box(alongX ? len : 4.4, 0.7, alongX ? 4.4 : len, x, 24, z, C.light),
+    box(alongX ? len : 4.4, 4.6, alongX ? 4.4 : len, x, 24.7, z, C.stone),
+    gable(len, 5.8, 2.6, x, 29.3, z, alongX, C.roof),
+  ], 6.5, 0.5, 'rise');
+}
+
+// the five towers: four corner towers, then the central sanctuary (65 m)
+[[-28, -28], [-28, 28], [28, -28], [28, 28]].forEach(([px, pz], k) => tower(px, 24, pz, 10.5, 24.5, 6, 6.8 + k * 0.15));
+addPiece([redent(10.5, 3, 0, 24, 0, C.light)], 7.2, 0.5, 'rise');
+tower(0, 27, 0, 15.5, 38, 7, 7.5);
+
+/* ---------- jungle + sugar palms ---------- */
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+{
+  const R = rng(11), cells = new Map();
+  for (let i = 0; i < 760; i++) {
+    const x = -650 + R() * 1400, z = -800 + R() * 1600;
+    if (Math.abs(x) < 128 && Math.abs(z) < 142) continue;            // temple
+    if (x < -100 && x > -460 && Math.abs(z) < 132) continue;          // open western approach, pools, libraries
+    const key = Math.floor(x / 150) + ',' + Math.floor(z / 150);
+    if (!cells.has(key)) cells.set(key, { g: [], x: 0, z: 0, n: 0 });
+    const cell = cells.get(key), h = 9 + R() * 12, r = 5 + R() * 5, col = R() < 0.5 ? C.leaf : C.leafDark;
+    cell.g.push(cyl(0.7, h * 0.7, x, 0, z, C.trunk), ico(r, x, h, z, col), ico(r * 0.72, x + (R() - 0.5) * r, h + r * 0.5, z + (R() - 0.5) * r, col));
+    cell.x += x; cell.z += z; cell.n++;
+  }
+  for (const cell of cells.values()) {
+    const d = Math.hypot(cell.x / cell.n, cell.z / cell.n);
+    addPiece(cell.g, 0, 0, 'static', d < 420, natureMat);
+  }
+  const palms = [[-150, -80], [-138, -84], [-127, -78], [-160, 17], [-147, 20]];
+  palms.forEach(([x, z], k) => {
+    const h = 13 + (k % 3) * 1.6, g = [cyl(0.36, h, x, 0, z, C.trunk)];
+    const fronds = 16;
+    for (let f = 0; f < fronds; f++) {            // fan-palm crown: fronds radiating from the top of the trunk
+      const yaw = (f / fronds) * Math.PI * 2 + k, pitch = (f % 2 ? 0.25 : -0.35) + (f % 3) * 0.12;
+      const leaf = new THREE.ConeGeometry(0.9, 3.6, 4);
+      leaf.translate(0, 1.8, 0); leaf.scale(1, 1, 0.25);
+      leaf.rotateZ(-Math.PI / 2 + pitch); leaf.rotateY(yaw); leaf.translate(x, h, z);
+      g.push(prep(leaf, f % 2 ? C.leaf : C.leafDark));
+    }
+    addPiece(g, 0, 0, 'static', true, natureMat);
+  });
+}
+
+/* ---------- sunrise ---------- */
+const dawn = { top: new THREE.Color('#a3b4c7'), hor: new THREE.Color('#e2d8cc'), key: new THREE.Color('#c4cfe0'), hemiSky: new THREE.Color('#cdd8e6'), hemiGround: new THREE.Color('#c2b39c') };
+const rise = { top: new THREE.Color('#a9c2d8'), hor: new THREE.Color('#f5dfbd'), key: new THREE.Color('#ffcf8f'), hemiSky: new THREE.Color('#d3e0ee'), hemiGround: new THREE.Color('#dcc29a') };
+function applyEnv(t) {
+  const s = easeInOut(clamp01((t - 0.8) / 4.6));
+  skyU.top.value.copy(dawn.top).lerp(rise.top, s);
+  skyU.horizon.value.copy(dawn.hor).lerp(rise.hor, s);
+  scene.fog.color.copy(skyU.horizon.value);
+  skyU.glow.value = 0.08 + 0.92 * s;
+  const el = THREE.MathUtils.degToRad(-3 + 12 * s), az = THREE.MathUtils.degToRad(-2); // just south of due east
+  skyU.sunDir.value.set(Math.cos(el) * Math.cos(az), Math.sin(el), -Math.cos(el) * Math.sin(az));
+  key.color.copy(dawn.key).lerp(rise.key, s);
+  key.intensity = 1.0 + 2.1 * s;
+  hemi.color.copy(dawn.hemiSky).lerp(rise.hemiSky, s);
+  hemi.groundColor.copy(dawn.hemiGround).lerp(rise.hemiGround, s);
+  hemi.intensity = 1.5 - 0.15 * s;
+  fill.intensity = 0.45 + 0.2 * s;
+}
+function applyWater(t) {
+  for (const w of waters) {
+    w.m.visible = true;
+    w.m.position.y = 0.25;
+  }
+}
+
+/* ---------- camera: a slow push in to the edge of the north pool ---------- */
+const FINAL = new THREE.Vector3(-254, 2.4, -66);
+const FINAL_A = Math.atan2(FINAL.z - 4, FINAL.x), FINAL_D = Math.hypot(FINAL.x, FINAL.z - 4);
+const lookTmp = new THREE.Vector3();
+const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
+addEventListener('pointermove', (e) => { pointer.x = e.clientX / innerWidth - 0.5; pointer.y = e.clientY / innerHeight - 0.5; });
+
+
+let textBottom = 0.58;                       // where the buttons end, as a fraction of the screen height
+const levelLook = new THREE.Vector3();
+function pathFov() {
+  const v = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(29)) / (innerWidth / innerHeight));
+  return THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(v), 30, 75);
+}
+const orbit = { yaw: 0, pitch: 0, g: 0, dragging: false, lastX: 0, lastY: 0, releasedAt: -1e9 };
+const ORBIT_TARGET = new THREE.Vector3(0, 16, 4), heroPos = new THREE.Vector3(), orbitPos = new THREE.Vector3();
+const lerp = THREE.MathUtils.lerp;
+
+function updateOrbit(dt) {
+  if (orbit.dragging) { orbit.g = Math.min(1, orbit.g + dt / 0.45); return; }
+  if (performance.now() - orbit.releasedAt < 1600) return;           // let them look for a moment
+  const s = 1 - Math.exp(-dt * 3.2);                                  // then glide back to the hero shot
+  orbit.yaw += -orbit.yaw * s; orbit.pitch += -orbit.pitch * s;
+  if (Math.abs(orbit.yaw) < 0.25 && Math.abs(orbit.pitch) < 0.08) orbit.g = Math.max(0, orbit.g - dt / 0.6);
+}
+
+function applyCamera(t, dt) {
+  const W = innerWidth, H = innerHeight;
+  const e = Math.pow(1 - clamp01(t / T_END), 3);                      // 1 → 0, settles gently
+  const a0 = FINAL_A + 0.12 * e, d0 = FINAL_D + 42 * e;
+  heroPos.set(Math.cos(a0) * d0, FINAL.y + 5 * e, 4 + Math.sin(a0) * d0);
+  pointer.sx += (pointer.x - pointer.sx) * 0.05; pointer.sy += (pointer.y - pointer.sy) * 0.05;
+  const idle = clamp01((t - (T_END - 0.6)) / 1.5) * (1 - orbit.g);                 // gentle mouse parallax once settled
+  heroPos.z += idle * pointer.sx * 14;
+  heroPos.y = Math.max(1.9, heroPos.y - idle * pointer.sy * 1.2);
+
+  // Hero framing: camera held level (vertical lines stay vertical) and the picture shifted down,
+  // so the tip of the central tower sits just under the buttons and the pool fills the bottom.
+  const k = 1;                                                      // level lens from the first frame
+  const topFrac = Math.min(0.74, textBottom + 0.045);
+  const hFrac = topFrac + (1 - topFrac) * 0.62;                       // horizon line
+  const dist = Math.hypot(heroPos.x, heroPos.z - 4);
+  const f = (hFrac - topFrac) * H / ((65 - heroPos.y) / dist);
+  const fovHero = lerp(pathFov(), THREE.MathUtils.radToDeg(2 * Math.atan(hFrac * H / f)), k);
+  const hHero = 0.5 + (hFrac - 0.5) * k;
+  lookTmp.set(0, heroPos.y, 4);
+
+  // Drag to look around: orbit the temple from a little higher up, centred lens, headline fades out.
+  updateOrbit(dt);
+  const g = easeInOut(orbit.g);
+  camera.position.copy(heroPos);
+  if (g > 0) {
+    const a = Math.atan2(heroPos.z - 4, heroPos.x) + orbit.yaw;
+    const elev = THREE.MathUtils.clamp(0.17 + orbit.pitch, 0.05, 0.75), R = 300;
+    orbitPos.set(Math.cos(elev) * Math.cos(a) * R, ORBIT_TARGET.y + Math.sin(elev) * R, 4 + Math.cos(elev) * Math.sin(a) * R);
+    camera.position.lerp(orbitPos, g);
+    lookTmp.lerp(ORBIT_TARGET, g);
+  }
+  const hEff = lerp(hHero, 0.5, g), fullH = 2 * hEff * H;
+  camera.fov = lerp(fovHero, pathFov(), g);
+  camera.aspect = W / fullH;
+  camera.setViewOffset(W, fullH, 0, 0, W, H);
+  camera.updateProjectionMatrix();
+  camera.lookAt(lookTmp);
+  copyEl.style.opacity = String(1 - g);
+}
+
+function fitCamera() {
+  renderer.setSize(innerWidth, innerHeight);
+  measureCopy();
+  const dpr = Math.min(devicePixelRatio, 2);
+  for (const w of waters) w.m.getRenderTarget().setSize(Math.round(innerWidth * dpr * 0.6), Math.round(innerHeight * dpr * 0.6));
+}
+addEventListener('resize', fitCamera);
+fitCamera();
+
+/* ---------- hero copy ---------- */
+const TEXT = {
+  en: { features: 'Features', solutions: 'Solutions', pricing: 'Pricing', demo: 'AI demo', about: 'About', login: 'Log in', start: 'Start free', other: 'ខ្មែរ',
+        isNew: 'New', announce: 'Your AI assistant speaks Khmer and English', title: 'Run your whole business in one place.',
+        lead: 'Sales, stock, orders and profit — in Khmer and English.', see: 'See it work', hint: 'Drag to look around' },
+  km: { features: 'មុខងារ', solutions: 'ដំណោះស្រាយ', pricing: 'តម្លៃ', demo: 'សាកល្បង AI', about: 'អំពីយើង', login: 'ចូល', start: 'ចាប់ផ្តើមឥតគិតថ្លៃ', other: 'English',
+        isNew: 'ថ្មី', announce: 'ជំនួយការ AI របស់អ្នក និយាយភាសាខ្មែរ និងអង់គ្លេស', title: 'គ្រប់គ្រងអាជីវកម្មទាំងមូល នៅកន្លែងតែមួយ។',
+        lead: 'ការលក់ ស្តុក ការកុម្ម៉ង់ និងចំណេញ — ជាភាសាខ្មែរ និងអង់គ្លេស។', see: 'មើលវាដំណើរការ', hint: 'អូសដើម្បីមើលជុំវិញ' },
+};
+const AVATAR = `<svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24352b"/><stop offset="1" stop-color="#0f1511"/></linearGradient><linearGradient id="avg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2f9e5c"/><stop offset="1" stop-color="#a6eabb"/></linearGradient></defs><rect width="64" height="64" rx="19" fill="url(#avb)"/><g fill="url(#avg)"><path d="M22.5 46.5C21 37 24 27 32 15.5 40 27 43 37 41.5 46.5Z"/><path opacity=".55" d="M10.5 46.5C9.8 41 11.4 35.6 15.5 29.5 19.6 35.6 21.2 41 20.5 46.5Z"/><path opacity=".55" d="M43.5 46.5C42.8 41 44.4 35.6 48.5 29.5 52.6 35.6 54.2 41 53.5 46.5Z"/></g><rect x="8" y="48.5" width="48" height="3" rx="1.5" fill="#e6f4ea" opacity=".9"/><circle cx="32" cy="10.5" r="2.7" fill="#e3fcec"/></svg>`;
+const copyEl = document.getElementById('copy'), navEl = document.getElementById('nav');
+let lang = 'en';
+const esc = (v) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function renderCopy() {
+  const T = TEXT[lang];
+  document.documentElement.lang = lang;
+  navEl.querySelectorAll('[data-t]').forEach((el) => { el.textContent = T[el.dataset.t]; });
+  document.getElementById('lang').textContent = T.other;
+  document.getElementById('hint-text').textContent = T.hint;
+  const words = T.title.split(' ');
+  let d = 120;
+  const title = words.map((w) => `<span class="rv" style="--d:${(d += 70)}">${esc(w)}</span>`).join(' ');
+  copyEl.innerHTML = `
+    <a href="#" class="announce rv" style="--d:0">${AVATAR}<span class="new">${esc(T.isNew)}</span><span class="dot" aria-hidden="true"></span><span class="txt">${esc(T.announce)}</span><span class="arrow" aria-hidden="true">→</span></a>
+    <h1 class="title" id="hero-title">${title}</h1>
+    <p class="lead"><span class="rv" style="--d:${d + 140}">${esc(T.lead)}</span></p>
+    <div class="ctas"><a href="#" class="cta primary rv" style="--d:${d + 240}">${esc(T.start)} <span aria-hidden="true">→</span></a><a href="#" class="cta secondary rv" style="--d:${d + 300}">${esc(T.see)} <span aria-hidden="true">↓</span></a></div>`;
+  playCopy();
+  measureCopy();
+}
+function playCopy() { copyEl.classList.remove('play'); void copyEl.offsetWidth; copyEl.classList.add('play'); }
+function measureCopy() { const c = document.querySelector('#copy .ctas'); if (c) textBottom = c.getBoundingClientRect().bottom / innerHeight; }
+document.getElementById('lang').addEventListener('click', () => { lang = lang === 'en' ? 'km' : 'en'; renderCopy(); });
+document.fonts.ready.then(measureCopy);
+renderCopy();
+
+/* ---------- loop: the opening plays once, then rests ---------- */
+const SPEED = 1;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let t = reduceMotion ? T_END : 0, last = performance.now(), clock = 0;
+window.__preview = { setTime: (v) => { t = v; }, setLang: (l) => { lang = l; renderCopy(); }, orbit };
+
+const canvas = renderer.domElement, hint = document.getElementById('hint');
+let hintQueued = false;
+canvas.addEventListener('pointerdown', (e) => {
+  if (t < T_END || e.button > 0) return;
+  orbit.dragging = true; orbit.lastX = e.clientX; orbit.lastY = e.clientY;
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
+  document.body.classList.add('is-dragging'); hint.classList.add('is-gone');
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!orbit.dragging) return;
+  const dx = e.clientX - orbit.lastX, dy = e.clientY - orbit.lastY;
+  orbit.lastX = e.clientX; orbit.lastY = e.clientY;
+  orbit.yaw -= dx * 0.0065;
+  if (e.pointerType !== 'touch') orbit.pitch = THREE.MathUtils.clamp(orbit.pitch + dy * 0.003, -0.12, 0.55);
+});
+const endDrag = () => {
+  if (!orbit.dragging) return;
+  orbit.dragging = false; orbit.releasedAt = performance.now();
+  orbit.yaw = Math.atan2(Math.sin(orbit.yaw), Math.cos(orbit.yaw));   // glide back the short way round
+  document.body.classList.remove('is-dragging');
+};
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+  if (!window.__freeze) t = Math.min(T_END, t + dt * SPEED);   // __freeze: test hook for screenshots
+  applyPieces(t); applyWater(t); applyEnv(t); applyCamera(t, dt);
+  const ready = t >= T_END;
+  canvas.classList.toggle('can-drag', ready);
+  if (ready && !hintQueued) { hintQueued = true; setTimeout(() => hint.classList.add('is-shown'), 600); }
+  sky.position.copy(camera.position);
+  renderer.render(scene, camera);
+  if (!canvas.classList.contains('is-in')) canvas.classList.add('is-in');
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

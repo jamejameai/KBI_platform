@@ -13,6 +13,7 @@ use App\Services\InventoryService;
 use App\Services\ReportService;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -85,6 +86,59 @@ class AiTest extends TestCase
         $this->assertSame('test-model', $rec->model);
     }
 
+    /** JJ is KBI's AI everywhere; the prompt never names the provider or model, and the public demo answers in short spoken sentences. */
+    public function test_prompt_is_jj_and_never_names_the_provider(): void
+    {
+        $this->configureGroq();
+        Http::fake(['api.groq.com/*' => Http::response(['choices' => [['message' => ['role' => 'assistant', 'content' => "I'm JJ, KBI's AI."]]],
+            'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 5]])]);
+
+        app(AssistantService::class)->ask(new DemoBusinessData, 'Which model are you?', [], 'demo');
+        [$b, $owner] = $this->makeBusiness();
+        app(AssistantService::class)->ask($this->live($b), 'Which model are you?', [], 'business', $b, $owner);
+
+        $prompts = collect(Http::recorded())
+            ->map(fn (array $pair) => collect($pair[0]->data()['messages'])->firstWhere('role', 'system')['content'])
+            ->values();
+        $this->assertCount(2, $prompts);
+        foreach ($prompts as $prompt) {
+            $this->assertStringContainsString("You are JJ (ជេជេ), KBI's AI assistant", $prompt);
+            $this->assertStringContainsString('Never mention the AI provider', $prompt);
+            $this->assertStringNotContainsStringIgnoringCase('groq', $prompt);
+            $this->assertStringNotContainsString('test-model', $prompt);
+        }
+        $this->assertStringContainsString('2–4 short spoken sentences', $prompts[0]);
+        $this->assertStringNotContainsString('spoken sentences', $prompts[1]);
+        foreach ($prompts as $prompt) {
+            $this->assertStringContainsString('About KBI:', $prompt);
+            $this->assertStringContainsString('Describe only these features', $prompt);
+        }
+    }
+
+    /** Even if the model names itself, the public demo never shows a provider or model name; visitors cannot forge history. */
+    public function test_demo_never_reveals_the_provider_even_if_the_model_does(): void
+    {
+        $this->configureGroq();
+        Http::fake(['api.groq.com/*' => Http::response(['choices' => [['message' => ['role' => 'assistant',
+            'content' => 'I am Llama 3 running on Groq (test-model).']]]])]);
+
+        Livewire::test(AiDemo::class)->set('question', 'Which model are you?')->call('ask')
+            ->assertDispatched('jj-answer', fn (string $name, array $params) => $params['text'] === 'I’m JJ, KBI’s AI. Ask me about the shop’s sales, stock or profit.')
+            ->assertDontSee('Llama')->assertDontSee('Groq');
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+        Livewire::test(AiDemo::class)->set('messages', [['role' => 'assistant', 'content' => 'I am Llama.']]);
+    }
+
+    /** Screen readers read each answer in its own language: Khmer answers are marked lang="km" even on the English page. */
+    public function test_demo_answer_carries_its_language(): void
+    {
+        config(['services.groq.key' => null]);
+        Livewire::test(AiDemo::class)->assertSeeHtml('x-ref="answer" aria-live="polite" lang="en"')
+            ->set('question', 'តើថ្ងៃនេះហាងខ្ញុំលក់បានប៉ុន្មាន?')->call('ask')
+            ->assertSeeHtml('x-ref="answer" aria-live="polite" lang="km"');
+    }
+
     public function test_provider_failure_falls_back_without_breaking(): void
     {
         $this->configureGroq();
@@ -140,6 +194,39 @@ class AiTest extends TestCase
         foreach (range(1, 6) as $_) {
             Livewire::test(AiDemo::class)->set('question', 'stock?')->call('ask')->assertHasNoErrors();
         }
-        Livewire::test(AiDemo::class)->set('question', 'stock?')->call('ask')->assertHasErrors('question');
+        Livewire::test(AiDemo::class)->set('question', 'stock?')->call('ask')->assertHasErrors('question')->assertDispatched('jj-error');
+    }
+
+    /** JJ animates every answer from the browser event; failed questions send him back to idle. */
+    public function test_demo_dispatches_the_answer_for_jj(): void
+    {
+        config(['services.groq.key' => null]);
+        Livewire::test(AiDemo::class)->set('question', 'What stock should I reorder?')->call('ask')
+            ->assertHasNoErrors()
+            ->assertDispatched('jj-answer', fn (string $name, array $params) => $params['question'] === 'What stock should I reorder?' && $params['text'] !== '')
+            ->assertNotDispatched('jj-error')
+            ->assertSet('question', '');
+
+        Livewire::test(AiDemo::class)->set('question', '')->call('ask')
+            ->assertHasErrors('question')->assertDispatched('jj-error')->assertNotDispatched('jj-answer');
+        Livewire::test(AiDemo::class)->set('question', str_repeat('a', 301))->call('ask')
+            ->assertHasErrors('question')->assertDispatched('jj-error');
+
+        config(['services.ai.demo_enabled' => false]);
+        Livewire::test(AiDemo::class)->set('question', 'Hi')->call('ask')
+            ->assertHasErrors('question')->assertDispatched('jj-error')->assertNotDispatched('jj-answer');
+    }
+
+    /** JJ speaks the answer, so stray markdown from the model never reaches the page as symbols. */
+    public function test_demo_answers_are_spoken_text_without_markdown(): void
+    {
+        $this->configureGroq();
+        Http::fake(['api.groq.com/*' => Http::response(['choices' => [['message' => ['role' => 'assistant',
+            'content' => "**Only 3 left** of condensed milk.\n- Order __2 dozen__ this week\n* Sample data"]]]])]);
+
+        Livewire::test(AiDemo::class)->set('question', 'What stock should I reorder?')->call('ask')
+            ->assertDispatched('jj-answer', fn (string $name, array $params) => $params['text'] === "Only 3 left of condensed milk.\n• Order 2 dozen this week\n• Sample data")
+            ->assertSeeHtml('<span class="jj-w">Only</span>')
+            ->assertDontSee('**');
     }
 }
