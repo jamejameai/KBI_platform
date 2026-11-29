@@ -13,6 +13,8 @@
 @import './try-it.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
 @source '../../storage/framework/views/*.php';
 @source '../../app/**/*.php';
 

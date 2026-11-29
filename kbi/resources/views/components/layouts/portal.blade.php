@@ -21,6 +21,7 @@
             ['app.inventory', 'boxes', __('Inventory'), $can('inventory.view')],
             ['app.menu', 'qr-code', __('Digital menu'), $can('menu.manage') && $b->hasCapability('menu')],
             ['app.tables', 'utensils', __('Tables'), $can('menu.manage') && $b->hasCapability('tables')],
+            ['app.telegram', 'send', __('Telegram Mini App'), $can('menu.manage')],
         ]],
         [__('Money'), [
             ['app.customers', 'users', __('Customers'), $can('customers.view')],

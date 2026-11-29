@@ -30,7 +30,7 @@ use Illuminate\Validation\ValidationException;
  */
 class OrderService
 {
-    public const CHANNELS = ['pos', 'qr', 'online'];
+    public const CHANNELS = ['pos', 'qr', 'online', 'telegram'];
 
     public const FULFILLMENTS = ['dine_in', 'takeaway', 'pickup', 'delivery'];
 
@@ -202,6 +202,9 @@ class OrderService
             throw ValidationException::withMessages(['items' => __('Too many items in one order.')]);
         }
         $public = $channel !== 'pos';
+        $requireMenuFlag = $channel === 'telegram'
+            ? ! (bool) $b->telegramMiniApp()->withoutGlobalScopes()->value('show_all_products')
+            : $public;
         $lines = [];
         foreach (array_values($items) as $i => $item) {
             $qty = filter_var($item['quantity'] ?? null, FILTER_VALIDATE_INT);
@@ -230,7 +233,7 @@ class OrderService
             if (! $variant || ! $variant->is_active || ! $product || $product->archived_at || (int) $product->business_id !== $b->id) {
                 throw ValidationException::withMessages(["items.$i" => __('An item in your cart is no longer available.')]);
             }
-            if (! $product->is_available || ($public && ! $product->show_on_menu)) {
+            if (! $product->is_available || ($requireMenuFlag && ! $product->show_on_menu)) {
                 throw ValidationException::withMessages(["items.$i" => __(':item is currently unavailable.', ['item' => loc($product)])]);
             }
 
@@ -309,6 +312,24 @@ class OrderService
         if ($channel === 'pos') {
             return in_array($f, self::FULFILLMENTS, true) ? $f : 'takeaway';
         }
+        if ($channel === 'telegram') {
+            $miniApp = $b->telegramMiniApp()->withoutGlobalScopes()->first();
+            if (! $b->isActive() || ! $miniApp || ! $miniApp->is_enabled || ! $this->entitlements->allows($b, 'telegram_mini_app')) {
+                throw ValidationException::withMessages(['menu' => __('This Telegram Mini App is not accepting orders right now.')]);
+            }
+            $allowed = $miniApp->enabledFulfillments();
+            if (! in_array($f, $allowed, true)) {
+                throw ValidationException::withMessages(['fulfillment' => __('Choose how you want to receive your order.')]);
+            }
+            if (trim($input['customer_name'] ?? '') === '' || ! preg_match('/^[0-9+\s-]{6,20}$/', Money::khmerDigitsToLatin($input['customer_phone'] ?? ''))) {
+                throw ValidationException::withMessages(['customer_phone' => __('Please enter your name and a valid phone number.')]);
+            }
+            if ($f === 'delivery' && trim($input['delivery_address'] ?? '') === '') {
+                throw ValidationException::withMessages(['delivery_address' => __('Please enter a delivery address.')]);
+            }
+
+            return $f;
+        }
         if (! $b->isActive() || ! $b->menu_published) {
             throw ValidationException::withMessages(['menu' => __('This shop is not accepting orders right now.')]);
         }
@@ -373,7 +394,7 @@ class OrderService
             return $b->customers()->whereKey($input['customer_id'])->value('id')
                 ?? throw ValidationException::withMessages(['customer_id' => __('Unknown customer.')]);
         }
-        if ($channel === 'online' && ! empty($input['customer_phone'])) {
+        if (in_array($channel, ['online', 'telegram'], true) && ! empty($input['customer_phone'])) {
             $phone = Money::khmerDigitsToLatin(trim($input['customer_phone']));
             $c = Customer::withoutGlobalScopes()->where('business_id', $b->id)->where('phone', $phone)->first();
             if (! $c) {

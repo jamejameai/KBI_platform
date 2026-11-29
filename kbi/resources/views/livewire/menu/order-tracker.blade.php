@@ -47,6 +47,8 @@
     <div class="mt-6 text-center">
         @if ($o->dining_table_id && $o->table)
             <a href="{{ route('menu.table', [$b->slug, $o->table->qr_token]) }}" class="btn btn-secondary">{{ __('Order more') }}</a>
+        @elseif ($o->channel === 'telegram')
+            <a href="{{ route('telegram.shop', $b->slug) }}" class="btn btn-secondary">{{ __('Back to shop') }}</a>
         @else
             <a href="{{ route($o->channel === 'online' ? 'store.show' : 'menu.show', $b->slug) }}" class="btn btn-secondary">{{ __('Back to menu') }}</a>
         @endif

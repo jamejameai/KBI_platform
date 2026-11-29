@@ -60,4 +60,29 @@ return [
         'model' => env('AI_FALLBACK_MODEL'),
     ],
 
+    /*
+    | Bot 1: KBI Official (business owners: onboarding, Mini App management,
+    | products, testing, and live order receipts).
+    */
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        'bot_username' => ltrim((string) env('TELEGRAM_BOT_USERNAME', ''), '@'),
+        'mini_app_short_name' => trim((string) env('TELEGRAM_MINI_APP_SHORT_NAME', '')),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
+        'admin_chat_id' => env('TELEGRAM_ADMIN_CHAT_ID'),
+        'init_data_ttl_seconds' => (int) env('TELEGRAM_INIT_DATA_TTL', 86400),
+    ],
+
+    /*
+    | Bot 2: Customer Mini App Display Bot (dedicated purely to hosting and
+    | displaying business storefronts for buyers).
+    */
+    'telegram_display' => [
+        'bot_token' => env('TELEGRAM_DISPLAY_BOT_TOKEN'),
+        'bot_username' => ltrim((string) env('TELEGRAM_DISPLAY_BOT_USERNAME', ''), '@'),
+        'mini_app_short_name' => trim((string) env('TELEGRAM_DISPLAY_MINI_APP_SHORT_NAME', '')),
+        'direct_link' => (bool) env('TELEGRAM_DISPLAY_DIRECT_LINK', false),
+        'webhook_secret' => env('TELEGRAM_DISPLAY_WEBHOOK_SECRET'),
+    ],
+
 ];

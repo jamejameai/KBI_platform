@@ -76,6 +76,7 @@ return [
         'ai_messages_per_month' => ['type' => 'limit', 'label' => 'AI questions / month'],
         'digital_menu' => ['type' => 'feature', 'label' => 'Digital menu & QR ordering'],
         'online_store' => ['type' => 'feature', 'label' => 'Online storefront'],
+        'telegram_mini_app' => ['type' => 'feature', 'label' => 'Telegram Mini App'],
         'kitchen_display' => ['type' => 'feature', 'label' => 'Kitchen display'],
         // Data exports are intentionally NOT an entitlement: owners can always export.
     ],

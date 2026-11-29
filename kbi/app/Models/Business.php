@@ -147,6 +147,11 @@ class Business extends Model
         return $this->hasMany(Supplier::class);
     }
 
+    public function telegramMiniApp(): HasOne
+    {
+        return $this->hasOne(TelegramMiniApp::class);
+    }
+
     public function hasCapability(string $capability): bool
     {
         return in_array($capability, $this->type?->capabilities ?? [], true);

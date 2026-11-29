@@ -3,6 +3,7 @@
 <html lang="{{ app()->getLocale() }}" class="scroll-smooth">
 <head>
     @include('partials.head', ['title' => $title, 'description' => $description, 'canonical' => url()->current(), 'og' => asset('images/kbi-logo.png')])
+    @livewireStyles
 </head>
 <body class="min-h-screen flex flex-col">
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 btn btn-primary">{{ __('Skip to content') }}</a>
@@ -94,5 +95,6 @@
     <div class="mx-auto max-w-6xl px-5 pb-10 text-[13px] text-muted">© {{ date('Y') }} KBI — Khmer Business Intelligence</div>
 </footer>
 <x-toasts />
+@livewireScripts
 </body>
 </html>

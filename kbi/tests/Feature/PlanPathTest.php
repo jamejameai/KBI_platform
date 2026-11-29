@@ -20,7 +20,7 @@ class PlanPathTest extends TestCase
     {
         $free = $this->steps()['free'];
         $this->assertNull($free['after']);
-        $this->assertSame(['1 · Branches', '2 · Team members', '50 · Products', '20 · AI questions / month', 'Digital menu & QR ordering'], $free['unlocks']);
+        $this->assertSame(['1 · Branches', '2 · Team members', '50 · Products', '20 · AI questions / month', 'Digital menu & QR ordering', 'Telegram Mini App'], $free['unlocks']);
     }
 
     public function test_later_plans_list_only_what_they_add(): void

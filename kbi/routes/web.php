@@ -9,6 +9,8 @@ use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SwitchBusinessController;
 use App\Http\Controllers\TableQrController;
+use App\Http\Controllers\Telegram\OwnerMiniAppController;
+use App\Http\Controllers\Telegram\StorefrontMiniAppController;
 use App\Livewire\Admin;
 use App\Livewire\Identity;
 use App\Livewire\Menu;
@@ -52,6 +54,15 @@ Route::get('/m/{business:slug}', Menu\Storefront::class)->name('menu.show');
 Route::get('/m/{business:slug}/table/{token}', Menu\Storefront::class)->where('token', '[A-Za-z0-9]{40}')->name('menu.table');
 Route::get('/store/{business:slug}', Menu\Storefront::class)->name('store.show');
 Route::get('/o/{token}', Menu\OrderTracker::class)->where('token', '[A-Za-z0-9]{32}')->name('order.track');
+
+/*
+|--------------------------------------------------------------------------
+| E — Telegram Mini Apps (owner connect/builder & customer storefront)
+|--------------------------------------------------------------------------
+*/
+Route::get('/tg/launch', [StorefrontMiniAppController::class, 'launch'])->name('telegram.launch');
+Route::get('/tg/connect', [OwnerMiniAppController::class, 'show'])->name('telegram.connect');
+Route::get('/tg/shop/{business:slug}', [StorefrontMiniAppController::class, 'shop'])->name('telegram.shop');
 
 /*
 |--------------------------------------------------------------------------
@@ -99,6 +110,7 @@ Route::prefix('app')->name('app.')->middleware(['auth', 'tenant'])->group(functi
         Route::get('/tables/{table}/qr.svg', [TableQrController::class, 'svg'])->middleware('capability:tables')->name('tables.qr');
         Route::get('/tables/print', [TableQrController::class, 'print'])->middleware('capability:tables')->name('tables.print');
     });
+    Route::get('/telegram', Portal\TelegramMiniApp::class)->middleware('can.do:menu.manage')->name('telegram');
     Route::get('/appointments', Portal\Appointments::class)->middleware(['can.do:appointments.manage', 'capability:appointments'])->name('appointments');
 
     Route::middleware('can.do:reports.view')->group(function () {

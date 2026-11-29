@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
+use App\Events\OrderPlaced;
 use App\Http\Middleware\EnsureBusinessMember;
 use App\Http\Middleware\EnsureBusinessPermission;
 use App\Http\Middleware\EnsureCapability;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Services\AuditLogger;
 use App\Services\EntitlementService;
+use App\Services\Telegram\OrderReceiptNotifier;
 use App\Support\CurrentBusiness;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -15,6 +17,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -61,5 +64,19 @@ class AppServiceProvider extends ServiceProvider
         });
         Event::listen(Failed::class, fn (Failed $e) => $audit()->security('auth.failed', ['email' => mb_substr((string) ($e->credentials['email'] ?? ''), 0, 120)], $e->user?->id));
         Event::listen(Lockout::class, fn (Lockout $e) => $audit()->security('auth.lockout', ['email' => mb_substr((string) $e->request->input('email'), 0, 120)]));
+
+        Event::listen(OrderPlaced::class, function (OrderPlaced $e): void {
+            if ($e->order->channel !== 'telegram') {
+                return;
+            }
+            $order = $e->order;
+            DB::afterCommit(function () use ($order): void {
+                try {
+                    app(OrderReceiptNotifier::class)->sendToOwners($order);
+                } catch (\Throwable) {
+                    // Never block order completion if Telegram is unreachable.
+                }
+            });
+        });
     }
 }

@@ -32,13 +32,13 @@ class ReferenceDataSeeder extends Seeder
 
         $plans = [
             ['free', 'Free', 'ឥតគិតថ្លៃ', 'For trying KBI and very small shops.', 'សម្រាប់សាកល្បង និងហាងតូចៗ។', 0, 0, true,
-                ['max_branches' => '1', 'max_employees' => '2', 'max_products' => '50', 'ai_messages_per_month' => '20', 'digital_menu' => '1', 'online_store' => '0', 'kitchen_display' => '0']],
+                ['max_branches' => '1', 'max_employees' => '2', 'max_products' => '50', 'ai_messages_per_month' => '20', 'digital_menu' => '1', 'online_store' => '0', 'telegram_mini_app' => '1', 'kitchen_display' => '0']],
             ['starter', 'Starter', 'ចាប់ផ្តើម', 'Everything a single shop needs.', 'អ្វីៗដែលហាងមួយត្រូវការ។', 500, 14, false,
-                ['max_branches' => '1', 'max_employees' => '5', 'max_products' => '300', 'ai_messages_per_month' => '200', 'digital_menu' => '1', 'online_store' => '1', 'kitchen_display' => '1']],
+                ['max_branches' => '1', 'max_employees' => '5', 'max_products' => '300', 'ai_messages_per_month' => '200', 'digital_menu' => '1', 'online_store' => '1', 'telegram_mini_app' => '1', 'kitchen_display' => '1']],
             ['professional', 'Professional', 'អាជីព', 'For busy shops with a team and branches.', 'សម្រាប់ហាងមមាញឹក មានបុគ្គលិក និងសាខា។', 1200, 14, false,
-                ['max_branches' => '3', 'max_employees' => '15', 'max_products' => null, 'ai_messages_per_month' => '1000', 'digital_menu' => '1', 'online_store' => '1', 'kitchen_display' => '1']],
+                ['max_branches' => '3', 'max_employees' => '15', 'max_products' => null, 'ai_messages_per_month' => '1000', 'digital_menu' => '1', 'online_store' => '1', 'telegram_mini_app' => '1', 'kitchen_display' => '1']],
             ['business-plus', 'Business Plus', 'អាជីវកម្មបូក', 'For growing chains.', 'សម្រាប់អាជីវកម្មដែលកំពុងរីកចម្រើន។', 2500, 14, false,
-                ['max_branches' => '10', 'max_employees' => null, 'max_products' => null, 'ai_messages_per_month' => null, 'digital_menu' => '1', 'online_store' => '1', 'kitchen_display' => '1']],
+                ['max_branches' => '10', 'max_employees' => null, 'max_products' => null, 'ai_messages_per_month' => null, 'digital_menu' => '1', 'online_store' => '1', 'telegram_mini_app' => '1', 'kitchen_display' => '1']],
         ];
         foreach ($plans as $i => [$slug, $en, $km, $den, $dkm, $price, $trial, $default, $ent]) {
             $plan = Plan::query()->firstOrCreate(['slug' => $slug], [
@@ -50,6 +50,8 @@ class ReferenceDataSeeder extends Seeder
                 foreach ($ent as $k => $v) {
                     $plan->entitlements()->create(['key' => $k, 'value' => $v]);
                 }
+            } else {
+                $plan->entitlements()->firstOrCreate(['key' => 'telegram_mini_app'], ['value' => $ent['telegram_mini_app']]);
             }
         }
 
