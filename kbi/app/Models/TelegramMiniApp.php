@@ -90,10 +90,41 @@ class TelegramMiniApp extends TenantModel
     }
 
     /**
+     * True for restaurant, café, and beverage businesses where the Telegram Mini App
+     * automatically combines Digital Menu items (`show_on_menu = true`) together with
+     * regular catalog products (`show_on_menu = false`) in one unified storefront.
+     */
+    public static function isFoodOrCafe(Business $business): bool
+    {
+        $business->loadMissing('type');
+        $key = strtolower((string) ($business->type?->key ?? ''));
+
+        if (in_array($key, ['restaurant', 'beverage', 'cafe', 'coffee'], true)) {
+            return true;
+        }
+
+        return $business->hasCapability('menu') && $business->hasCapability('kitchen');
+    }
+
+    /**
+     * Whether this Mini App shows all active non-archived products (combining both
+     * Digital Menu items and regular shop products). Always true for Restaurant & Café
+     * businesses, or whenever the owner enables `show_all_products`.
+     */
+    public function includesAllProducts(?Business $business = null): bool
+    {
+        if ((bool) $this->show_all_products) {
+            return true;
+        }
+
+        $b = $business ?? $this->business;
+
+        return $b !== null && self::isFoodOrCafe($b);
+    }
+
+    /**
      * True when APP_URL is a temporary tunnel (e.g. *.trycloudflare.com) or local address
-     * whose hostname changes on every restart. On ephemeral hosts, @BotFather's static
-     * `?startapp=` Main Mini App URL would point to a stale dead tunnel after restart,
-     * so we automatically use the live webhook deep link (`?start=shop_<slug>`) instead.
+     * whose hostname changes on every restart.
      */
     public static function isEphemeralHost(?string $url = null): bool
     {
@@ -106,11 +137,8 @@ class TelegramMiniApp extends TenantModel
     }
 
     /**
-     * Direct Telegram Mini App URL that opens the shop Mini App immediately on click
-     * (no bot chat welcome screen, no extra tap).
-     *
-     * Automatically disabled on ephemeral `*.trycloudflare.com` quick tunnels so
-     * links never break after restarting `./host.sh`.
+     * Direct Telegram Mini App URL that opens the shop Mini App immediately inside
+     * the KBI Display Bot on click (NOT an external website, NO Start or Open button tap).
      *
      * Supports both:
      *  - Named Mini App (`/newapp` short name): https://t.me/<bot>/<short>?startapp=shop_<slug>
@@ -118,10 +146,6 @@ class TelegramMiniApp extends TenantModel
      */
     public function directMiniAppUrl(?Business $business = null): ?string
     {
-        if (self::isEphemeralHost()) {
-            return null;
-        }
-
         $bot = self::hostBotUsername();
         $slug = ($business ?? $this->business)?->slug;
         if ($bot === '' || ! $slug) {
@@ -140,7 +164,7 @@ class TelegramMiniApp extends TenantModel
         return null;
     }
 
-    /** Universal Customer Display Bot deep link that always works without /newapp setup. */
+    /** Universal Customer Display Bot deep link fallback (`/start shop_<slug>`). */
     public function sharedBotLink(?Business $business = null): ?string
     {
         $bot = self::hostBotUsername();
@@ -163,31 +187,18 @@ class TelegramMiniApp extends TenantModel
     }
 
     /**
-     * Primary link to share with customers:
+     * Primary Telegram link to share with customers:
      *  1. Owner's own white-label @BotFather bot, if connected.
-     *  2. On an ephemeral HTTPS quick tunnel (`*.trycloudflare.com`): the live non-fixed
-     *     direct shop URL (`https://<tunnel>/tg/shop/<slug>`) so customers open the shop
-     *     directly in 1 tap without clicking Start while testing (auto-updates on restart).
-     *  3. On a permanent domain: the fixed 1-tap Telegram Mini App link (`?startapp=shop_<slug>`)
-     *     that opens directly inside the Display Bot without clicking Start.
-     *  4. Fallback: shared Display Bot link (`?start=shop_<slug>`) or web shop URL.
+     *  2. Direct Telegram Mini App link (`https://t.me/<display_bot>?startapp=shop_<slug>`)
+     *     that launches straight into the Mini App inside Telegram (no website, no Start tap).
+     *  3. Fallback: Display Bot `/start` deep link or web shop URL.
      */
     public function primaryShareUrl(?Business $business = null): string
     {
         $b = $business ?? $this->business;
 
-        if ($custom = $this->customBotLink()) {
-            return $custom;
-        }
-
-        if (self::isEphemeralHost()) {
-            $liveShopUrl = route('telegram.shop', $b->slug);
-            if (str_starts_with($liveShopUrl, 'https://')) {
-                return $liveShopUrl;
-            }
-        }
-
-        return $this->directMiniAppUrl($b)
+        return $this->customBotLink()
+            ?? $this->directMiniAppUrl($b)
             ?? $this->sharedBotLink($b)
             ?? route('telegram.shop', $b->slug);
     }

@@ -202,7 +202,7 @@
                         <section class="bg-white rounded-2xl border border-line p-4 space-y-3">
                             <div class="flex items-center justify-between gap-2">
                                 <p class="font-semibold text-[15px]">{{ __('Customer Shop Link') }}</p>
-                                <span class="text-xs text-muted" x-text="!activeBusiness.mini_app.has_custom_bot && activeBusiness.is_ephemeral_host ? @js(__('Live test link')) : activeBusiness.host_bot"></span>
+                                <span class="text-xs text-muted" x-text="activeBusiness.host_bot"></span>
                             </div>
                             <div class="rounded-xl bg-mist px-3 py-2.5 text-xs font-medium break-all select-all" x-text="activeBusiness.links.primary"></div>
                             <div class="grid grid-cols-2 gap-2">
@@ -258,7 +258,12 @@
                                         <div class="h-12 w-12 rounded-xl bg-mist grid place-items-center text-sm font-semibold text-muted shrink-0" x-text="(p.name_en || 'P')[0].toUpperCase()"></div>
                                     </template>
                                     <div class="flex-1 min-w-0">
-                                        <p class="text-sm font-semibold truncate" :class="!p.is_available && 'text-muted line-through'" x-text="locale === 'km' && p.name_km ? p.name_km : p.name_en"></p>
+                                        <div class="flex items-center gap-1.5">
+                                            <p class="text-sm font-semibold truncate" :class="!p.is_available && 'text-muted line-through'" x-text="locale === 'km' && p.name_km ? p.name_km : p.name_en"></p>
+                                            <template x-if="activeBusiness.is_food_or_cafe">
+                                                <span class="shrink-0 rounded-full bg-mist px-1.5 py-0.5 text-[10px] font-medium text-muted" x-text="p.show_on_menu ? @js(__('Menu')) : @js(__('Product'))"></span>
+                                            </template>
+                                        </div>
                                         <p class="text-xs text-muted tabular-nums" x-text="p.price_formatted + (p.category_name ? ' · ' + p.category_name : '')"></p>
                                     </div>
                                     <template x-if="activeBusiness.can_manage_products">
@@ -297,13 +302,24 @@
                                 </label>
                             </div>
 
-                            <label class="flex items-center justify-between gap-4 pt-1 border-t border-line cursor-pointer">
-                                <span>
-                                    <span class="block text-sm font-medium">{{ __('Show all products') }}</span>
-                                    <span class="block text-xs text-muted">{{ __('Off = only items marked “On menu”.') }}</span>
-                                </span>
-                                <input type="checkbox" x-model="settingsForm.show_all_products" class="checkbox">
-                            </label>
+                            <template x-if="activeBusiness.is_food_or_cafe">
+                                <div class="flex items-center justify-between gap-4 pt-1 border-t border-line">
+                                    <span>
+                                        <span class="block text-sm font-medium">{{ __('Digital menu + products combined') }}</span>
+                                        <span class="block text-xs text-muted">{{ __('Restaurants & cafés automatically show both menu items and shop products.') }}</span>
+                                    </span>
+                                    <span class="badge badge-positive shrink-0">{{ __('Auto') }}</span>
+                                </div>
+                            </template>
+                            <template x-if="!activeBusiness.is_food_or_cafe">
+                                <label class="flex items-center justify-between gap-4 pt-1 border-t border-line cursor-pointer">
+                                    <span>
+                                        <span class="block text-sm font-medium">{{ __('Show all products') }}</span>
+                                        <span class="block text-xs text-muted">{{ __('Off = only items marked “On menu”.') }}</span>
+                                    </span>
+                                    <input type="checkbox" x-model="settingsForm.show_all_products" class="checkbox">
+                                </label>
+                            </template>
 
                             <div class="grid grid-cols-2 gap-3 pt-1 border-t border-line">
                                 <label class="block">
@@ -434,7 +450,7 @@
                         </template>
                     </div>
                     <label class="flex items-center justify-between py-1 cursor-pointer">
-                        <span class="text-sm">{{ __('Visible on Mini App') }}</span>
+                        <span class="text-sm" x-text="activeBusiness?.is_food_or_cafe ? @js(__('Include in QR Digital Menu')) : @js(__('Visible on Mini App'))"></span>
                         <input type="checkbox" x-model="productForm.show_on_menu" class="checkbox">
                     </label>
                     <button type="submit" class="btn btn-primary w-full" :disabled="busy">

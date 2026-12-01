@@ -288,13 +288,8 @@ if [[ -n "$BOT_USER" ]]; then
 fi
 if [[ -n "$DISPLAY_USER" ]]; then
     echo "  Customer Shop Bot:  https://t.me/${DISPLAY_USER}"
-    if [[ "$IS_EPHEMERAL" -eq 1 && "$PUBLIC_URL" == https://* ]]; then
-        echo "  Direct Shop Link:   ${PUBLIC_URL}/tg/shop/sokha-cafe"
-    elif [[ "$IS_EPHEMERAL" -eq 1 ]]; then
-        echo "  Demo Shop Link:     https://t.me/${DISPLAY_USER}?start=shop_sokha-cafe"
-    else
-        echo "  Direct Shop Link:   https://t.me/${DISPLAY_USER}?startapp=shop_sokha-cafe"
-    fi
+    echo "  Direct Mini App:    https://t.me/${DISPLAY_USER}?startapp=shop_sokha-cafe"
+    echo "  BotFather Launch:   ${PUBLIC_URL}/tg/launch"
 fi
 if [[ "$WITH_DOCKER" -eq 1 ]]; then
     echo "  Docker AI Studio:   http://localhost:8765"
@@ -307,13 +302,12 @@ echo "          $QUEUE_LOG"
 if [[ "$PUBLIC_URL" == https://*.trycloudflare.com ]]; then
     echo "          $TUNNEL_LOG"
     echo ""
-    echo "  Quick Tunnel Testing Mode (Non-Fixed Direct Link):"
-    echo "    • Shop links use the live tunnel URL (${PUBLIC_URL}/tg/shop/<slug>)"
-    echo "      so customers open directly in 1 tap (no Start click) during testing."
-    echo "    • Both bot webhooks, bottom Menu Buttons, and open chat links/buttons"
-    echo "      auto-refresh to the new tunnel URL on every ./host.sh restart."
-    echo "    • When you move to a permanent domain (--url https://yourdomain.com),"
-    echo "      shop links automatically become fixed: https://t.me/${DISPLAY_USER}?startapp=shop_<slug>"
+    echo "  Direct Telegram Mini App Setup (1-Tap inside @${DISPLAY_USER}):"
+    echo "    • Link: https://t.me/${DISPLAY_USER}?startapp=shop_<slug>"
+    echo "    • Set Main Mini App URL in @BotFather (/mybots → @${DISPLAY_USER} →"
+    echo "      Bot Settings → Configure Mini App) to: ${PUBLIC_URL}/tg/launch"
+    echo "    • Tip: When you add a permanent domain (--url https://yourdomain.com),"
+    echo "      you only set that @BotFather URL once and it stays fixed forever."
 fi
 echo ""
 echo "  Press Ctrl+C to stop all services cleanly."

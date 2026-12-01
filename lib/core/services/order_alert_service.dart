@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../i18n/strings.dart';
+import '../theme/angkor_theme.dart';
 
 /// Rings and notifies when a customer orders from the digital menu — like a
 /// real ordering app.
@@ -63,8 +64,10 @@ class OrderAlertService {
           ?.createNotificationChannel(const AndroidNotificationChannel(
             _channelId,
             'New orders',
-            description: 'Orders from your digital menu',
-            importance: Importance.high,
+            description: 'Live alerts for Telegram Mini App & Digital Menu orders',
+            importance: Importance.max,
+            playSound: true,
+            enableVibration: true,
           ));
       // Opened by tapping a notification while the app was closed.
       final launch = await _plugin.getNotificationAppLaunchDetails();
@@ -106,36 +109,54 @@ class OrderAlertService {
     required String title,
     required String body,
     required bool foreground,
+    String? channelLabel,
+    String? amount,
   }) async {
     if (foreground) {
-      HapticFeedback.mediumImpact();
+      HapticFeedback.heavyImpact();
+      Future<void>.delayed(
+        const Duration(milliseconds: 140),
+        HapticFeedback.mediumImpact,
+      );
       if (soundOn.value) await playChime();
       return;
     }
-    final info = title.trim().isEmpty
+    final header = channelLabel != null && channelLabel.trim().isNotEmpty
+        ? '${S.fullAppName} · ${channelLabel.trim()}'
+        : S.fullAppName;
+    final headline = amount != null && amount.trim().isNotEmpty
+        ? '$title · $amount'
+        : title;
+    final info = headline.trim().isEmpty
         ? body
-        : (body.trim().isEmpty ? title : '$title\n$body');
+        : (body.trim().isEmpty ? headline : '$headline\n$body');
     try {
       await _plugin.show(
         id: _nextId++,
-        title: S.fullAppName,
+        title: header,
         body: info,
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             _channelId,
             'New orders',
-            channelDescription: 'Orders from your digital menu',
-            importance: Importance.high,
-            priority: Priority.high,
+            channelDescription:
+                'Live alerts for Telegram Mini App & Digital Menu orders',
+            importance: Importance.max,
+            priority: Priority.max,
             category: AndroidNotificationCategory.message,
+            color: AngkorTheme.emeraldDeep,
             playSound: soundOn.value,
-            ticker: S.fullAppName,
+            enableVibration: true,
+            ticker: header,
+            subText: channelLabel,
             styleInformation: BigTextStyleInformation(
               info,
-              contentTitle: S.fullAppName,
+              contentTitle: header,
+              summaryText: amount,
             ),
           ),
           iOS: DarwinNotificationDetails(
+            subtitle: channelLabel,
             presentAlert: true,
             presentBanner: true,
             presentList: true,

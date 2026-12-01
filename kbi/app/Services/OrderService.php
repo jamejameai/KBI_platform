@@ -14,6 +14,7 @@ use App\Models\OrderItemModifier;
 use App\Models\OrderStatusHistory;
 use App\Models\ProductVariant;
 use App\Models\StockLevel;
+use App\Models\TelegramMiniApp;
 use App\Models\User;
 use App\Support\Money;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -202,8 +203,9 @@ class OrderService
             throw ValidationException::withMessages(['items' => __('Too many items in one order.')]);
         }
         $public = $channel !== 'pos';
+        $miniApp = $channel === 'telegram' ? $b->telegramMiniApp()->withoutGlobalScopes()->first() : null;
         $requireMenuFlag = $channel === 'telegram'
-            ? ! (bool) $b->telegramMiniApp()->withoutGlobalScopes()->value('show_all_products')
+            ? ! ($miniApp ? $miniApp->includesAllProducts($b) : (! $b->hasCapability('menu') || TelegramMiniApp::isFoodOrCafe($b)))
             : $public;
         $lines = [];
         foreach (array_values($items) as $i => $item) {

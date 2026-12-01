@@ -84,8 +84,8 @@ class S {
   String get noNotifications =>
       _t('មិនទាន់មានការជូនដំណឹងទេ', 'No notifications yet');
   String get noNotificationsBody => _t(
-      'ពេលអតិថិជនកុម្ម៉ង់តាមកូដ QR វានឹងបង្ហាញនៅទីនេះ។',
-      'When a customer orders by QR code, it shows up here.');
+      'ពេលអតិថិជនកុម្ម៉ង់តាម Telegram Mini App ឬកូដ QR វានឹងបង្ហាញនៅទីនេះ។',
+      'When a customer orders from your Telegram Mini App or QR menu, it shows up here.');
   String get orderSound => _t('សំឡេងការកុម្ម៉ង់ថ្មី', 'Sound for new orders');
   String get orderSoundHelp => _t(
       'រោទ៍ពេលអតិថិជនកុម្ម៉ង់ ទោះបីទូរសព្ទដាក់ស្ងាត់ក៏ដោយ។',
@@ -95,6 +95,19 @@ class S {
   String get earlierSection => _t('មុននេះ', 'Earlier');
   String unreadNotifications(int n) =>
       _t('ការជូនដំណឹងថ្មី $n', '$n new notification${n == 1 ? '' : 's'}');
+  String get kbiLiveOrders =>
+      _t('ការជូនដំណឹង Telegram និងអនឡាញ', 'KBI Live Order Alerts');
+  String get kbiLiveOrdersHint => _t(
+      'ភ្ជាប់គណនី KBI ដើម្បីទទួលសំឡេងរោទ៍ពេលមានការកុម្ម៉ង់ថ្មីពី Telegram Mini App។',
+      'Connect your KBI account to hear instant alerts from Telegram Mini App & QR orders.');
+  String get connectKbiServer => _t('ភ្ជាប់គណនី KBI', 'Connect KBI');
+  String get kbiServerUrl => _t('តំណម៉ាស៊ីនមេ KBI (HTTPS)', 'KBI Server URL');
+  String get kbiEmail => _t('អ៊ីមែលគណនី KBI', 'KBI Email');
+  String get kbiPassword => _t('ពាក្យសម្ងាត់', 'Password');
+  String get kbiDisconnect => _t('ផ្តាច់', 'Disconnect');
+  String get kbiLiveActive => _t('កំពុងភ្ជាប់ផ្ទាល់', 'Live alerts active');
+  String get kbiConnecting => _t('កំពុងភ្ជាប់…', 'Connecting…');
+  String get acceptNow => _t('ទទួលភ្លាម', 'Accept');
   String get shopInfoShort => _t('ព័ត៌មានហាង', 'Shop info');
   String get aiSettingsShort => _t('ការកំណត់ AI', 'AI settings');
 

@@ -97,13 +97,23 @@
                         <input type="checkbox" wire:model="form.is_enabled" class="checkbox" @disabled(! $allowed)>
                     </label>
 
-                    <label class="flex items-center justify-between gap-4 py-3 cursor-pointer">
-                        <span>
-                            <span class="block text-[15px] font-medium">{{ __('Show all active products') }}</span>
-                            <span class="block text-[13px] text-muted">{{ __('When off, only products marked “On menu” appear in Telegram.') }}</span>
-                        </span>
-                        <input type="checkbox" wire:model="form.show_all_products" class="checkbox">
-                    </label>
+                    @if ($isFoodOrCafe)
+                        <div class="flex items-center justify-between gap-4 py-3">
+                            <span>
+                                <span class="block text-[15px] font-medium">{{ __('Digital menu + products combined') }}</span>
+                                <span class="block text-[13px] text-muted">{{ __('Restaurants & cafés automatically show both menu items and shop products.') }}</span>
+                            </span>
+                            <span class="badge badge-positive shrink-0">{{ __('Auto') }}</span>
+                        </div>
+                    @else
+                        <label class="flex items-center justify-between gap-4 py-3 cursor-pointer">
+                            <span>
+                                <span class="block text-[15px] font-medium">{{ __('Show all active products') }}</span>
+                                <span class="block text-[13px] text-muted">{{ __('When off, only products marked “On menu” appear in Telegram.') }}</span>
+                            </span>
+                            <input type="checkbox" wire:model="form.show_all_products" class="checkbox">
+                        </label>
+                    @endif
 
                     <label class="flex items-center justify-between gap-4 py-3 cursor-pointer">
                         <span>
@@ -176,12 +186,6 @@
                                 <p class="font-medium break-all">{{ $directMiniAppUrl }}</p>
                                 <button type="button" class="text-xs underline underline-offset-4" @click="navigator.clipboard.writeText(@js($directMiniAppUrl)); copied = 'd'" x-text="copied === 'd' ? @js(__('Copied')) : @js(__('Copy link'))"></button>
                             </div>
-                        @elseif ($isEphemeralHost)
-                            <div>
-                                <p class="text-xs text-muted">{{ __('Direct shop link (live test)') }}</p>
-                                <p class="font-medium break-all">{{ $shopWebUrl }}</p>
-                                <button type="button" class="text-xs underline underline-offset-4" @click="navigator.clipboard.writeText(@js($shopWebUrl)); copied = 'w'" x-text="copied === 'w' ? @js(__('Copied')) : @js(__('Copy link'))"></button>
-                            </div>
                         @endif
                         @if ($sharedBotUrl)
                             <div>
@@ -190,13 +194,11 @@
                                 <button type="button" class="text-xs underline underline-offset-4" @click="navigator.clipboard.writeText(@js($sharedBotUrl)); copied = 's'" x-text="copied === 's' ? @js(__('Copied')) : @js(__('Copy link'))"></button>
                             </div>
                         @endif
-                        @if (! $isEphemeralHost || $directMiniAppUrl)
-                            <div>
-                                <p class="text-xs text-muted">{{ __('Mini App URL') }}</p>
-                                <p class="font-medium break-all">{{ $shopWebUrl }}</p>
-                                <button type="button" class="text-xs underline underline-offset-4" @click="navigator.clipboard.writeText(@js($shopWebUrl)); copied = 'w'" x-text="copied === 'w' ? @js(__('Copied')) : @js(__('Copy link'))"></button>
-                            </div>
-                        @endif
+                        <div>
+                            <p class="text-xs text-muted">{{ __('Mini App URL') }}</p>
+                            <p class="font-medium break-all">{{ $shopWebUrl }}</p>
+                            <button type="button" class="text-xs underline underline-offset-4" @click="navigator.clipboard.writeText(@js($shopWebUrl)); copied = 'w'" x-text="copied === 'w' ? @js(__('Copied')) : @js(__('Copy link'))"></button>
+                        </div>
                     </div>
                 </div>
             </section>

@@ -232,4 +232,45 @@ class FinanceTest extends TestCase
         $this->posSale($b, $owner, [['variant_id' => $v->id, 'quantity' => 1]]);
         $this->assertTrue($this->summary($b)['cost_data_incomplete']);
     }
+
+    public function test_chart_series_adapts_granularity_and_channel_breakdown_matches_sales(): void
+    {
+        [$b, $owner] = $this->makeBusiness();
+        $v = $this->product($b, $owner, '4.00', '1.50');
+        $this->posSale($b, $owner, [['variant_id' => $v->id, 'quantity' => 2]]);
+
+        $reports = app(ReportService::class);
+
+        [$fDay, $tDay] = ReportService::period('today');
+        $hourly = $reports->chartSeries($b, $fDay, $tDay);
+        $this->assertSame('hourly', $hourly['granularity']);
+        $this->assertCount(24, $hourly['points']);
+        $this->assertSame(800, array_sum(array_column($hourly['points'], 'revenue')));
+        $this->assertSame(1, array_sum(array_column($hourly['points'], 'orders')));
+
+        [$fWeek, $tWeek] = ReportService::period('last_7_days');
+        $daily = $reports->chartSeries($b, $fWeek, $tWeek);
+        $this->assertSame('daily', $daily['granularity']);
+        $this->assertCount(7, $daily['points']);
+        $this->assertSame(800, array_sum(array_column($daily['points'], 'revenue')));
+
+        [$f90, $t90] = ReportService::period('last_90_days');
+        $weekly = $reports->chartSeries($b, $f90, $t90);
+        $this->assertSame('weekly', $weekly['granularity']);
+        $this->assertSame(800, array_sum(array_column($weekly['points'], 'revenue')));
+
+        [$fYear, $tYear] = [now()->subDays(220)->startOfDay(), now()->endOfDay()];
+        $monthly = $reports->chartSeries($b, $fYear, $tYear);
+        $this->assertSame('monthly', $monthly['granularity']);
+        $this->assertSame(800, array_sum(array_column($monthly['points'], 'revenue')));
+
+        $channels = $reports->channelBreakdown($b, $fDay, $tDay);
+        $this->assertCount(1, $channels);
+        $this->assertSame('pos', $channels[0]['channel']);
+        $this->assertSame(800, $channels[0]['revenue']);
+
+        [$pFrom, $pTo] = ReportService::previousPeriod($fWeek, $tWeek);
+        $this->assertSame(7, (int) $pFrom->copy()->startOfDay()->diffInDays($pTo->copy()->startOfDay()) + 1);
+        $this->assertTrue($pTo->lt($fWeek));
+    }
 }

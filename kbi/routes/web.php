@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\MobileOrderController;
 use App\Http\Controllers\ApkDownloadController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\FileController;
@@ -88,9 +89,13 @@ Route::prefix('app')->name('app.')->middleware(['auth', 'tenant'])->group(functi
 
     Route::middleware('can.do:orders.view')->group(function () {
         Route::get('/orders', Portal\Orders\Index::class)->name('orders');
+        Route::get('/orders/alerts', [MobileOrderController::class, 'portalAlerts'])->name('orders.alerts');
         Route::get('/orders/{order}', Portal\Orders\Show::class)->name('orders.show');
         Route::get('/orders/{order}/receipt', ReceiptController::class)->name('orders.receipt');
     });
+    Route::post('/orders/{order}/quick-accept', [MobileOrderController::class, 'portalQuickAccept'])
+        ->middleware('can.do:orders.manage')
+        ->name('orders.quick_accept');
     Route::get('/kitchen', Portal\Kitchen::class)->middleware(['can.do:kitchen.view', 'capability:kitchen'])->name('kitchen');
 
     Route::middleware('can.do:expenses.view')->group(function () {

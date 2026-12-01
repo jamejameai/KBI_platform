@@ -10,7 +10,7 @@
 
     <div class="flex flex-wrap gap-2 mb-5 no-print">
         <select wire:model.live="period" class="input !h-10 w-auto" aria-label="{{ __('Period') }}">
-            @foreach (['today' => __('Today'), 'yesterday' => __('Yesterday'), 'this_week' => __('This week'), 'last_7_days' => __('Last 7 days'), 'last_30_days' => __('Last 30 days'), 'this_month' => __('This month'), 'last_month' => __('Last month'), 'custom' => __('Custom range')] as $k => $label)
+            @foreach (['today' => __('Today'), 'yesterday' => __('Yesterday'), 'this_week' => __('This week'), 'last_7_days' => __('Last 7 days'), 'last_30_days' => __('Last 30 days'), 'last_90_days' => __('Last 90 days'), 'this_month' => __('This month'), 'last_month' => __('Last month'), 'this_year' => __('This year'), 'custom' => __('Custom range')] as $k => $label)
                 <option value="{{ $k }}">{{ $label }}</option>
             @endforeach
         </select>
@@ -22,16 +22,20 @@
 
     <div wire:loading.class="opacity-60" class="transition-opacity space-y-4">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <x-stat :label="__('Net revenue')" :value="money($s['net_revenue'])" :hint="__(':n orders · avg :a', ['n' => $s['orders'], 'a' => money($s['avg_order'])])" />
-            <x-stat :label="__('Gross profit (est.)')" :value="money($s['gross_profit'])" :tone="$s['gross_profit'] < 0 ? 'negative' : null" />
-            <x-stat :label="__('Expenses')" :value="money($s['expenses'])" />
-            <x-stat :label="__('Net profit (est.)')" :value="money($s['net_profit'])" :tone="$s['net_profit'] < 0 ? 'negative' : ($s['net_profit'] > 0 ? 'positive' : null)" />
+            <x-stat :label="__('Net revenue')" :value="money($s['net_revenue'])" tone="positive" :hint="__(':n orders · avg :a', ['n' => $s['orders'], 'a' => money($s['avg_order'])])" />
+            <x-stat :label="__('Gross profit (est.)')" :value="money($s['gross_profit'])" :tone="$s['gross_profit'] < 0 ? 'negative' : 'positive'" />
+            <x-stat :label="__('Expenses')" :value="money($s['expenses'])" tone="positive" />
+            <x-stat :label="__('Net profit (est.)')" :value="money($s['net_profit'])" :tone="$s['net_profit'] < 0 ? 'negative' : 'positive'" />
         </div>
 
-        <section class="card card-pad">
-            <h2 class="section-title">{{ __('Revenue and expenses by day') }}</h2>
-            <x-chart-bars class="mt-5" :series="$series" :height="200" />
-        </section>
+        <x-chart-line
+            :chart="$chart"
+            :currency="$b->base_currency"
+            :height="224"
+            :period-expenses="$s['expenses']"
+            :title="__('Revenue and expenses')"
+            :subtitle="local_time($fromDate, 'j M Y').' – '.local_time($toDate, 'j M Y')"
+        />
 
         <div class="grid lg:grid-cols-2 gap-4 items-start">
             <section class="card card-pad">

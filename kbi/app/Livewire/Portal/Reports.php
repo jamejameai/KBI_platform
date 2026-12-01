@@ -33,7 +33,7 @@ class Reports extends Component
     public function render(ReportService $reports)
     {
         $b = $this->business();
-        $valid = ['today', 'yesterday', 'this_week', 'last_7_days', 'last_30_days', 'this_month', 'last_month', 'custom'];
+        $valid = ['today', 'yesterday', 'this_week', 'last_7_days', 'last_30_days', 'last_90_days', 'this_month', 'last_month', 'this_year', 'custom'];
         $period = in_array($this->period, $valid, true) ? $this->period : 'this_month';
         if ($period === 'custom' && (! strtotime($this->from) || ! strtotime($this->to) || $this->from > $this->to)) {
             $period = 'this_month';
@@ -45,10 +45,12 @@ class Reports extends Component
         $branchIds = $this->branchIds();
 
         return view('livewire.portal.reports', [
+            'b' => $b,
             's' => $reports->summary($b, $from, $to, $branchIds),
             'series' => $reports->dailySeries($b, $from, $to, $branchIds),
+            'chart' => $reports->chartSeries($b, $from, $to, $branchIds),
             'top' => $reports->topProducts($b, $from, $to, in_array($this->rank, ['revenue', 'quantity', 'profit'], true) ? $this->rank : 'revenue', 10, $branchIds),
-            'methods' => $reports->paymentMethods($b, $from, $to),
+            'methods' => $reports->paymentMethods($b, $from, $to, $branchIds),
             'branches' => $b->branches()->count() > 1 ? $reports->branchBreakdown($b, $from, $to) : [],
             'expenseCats' => Expense::query()->whereNull('voided_at')->whereBetween('spent_on', [$from->toDateString(), $to->toDateString()])
                 ->leftJoin('expense_categories', 'expense_categories.id', '=', 'expenses.expense_category_id')

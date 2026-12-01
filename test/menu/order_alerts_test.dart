@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:angkor_business/app_scope.dart';
+import 'package:angkor_business/core/services/kbi_order_bridge.dart';
 import 'package:angkor_business/core/services/order_alert_service.dart';
 import 'package:angkor_business/core/theme/angkor_theme.dart';
 import 'package:angkor_business/data/store.dart';
@@ -189,5 +190,79 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(find.text('2× Latte · \$4.50'), findsNothing);
+  });
+
+  testWidgets('modern Telegram order toast supports 1-tap Accept and channel pill',
+      (tester) async {
+    var accepted = 0;
+    await tester.pumpWidget(MaterialApp(
+      theme: AngkorTheme.themeFor(isKm: false),
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => OrderToast.show(
+              context,
+              title: 'New order #012 · Takeaway · Sophea',
+              subtitle: '2× Matcha Latte · \$7.00',
+              channelLabel: 'Telegram',
+              amount: '\$7.00',
+              isTelegram: true,
+              acceptLabel: 'Accept',
+              onAccept: () => accepted++,
+              onTap: () {},
+            ),
+            child: const Text('trigger'),
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('trigger'));
+    await tester.pumpAndSettle();
+    expect(find.text('Telegram'), findsOneWidget);
+    expect(find.text('Accept'), findsOneWidget);
+    await tester.tap(find.text('Accept'));
+    await tester.pumpAndSettle();
+    expect(accepted, 1);
+    expect(find.text('New order #012 · Takeaway · Sophea'), findsNothing);
+  });
+
+  test('KbiOrderBridge parses synced Laravel Telegram orders cleanly', () {
+    final m = sampleMenu();
+    final arrivals = m.upsertRemoteOrders([
+      {
+        'id': 'kbi_42',
+        'number': 42,
+        'source': 'telegram',
+        'fulfillment': 'takeaway',
+        'status': 'newOrder',
+        'paymentStatus': 'unpaid',
+        'idempotencyKey': 'tg_sync_key_0001',
+        'customerName': 'Dara',
+        'customerPhone': '012999888',
+        'note': 'Less ice',
+        'createdAt': '2026-12-01T06:00:00Z',
+        'updatedAt': '2026-12-01T06:00:00Z',
+        'history': [
+          {'status': 'newOrder', 'at': '2026-12-01T06:00:00Z'},
+        ],
+        'lines': [
+          {
+            'itemId': 'kbi_p_1',
+            'name': {'en': 'Iced Latte', 'km': 'ឡាតេទឹកកក'},
+            'basePriceCents': 250,
+            'quantity': 2,
+            'note': '',
+            'options': [],
+          },
+        ],
+      },
+    ]);
+    expect(arrivals, 1);
+    final o = m.orderByRemoteId('kbi_42')!;
+    expect(o.source, OrderSource.telegram);
+    expect(o.totalCents, 500);
+    expect(KbiOrderBridge.isKbiOrder(o), isTrue);
+    expect(KbiOrderBridge.parseKbiOrderId(o), 42);
   });
 }

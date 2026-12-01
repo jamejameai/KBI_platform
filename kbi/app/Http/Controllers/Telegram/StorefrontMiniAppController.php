@@ -87,7 +87,8 @@ class StorefrontMiniAppController extends Controller
             abort(response()->view('telegram.unavailable', ['business' => $business], 404));
         }
 
-        $showAll = $miniApp ? $miniApp->show_all_products : ! $business->hasCapability('menu');
+        $isFoodOrCafe = TelegramMiniApp::isFoodOrCafe($business);
+        $showAll = $miniApp ? $miniApp->includesAllProducts($business) : (! $business->hasCapability('menu') || $isFoodOrCafe);
 
         $categories = ProductCategory::withoutGlobalScopes()
             ->where('business_id', $business->id)
@@ -123,6 +124,7 @@ class StorefrontMiniAppController extends Controller
             'description' => $pick($p, 'description'),
             'image' => $p->imageUrl(),
             'available' => $p->is_available,
+            'on_menu' => (bool) $p->show_on_menu,
             'variants' => $p->variants->map(fn ($v) => [
                 'id' => $v->id,
                 'name' => $v->is_default && $p->variants->count() === 1 ? '' : $pick($v),
@@ -144,6 +146,9 @@ class StorefrontMiniAppController extends Controller
         ])->values()->all();
 
         $menuCollection = collect($menu);
+        $hasCombinedCatalog = $isFoodOrCafe
+            && $menuCollection->contains('on_menu', true)
+            && $menuCollection->contains('on_menu', false);
         $cats = $categories
             ->filter(fn ($c) => $menuCollection->contains('category', $c->id))
             ->map(fn ($c) => ['id' => $c->id, 'name' => $pick($c)])
@@ -160,6 +165,8 @@ class StorefrontMiniAppController extends Controller
             'miniApp' => $miniApp,
             'preview' => ! $isLive && $isMember,
             'canOrder' => $isLive && count($fulfillments) > 0,
+            'isFoodOrCafe' => $isFoodOrCafe,
+            'hasCombinedCatalog' => $hasCombinedCatalog,
             'menu' => $menu,
             'cats' => $cats->all(),
             'fulfillments' => $fulfillments,

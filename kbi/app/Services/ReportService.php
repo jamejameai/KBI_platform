@@ -39,11 +39,23 @@ class ReportService
             'this_week' => [$now->copy()->startOfWeek(Carbon::MONDAY), $now->copy()->endOfDay()],
             'last_7_days' => [$now->copy()->subDays(6)->startOfDay(), $now->copy()->endOfDay()],
             'last_30_days' => [$now->copy()->subDays(29)->startOfDay(), $now->copy()->endOfDay()],
+            'last_90_days' => [$now->copy()->subDays(89)->startOfDay(), $now->copy()->endOfDay()],
             'this_month' => [$now->copy()->startOfMonth(), $now->copy()->endOfDay()],
             'last_month' => [$now->copy()->subMonthNoOverflow()->startOfMonth(), $now->copy()->subMonthNoOverflow()->endOfMonth()],
+            'this_year' => [$now->copy()->startOfYear(), $now->copy()->endOfDay()],
             'custom' => [Carbon::parse($from ?? $now)->startOfDay(), Carbon::parse($to ?? $now)->endOfDay()],
             default => throw new \InvalidArgumentException('Unknown period'),
         };
+    }
+
+    /** Equal-length period immediately preceding [$from, $to] for delta comparisons. */
+    public static function previousPeriod(Carbon $from, Carbon $to): array
+    {
+        $days = (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1;
+        $prevTo = $from->copy()->subDay()->endOfDay();
+        $prevFrom = $prevTo->copy()->subDays(max(0, $days - 1))->startOfDay();
+
+        return [$prevFrom, $prevTo];
     }
 
     private function orders(Business $b, Carbon $from, Carbon $to, ?array $branchIds)
@@ -64,10 +76,13 @@ class ReportService
         $refunds = (int) (clone $refundQ)->sum('amount_minor');
         $costReversed = (int) (clone $refundQ)->sum('cost_reversed_minor');
 
-        $expenses = (int) Expense::withoutGlobalScopes()->where('business_id', $b->id)->whereNull('voided_at')
+        $expAgg = Expense::withoutGlobalScopes()->where('business_id', $b->id)->whereNull('voided_at')
             ->whereBetween('spent_on', [$from->toDateString(), $to->toDateString()])
             ->when($branchIds, fn ($q) => $q->where(fn ($q) => $q->whereIn('branch_id', $branchIds)->orWhereNull('branch_id')))
-            ->sum('base_amount_minor');
+            ->selectRaw('COUNT(*) c, COALESCE(SUM(base_amount_minor),0) s')
+            ->first();
+        $expenses = (int) $expAgg->s;
+        $expenseCount = (int) $expAgg->c;
 
         $revenue = (int) $agg->t - (int) $agg->tx;
         $netRevenue = $revenue - $refunds;
@@ -96,6 +111,7 @@ class ReportService
             'cogs' => $cogs,
             'gross_profit' => $gross,
             'expenses' => $expenses,
+            'expense_count' => $expenseCount,
             'net_profit' => $gross - $expenses,
             'avg_order' => $agg->c ? intdiv($revenue, (int) $agg->c) : 0,
             'cash_in' => (int) $ledger->cin,
@@ -122,6 +138,147 @@ class ReportService
         return $out;
     }
 
+    /**
+     * Adaptive revenue, expenses and order series for analyst line charts:
+     * hourly for a single day, daily up to 45 days, weekly up to 180 days, monthly beyond.
+     *
+     * @return array{granularity: 'hourly'|'daily'|'weekly'|'monthly', points: list<array{key: string, date: string, end_date?: string, hour?: int, revenue: int, expenses: int, orders: int}>}
+     */
+    public function chartSeries(Business $b, Carbon $from, Carbon $to, ?array $branchIds = null): array
+    {
+        $daySpan = (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1;
+
+        if ($daySpan <= 1) {
+            $tz = (string) config('app.timezone', 'UTC');
+            $buckets = [];
+            for ($h = 0; $h < 24; $h++) {
+                $buckets[$h] = ['revenue' => 0, 'orders' => 0];
+            }
+            $rows = $this->orders($b, $from, $to, $branchIds)->get(['orders.completed_at', 'orders.total_minor', 'orders.tax_minor']);
+            foreach ($rows as $row) {
+                $hour = (int) Carbon::parse($row->completed_at)->timezone($tz)->format('G');
+                $buckets[$hour]['revenue'] += (int) $row->total_minor - (int) $row->tax_minor;
+                $buckets[$hour]['orders']++;
+            }
+            $dateStr = $from->toDateString();
+            $points = [];
+            for ($h = 0; $h < 24; $h++) {
+                $points[] = [
+                    'key' => sprintf('%s %02d:00', $dateStr, $h),
+                    'date' => $dateStr,
+                    'hour' => $h,
+                    'revenue' => $buckets[$h]['revenue'],
+                    'expenses' => 0,
+                    'orders' => $buckets[$h]['orders'],
+                ];
+            }
+
+            return ['granularity' => 'hourly', 'points' => $points];
+        }
+
+        $revRows = $this->orders($b, $from, $to, $branchIds)
+            ->selectRaw('DATE(orders.completed_at) d, COUNT(*) c, SUM(orders.total_minor - orders.tax_minor) v')
+            ->groupBy('d')
+            ->get()
+            ->keyBy('d');
+
+        $expRows = Expense::withoutGlobalScopes()->where('business_id', $b->id)->whereNull('voided_at')
+            ->whereBetween('spent_on', [$from->toDateString(), $to->toDateString()])
+            ->when($branchIds, fn ($q) => $q->where(fn ($q) => $q->whereIn('branch_id', $branchIds)->orWhereNull('branch_id')))
+            ->selectRaw('DATE(spent_on) d, SUM(base_amount_minor) v')
+            ->groupBy('d')
+            ->pluck('v', 'd');
+
+        if ($daySpan <= 45) {
+            $points = [];
+            for ($d = $from->copy()->startOfDay(); $d->lte($to); $d->addDay()) {
+                $k = $d->toDateString();
+                $r = $revRows->get($k);
+                $points[] = [
+                    'key' => $k,
+                    'date' => $k,
+                    'revenue' => (int) ($r->v ?? 0),
+                    'expenses' => (int) ($expRows[$k] ?? 0),
+                    'orders' => (int) ($r->c ?? 0),
+                ];
+            }
+
+            return ['granularity' => 'daily', 'points' => $points];
+        }
+
+        if ($daySpan <= 180) {
+            $weeks = [];
+            for ($d = $from->copy()->startOfDay(); $d->lte($to); $d->addDay()) {
+                $k = $d->toDateString();
+                $weekStart = $d->copy()->startOfWeek(Carbon::MONDAY);
+                if ($weekStart->lt($from->copy()->startOfDay())) {
+                    $weekStart = $from->copy()->startOfDay();
+                }
+                $wk = $weekStart->toDateString();
+                if (! isset($weeks[$wk])) {
+                    $weeks[$wk] = [
+                        'key' => $wk,
+                        'date' => $wk,
+                        'end_date' => $k,
+                        'revenue' => 0,
+                        'expenses' => 0,
+                        'orders' => 0,
+                    ];
+                }
+                $r = $revRows->get($k);
+                $weeks[$wk]['end_date'] = $k;
+                $weeks[$wk]['revenue'] += (int) ($r->v ?? 0);
+                $weeks[$wk]['expenses'] += (int) ($expRows[$k] ?? 0);
+                $weeks[$wk]['orders'] += (int) ($r->c ?? 0);
+            }
+
+            return ['granularity' => 'weekly', 'points' => array_values($weeks)];
+        }
+
+        $months = [];
+        for ($m = $from->copy()->startOfMonth(); $m->lte($to); $m->addMonthNoOverflow()) {
+            $mk = $m->format('Y-m');
+            $months[$mk] = [
+                'key' => $mk,
+                'date' => $mk.'-01',
+                'revenue' => 0,
+                'expenses' => 0,
+                'orders' => 0,
+            ];
+        }
+        foreach ($revRows as $d => $r) {
+            $mk = substr((string) $d, 0, 7);
+            if (isset($months[$mk])) {
+                $months[$mk]['revenue'] += (int) ($r->v ?? 0);
+                $months[$mk]['orders'] += (int) ($r->c ?? 0);
+            }
+        }
+        foreach ($expRows as $d => $v) {
+            $mk = substr((string) $d, 0, 7);
+            if (isset($months[$mk])) {
+                $months[$mk]['expenses'] += (int) $v;
+            }
+        }
+
+        return ['granularity' => 'monthly', 'points' => array_values($months)];
+    }
+
+    /** Completed sales grouped by order channel (POS, QR menu, online storefront, Telegram, etc.). */
+    public function channelBreakdown(Business $b, Carbon $from, Carbon $to, ?array $branchIds = null): array
+    {
+        return $this->orders($b, $from, $to, $branchIds)
+            ->groupBy('orders.channel')
+            ->selectRaw('orders.channel, COUNT(*) c, SUM(orders.total_minor - orders.tax_minor) revenue')
+            ->orderByDesc('revenue')
+            ->get()
+            ->map(fn ($r) => [
+                'channel' => (string) $r->channel,
+                'orders' => (int) $r->c,
+                'revenue' => (int) $r->revenue,
+            ])
+            ->all();
+    }
+
     public function topProducts(Business $b, Carbon $from, Carbon $to, string $metric = 'revenue', int $limit = 5, ?array $branchIds = null): array
     {
         $order = match ($metric) {
@@ -143,10 +300,12 @@ class ReportService
                 'name_en' => $r->name_en, 'qty' => (int) $r->qty, 'revenue' => (int) $r->revenue, 'profit' => (int) $r->profit])->all();
     }
 
-    public function paymentMethods(Business $b, Carbon $from, Carbon $to): array
+    public function paymentMethods(Business $b, Carbon $from, Carbon $to, ?array $branchIds = null): array
     {
         return Payment::withoutGlobalScopes()->where('business_id', $b->id)->where('status', 'verified')
-            ->whereBetween('verified_at', [$from, $to])->groupBy('method')
+            ->whereBetween('verified_at', [$from, $to])
+            ->when($branchIds, fn ($q) => $q->whereHas('order', fn ($q) => $q->withoutGlobalScopes()->whereIn('branch_id', $branchIds)))
+            ->groupBy('method')
             ->selectRaw('method, SUM(amount_minor) total, COUNT(*) c')->orderByDesc('total')->get()
             ->map(fn ($r) => ['method' => $r->method, 'total' => (int) $r->total, 'count' => (int) $r->c])->all();
     }

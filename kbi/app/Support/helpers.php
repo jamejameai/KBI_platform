@@ -56,8 +56,9 @@ if (! function_exists('icon_svg')) {
             $cache[$name] = trim(preg_replace('/\s+/', ' ', $svg));
         }
         $a11y = $label ? 'role="img" aria-label="'.e($label).'"' : 'aria-hidden="true" focusable="false"';
+        $classes = trim('kbi-icon '.$class);
 
-        return new HtmlString(preg_replace('/^<svg/', '<svg class="'.e($class).'" '.$a11y, $cache[$name], 1));
+        return new HtmlString(preg_replace('/^<svg/', '<svg class="'.e($classes).'" '.$a11y, $cache[$name], 1));
     }
 }
 

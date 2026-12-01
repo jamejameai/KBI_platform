@@ -224,7 +224,7 @@ class TelegramMiniAppService
         $miniApp = new TelegramMiniApp([
             'is_enabled' => false,
             'mode' => 'shared',
-            'show_all_products' => ! $business->hasCapability('menu'),
+            'show_all_products' => ! $business->hasCapability('menu') || TelegramMiniApp::isFoodOrCafe($business),
             'pickup_enabled' => (bool) $business->pickup_enabled,
             'delivery_enabled' => (bool) $business->delivery_enabled,
             'takeaway_enabled' => (bool) $business->takeaway_enabled,
@@ -505,7 +505,7 @@ class TelegramMiniAppService
             ->where('business_id', $business->id)
             ->whereNull('archived_at')
             ->where('is_available', true)
-            ->when(! $miniApp->show_all_products, fn ($q) => $q->where('show_on_menu', true))
+            ->when(! $miniApp->includesAllProducts($business), fn ($q) => $q->where('show_on_menu', true))
             ->whereHas('variants', fn ($q) => $q->withoutGlobalScopes()->where('is_active', true))
             ->count();
     }

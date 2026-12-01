@@ -55,8 +55,30 @@
                 <div class="max-w-2xl mx-auto px-4 pt-2.5 pb-2 space-y-2">
                     <div class="relative">
                         <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">{{ icon_svg('search', 'h-4 w-4') }}</span>
-                        <input type="search" x-model="query" class="input !h-10 !pl-10" placeholder="{{ __('Search products') }}" aria-label="{{ __('Search products') }}">
+                        <input type="search" x-model="query" class="input !h-10 !pl-10" placeholder="{{ $isFoodOrCafe ? __('Search menu & products') : __('Search products') }}" aria-label="{{ __('Search products') }}">
                     </div>
+                    @if ($hasCombinedCatalog)
+                        <div class="grid grid-cols-3 gap-1 rounded-xl bg-mist p-1" role="tablist" aria-label="{{ __('Catalog filter') }}">
+                            <button type="button" role="tab" @click="sourceFilter = 'all'; selectedCat = null"
+                                    :aria-selected="sourceFilter === 'all'"
+                                    :class="sourceFilter === 'all' ? 'bg-white text-ink shadow-xs font-semibold' : 'text-muted hover:text-ink'"
+                                    class="h-8 rounded-lg text-xs transition-all">
+                                {{ __('All') }}
+                            </button>
+                            <button type="button" role="tab" @click="sourceFilter = 'menu'; selectedCat = null"
+                                    :aria-selected="sourceFilter === 'menu'"
+                                    :class="sourceFilter === 'menu' ? 'bg-white text-ink shadow-xs font-semibold' : 'text-muted hover:text-ink'"
+                                    class="h-8 rounded-lg text-xs transition-all">
+                                {{ __('Digital menu') }}
+                            </button>
+                            <button type="button" role="tab" @click="sourceFilter = 'products'; selectedCat = null"
+                                    :aria-selected="sourceFilter === 'products'"
+                                    :class="sourceFilter === 'products' ? 'bg-white text-ink shadow-xs font-semibold' : 'text-muted hover:text-ink'"
+                                    class="h-8 rounded-lg text-xs transition-all">
+                                {{ __('Products') }}
+                            </button>
+                        </div>
+                    @endif
                     @if (count($cats) > 1)
                         <nav class="flex gap-2 overflow-x-auto pb-1" aria-label="{{ __('Categories') }}">
                             <button type="button" @click="selectedCat = null"
@@ -64,13 +86,13 @@
                                     class="h-8 px-3.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors">
                                 {{ __('All') }}
                             </button>
-                            @foreach ($cats as $c)
-                                <button type="button" @click="selectedCat = {{ $c['id'] }}"
-                                        :class="selectedCat === {{ $c['id'] }} ? 'bg-ink text-white' : 'bg-mist text-ink'"
-                                        class="h-8 px-3.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors">
-                                    {{ $c['name'] }}
+                            <template x-for="c in visibleCats()" :key="c.id">
+                                <button type="button" @click="selectedCat = c.id"
+                                        :class="selectedCat === c.id ? 'bg-ink text-white' : 'bg-mist text-ink'"
+                                        class="h-8 px-3.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors"
+                                        x-text="c.name">
                                 </button>
-                            @endforeach
+                            </template>
                         </nav>
                     @endif
                 </div>
@@ -118,6 +140,11 @@
                                             <template x-if="!p.available">
                                                 <span class="badge">{{ __('Sold out') }}</span>
                                             </template>
+                                            @if ($hasCombinedCatalog)
+                                                <span x-show="sourceFilter === 'all'"
+                                                      class="inline-flex items-center rounded-full bg-mist px-2 py-0.5 text-[11px] font-medium text-muted"
+                                                      x-text="p.on_menu ? @js(__('Menu')) : @js(__('Product'))"></span>
+                                            @endif
                                             <span x-show="qtyInCart(p.id) > 0"
                                                   class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-full bg-ink text-white text-xs font-semibold tabular-nums"
                                                   x-text="qtyInCart(p.id)"></span>
@@ -370,6 +397,7 @@
                 ...cfg,
                 view: 'shop',
                 query: '',
+                sourceFilter: 'all',
                 selectedCat: null,
                 cart: [],
                 sheet: null,
@@ -454,9 +482,20 @@
                     return Math.min(...p.variants.map((v) => v.price));
                 },
 
+                matchesSource(p) {
+                    if (this.sourceFilter === 'menu') return !!p.on_menu;
+                    if (this.sourceFilter === 'products') return !p.on_menu;
+                    return true;
+                },
+
+                visibleCats() {
+                    return this.cats.filter((c) => this.menu.some((p) => p.category === c.id && this.matchesSource(p)));
+                },
+
                 visibleSections() {
                     const q = this.query.trim().toLowerCase();
-                    const matches = (p) => !q || [p.name, p.alt, p.description].some((s) => (s || '').toLowerCase().includes(q));
+                    const matches = (p) => this.matchesSource(p)
+                        && (!q || [p.name, p.alt, p.description].some((s) => (s || '').toLowerCase().includes(q)));
                     return this.cats
                         .filter((c) => this.selectedCat === null || this.selectedCat === c.id)
                         .map((c) => ({ ...c, items: this.menu.filter((p) => p.category === c.id && matches(p)) }))

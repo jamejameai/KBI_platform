@@ -7,6 +7,7 @@ use App\Models\Business;
 use App\Models\Order;
 use App\Models\TelegramAccount;
 use App\Models\TelegramBotState;
+use App\Models\TelegramMiniApp;
 use App\Services\EntitlementService;
 use App\Services\OrderService;
 use Illuminate\Support\Str;
@@ -616,7 +617,9 @@ class MainBotHandler
         $status = $miniApp->is_enabled
             ? ($locale === 'km' ? '● កំពុងបើក' : '● Live')
             : ($locale === 'km' ? '○ បានផ្អាក' : '○ Paused');
-        $prodLabel = $locale === 'km' ? "{$productCount} ផលិតផល" : "{$productCount} products";
+        $prodLabel = TelegramMiniApp::isFoodOrCafe($business)
+            ? ($locale === 'km' ? "{$productCount} មុខ (ម៉ឺនុយ + ផលិតផល)" : "{$productCount} items (Menu + Products)")
+            : ($locale === 'km' ? "{$productCount} ផលិតផល" : "{$productCount} products");
 
         $lines[] = '<b>'.e($title).'</b>';
         $lines[] = "{$status} · {$prodLabel}";
@@ -706,7 +709,9 @@ class MainBotHandler
             $status = $miniApp->is_enabled
                 ? ($locale === 'km' ? '● កំពុងបើក' : '● Live')
                 : ($locale === 'km' ? '○ បានផ្អាក' : '○ Paused');
-            $prodLabel = $locale === 'km' ? "{$productCount} ផលិតផល" : "{$productCount} products";
+            $prodLabel = TelegramMiniApp::isFoodOrCafe($business)
+                ? ($locale === 'km' ? "{$productCount} មុខ (ម៉ឺនុយ + ផលិតផល)" : "{$productCount} items (Menu + Products)")
+                : ($locale === 'km' ? "{$productCount} ផលិតផល" : "{$productCount} products");
 
             $lines = ['<b>'.e($title).'</b>', "{$status} · {$prodLabel}"];
             if ($miniApp->is_enabled) {

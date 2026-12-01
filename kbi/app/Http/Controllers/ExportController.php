@@ -21,7 +21,7 @@ class ExportController extends Controller
     public function report(Request $request, ReportService $reports)
     {
         $data = $request->validate([
-            'period' => ['required', 'in:today,yesterday,this_week,last_7_days,last_30_days,this_month,last_month,custom'],
+            'period' => ['required', 'in:today,yesterday,this_week,last_7_days,last_30_days,last_90_days,this_month,last_month,this_year,custom'],
             'from' => ['nullable', 'date', 'required_if:period,custom'],
             'to' => ['nullable', 'date', 'after_or_equal:from', 'required_if:period,custom'],
         ]);

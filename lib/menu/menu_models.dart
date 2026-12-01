@@ -338,8 +338,11 @@ enum OrderSource {
   /// Staff took the order on this device (counter / waiter).
   staff,
 
-  /// Public online storefront (future, needs a server).
+  /// Public online storefront.
   online,
+
+  /// Customer ordered inside the KBI Telegram Mini App.
+  telegram,
 }
 
 enum Fulfillment { dineIn, takeaway }
@@ -607,7 +610,10 @@ class MenuOrder {
       id: j['id'] as String,
       remoteId: j['id'] as String,
       number: j['number'] as int,
-      source: OrderSource.values.byName(j['source'] as String),
+      source: OrderSource.values
+              .where((s) => s.name == j['source'])
+              .firstOrNull ??
+          OrderSource.online,
       fulfillment: Fulfillment.values.byName(j['fulfillment'] as String),
       lines: ((j['lines'] as List?) ?? const [])
           .map((l) => OrderLine.fromJson(l as Map<String, dynamic>))

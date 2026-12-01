@@ -23,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function (): void {
             Route::middleware([SubstituteBindings::class, SecurityHeaders::class])
                 ->group(__DIR__.'/../routes/telegram.php');
+            Route::middleware([SubstituteBindings::class, SecurityHeaders::class])
+                ->group(__DIR__.'/../routes/mobile.php');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

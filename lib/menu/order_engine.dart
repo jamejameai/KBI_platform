@@ -246,6 +246,7 @@ class OrderEngine {
           }
         }
       case OrderSource.online:
+      case OrderSource.telegram:
         if (request.tableId != null || request.tableToken != null) {
           throw const OrderException(OrderError.tableInvalid);
         }

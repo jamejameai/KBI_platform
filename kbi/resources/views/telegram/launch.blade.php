@@ -1,4 +1,33 @@
 <x-layouts.telegram :title="__('KBI Shops')">
+    <script>
+        (function () {
+            const shopBase = @js($shopBaseUrl);
+            const connectUrl = @js($connectUrl);
+            const tg = window.Telegram && window.Telegram.WebApp;
+            const searchParams = new URLSearchParams(window.location.search);
+            const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+            const param = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param)
+                || searchParams.get('tgWebAppStartParam')
+                || searchParams.get('startapp')
+                || hashParams.get('tgWebAppStartParam')
+                || hashParams.get('startapp')
+                || '';
+            window.__kbiLaunchTarget = '';
+            if (param.startsWith('shop_')) {
+                const slug = param.slice(5);
+                if (/^[A-Za-z0-9-]+$/.test(slug)) {
+                    window.__kbiLaunchTarget = shopBase + '/' + encodeURIComponent(slug) + (window.location.hash || '');
+                    window.location.replace(window.__kbiLaunchTarget);
+                    return;
+                }
+            }
+            if (param === 'connect') {
+                window.__kbiLaunchTarget = connectUrl + (window.location.hash || '');
+                window.location.replace(window.__kbiLaunchTarget);
+            }
+        })();
+    </script>
+
     <div id="tg-launch-loading" class="hidden min-h-screen grid place-items-center px-5 text-center">
         <div class="space-y-2">
             {{ icon_svg('loader-circle', 'h-6 w-6 animate-spin mx-auto text-muted') }}
@@ -7,6 +36,12 @@
     </div>
 
     <div id="tg-launch-directory" class="min-h-screen bg-mist pb-10">
+        <script>
+            if (window.__kbiLaunchTarget) {
+                document.getElementById('tg-launch-directory')?.classList.add('hidden');
+                document.getElementById('tg-launch-loading')?.classList.remove('hidden');
+            }
+        </script>
         <header class="bg-white border-b border-line sticky top-0 z-20">
             <div class="max-w-lg mx-auto px-4 h-13 flex items-center justify-between">
                 <div class="flex items-center gap-2">
@@ -50,30 +85,4 @@
             @endif
         </main>
     </div>
-
-    <script>
-        (function () {
-            const shopBase = @js($shopBaseUrl);
-            const connectUrl = @js($connectUrl);
-            const tg = window.Telegram && window.Telegram.WebApp;
-            const param = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param)
-                || new URLSearchParams(window.location.search).get('tgWebAppStartParam')
-                || new URLSearchParams(window.location.search).get('startapp')
-                || '';
-            if (param.startsWith('shop_')) {
-                const slug = param.slice(5);
-                if (/^[A-Za-z0-9-]+$/.test(slug)) {
-                    document.getElementById('tg-launch-directory')?.classList.add('hidden');
-                    document.getElementById('tg-launch-loading')?.classList.remove('hidden');
-                    window.location.replace(shopBase + '/' + encodeURIComponent(slug));
-                    return;
-                }
-            }
-            if (param === 'connect') {
-                document.getElementById('tg-launch-directory')?.classList.add('hidden');
-                document.getElementById('tg-launch-loading')?.classList.remove('hidden');
-                window.location.replace(connectUrl);
-            }
-        })();
-    </script>
 </x-layouts.telegram>

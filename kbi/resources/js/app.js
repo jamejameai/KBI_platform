@@ -14,6 +14,8 @@ import './pricing/plan-path.js';   // registers Alpine "kbiPlanPath" (home prici
 import './demo/try-it.js';   // registers Alpine "kbiTryIt", "kbiLedger", "kbiMenu", "kbiDashboard" (home "Try it")
 import './auth/modal.js';   // registers Alpine "kbiAuthModal" (log-in / sign-up pop-up on site pages)
 import './auth/media.js';   // registers Alpine "kbiAuthMedia" (video panel of the log-in / sign-up card)
+import './portal/sidebar.js';   // registers Alpine "kbiPortalSidebar" (collapsible & scalable owner sidebar)
+import './portal/chart.js';     // registers Alpine "kbiPortalChart" (rounded line analytics chart)
 
 document.documentElement.classList.add('js');
 

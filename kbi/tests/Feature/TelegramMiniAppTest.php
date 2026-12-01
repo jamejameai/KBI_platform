@@ -712,14 +712,13 @@ class TelegramMiniAppTest extends TestCase
         $miniApp = app(TelegramMiniAppService::class)->setPublished($business, $owner, true);
         app(TelegramMiniAppService::class)->linkTelegramUser($owner, ['id' => 66100, 'first_name' => 'Owner', 'language_code' => 'en'], 66100, $business);
 
-        // On an ephemeral *.trycloudflare.com host, direct ?startapp= is automatically disabled
-        // and primaryShareUrl() uses the live non-fixed direct shop URL so customers still
-        // open the shop directly without clicking Start while testing.
+        // Direct Telegram Mini App link ALWAYS opens inside the Display Bot (?startapp=shop_<slug>),
+        // never redirecting to an external website or requiring a /start button tap.
         config(['app.url' => 'https://old-random-tunnel.trycloudflare.com']);
         URL::forceRootUrl('https://old-random-tunnel.trycloudflare.com');
         $this->assertTrue(TelegramMiniApp::isEphemeralHost());
-        $this->assertNull($miniApp->directMiniAppUrl($business));
-        $this->assertSame('https://old-random-tunnel.trycloudflare.com/tg/shop/'.$business->slug, $miniApp->primaryShareUrl($business));
+        $this->assertSame('https://t.me/KbiShopDisplayBot?startapp=shop_'.$business->slug, $miniApp->directMiniAppUrl($business));
+        $this->assertSame('https://t.me/KbiShopDisplayBot?startapp=shop_'.$business->slug, $miniApp->primaryShareUrl($business));
 
         // Customer opens Display Bot & Owner opens KBI Official Bot -> both messages are tracked
         $this->postJson(route('telegram.webhook.display'), [
@@ -762,13 +761,127 @@ class TelegramMiniAppTest extends TestCase
         Http::assertSent(fn (HttpClientRequest $req) => str_contains($req->url(), self::MAIN_TOKEN.'/editMessageText')
             && ($req->data()['chat_id'] ?? null) === 66100
             && ($req->data()['message_id'] ?? null) === 77
-            && str_contains((string) ($req->data()['text'] ?? ''), 'https://brand-new-tunnel.trycloudflare.com/tg/shop/'.$business->slug)
+            && str_contains((string) ($req->data()['text'] ?? ''), 'https://t.me/KbiShopDisplayBot?startapp=shop_'.$business->slug)
             && (($req->data()['reply_markup']['inline_keyboard'][0][0]['web_app']['url'] ?? '') === 'https://brand-new-tunnel.trycloudflare.com/tg/connect'));
 
-        // On a permanent custom domain, 1-tap ?startapp= automatically re-enables
+        // On a permanent custom domain, 1-tap ?startapp= stays identical
         config(['app.url' => 'https://kbi.example.com']);
         URL::forceRootUrl('https://kbi.example.com');
         $this->assertFalse(TelegramMiniApp::isEphemeralHost());
         $this->assertSame('https://t.me/KbiShopDisplayBot?startapp=shop_'.$business->slug, $miniApp->primaryShareUrl($business));
+    }
+
+    public function test_restaurant_and_cafe_combines_digital_menu_and_products_in_mini_app(): void
+    {
+        Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 91]])]);
+
+        [$business, $owner] = $this->makeBusiness(type: 'restaurant', plan: 'free');
+        $menuVariant = $this->product($business, $owner, price: '2.50', extra: [
+            'name_en' => 'Iced Latte',
+            'show_on_menu' => true,
+        ]);
+        $retailVariant = $this->product($business, $owner, price: '9.00', extra: [
+            'name_en' => 'House Coffee Beans 250g',
+            'show_on_menu' => false,
+        ]);
+        $this->clearTenant();
+
+        $miniApp = app(TelegramMiniAppService::class)->setPublished($business, $owner, true);
+        // Even if show_all_products was explicitly toggled off on an older row, restaurant/cafe combines both
+        $miniApp->forceFill(['show_all_products' => false])->save();
+
+        $this->assertTrue(TelegramMiniApp::isFoodOrCafe($business));
+        $this->assertTrue($miniApp->includesAllProducts($business));
+        $this->assertSame(2, app(TelegramMiniAppService::class)->visibleProductCount($business, $miniApp));
+
+        // Direct launch via ?tgWebAppStartParam=shop_<slug> renders BOTH digital menu + regular product immediately
+        $this->get(route('telegram.launch', ['tgWebAppStartParam' => 'shop_'.$business->slug]))
+            ->assertOk()
+            ->assertSee('Iced Latte')
+            ->assertSee('House Coffee Beans 250g')
+            ->assertSee('Digital menu');
+
+        // Customer can order BOTH a digital menu item and a retail product together in one Telegram order
+        $this->postJson(route('telegram.shop.order', $business->slug), [
+            'idempotency_key' => 'combined_cafe_order_001',
+            'items' => [
+                ['variant_id' => $menuVariant->id, 'quantity' => 1],
+                ['variant_id' => $retailVariant->id, 'quantity' => 1],
+            ],
+            'details' => [
+                'fulfillment' => 'pickup',
+                'name' => 'Dara',
+                'phone' => '012999888',
+            ],
+        ])->assertCreated()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('order.total_minor', 1150);
+    }
+
+    public function test_mobile_orders_bridge_api_and_portal_alerts_sync_telegram_orders(): void
+    {
+        Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 92]])]);
+
+        [$business, $owner] = $this->makeBusiness(type: 'restaurant', plan: 'free');
+        $owner->forceFill(['password' => 'secret-pass-1234'])->save();
+        $variant = $this->product($business, $owner, price: '3.50', extra: [
+            'name_en' => 'Matcha Latte',
+            'show_on_menu' => true,
+        ]);
+        $this->clearTenant();
+
+        app(TelegramMiniAppService::class)->setPublished($business, $owner, true);
+
+        // Customer places an order via Telegram Mini App
+        $this->postJson(route('telegram.shop.order', $business->slug), [
+            'idempotency_key' => 'mobile_alert_order_001',
+            'items' => [['variant_id' => $variant->id, 'quantity' => 2]],
+            'details' => [
+                'fulfillment' => 'pickup',
+                'name' => 'Sophea',
+                'phone' => '012333444',
+            ],
+        ])->assertCreated();
+
+        // Mobile app logs in and receives the Telegram order in Flutter-ready shape
+        $login = $this->postJson(route('mobile.api.login'), [
+            'email' => $owner->email,
+            'password' => 'secret-pass-1234',
+            'device_name' => 'Owner iPhone',
+        ])->assertOk()->assertJsonPath('ok', true);
+
+        $token = (string) $login->json('token');
+        $this->assertNotEmpty($token);
+
+        $ordersRes = $this->getJson(route('mobile.api.orders.index', ['business_id' => $business->id]), [
+            'Authorization' => 'Bearer '.$token,
+        ])->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('orders.0.source', 'telegram')
+            ->assertJsonPath('orders.0.status', 'newOrder')
+            ->assertJsonPath('orders.0.customerName', 'Sophea')
+            ->assertJsonPath('orders.0.lines.0.basePriceCents', 350);
+
+        $kbiOrderId = (int) $ordersRes->json('orders.0.kbi_order_id');
+
+        // Portal alerts endpoint returns the live unaccepted Telegram order
+        $this->actingAs($owner)
+            ->getJson(route('app.orders.alerts'))
+            ->assertOk()
+            ->assertJsonPath('orders.0.id', $kbiOrderId)
+            ->assertJsonPath('orders.0.channel', 'telegram');
+
+        // Mobile app accepts the order in 1 tap -> updates KBI database & order status
+        $this->postJson(route('mobile.api.orders.status', ['orderId' => $kbiOrderId]), [
+            'status' => 'accepted',
+        ], [
+            'Authorization' => 'Bearer '.$token,
+        ])->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('order.status', 'accepted');
+
+        // Logout revokes mobile token
+        $this->postJson(route('mobile.api.logout'), [], ['Authorization' => 'Bearer '.$token])->assertOk();
+        $this->getJson(route('mobile.api.orders.index'), ['Authorization' => 'Bearer '.$token])->assertUnauthorized();
     }
 }

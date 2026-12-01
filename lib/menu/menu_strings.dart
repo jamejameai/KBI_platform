@@ -306,7 +306,11 @@ class MS {
         OrderSource.tableQr => _t('QR តុ', 'Table QR'),
         OrderSource.staff => _t('បុគ្គលិក', 'Staff'),
         OrderSource.online => _t('អនឡាញ', 'Online'),
+        OrderSource.telegram => _t('Telegram', 'Telegram'),
       };
+
+  String get newTelegramOrderBanner =>
+      _t('ការកុម្ម៉ង់ថ្មីតាម Telegram', 'New Telegram order');
 
   String get rejectQ => _t('បដិសេធការកុម្ម៉ង់នេះ?', 'Reject this order?');
   String get cancelQ => _t('បោះបង់ការកុម្ម៉ង់នេះ?', 'Cancel this order?');

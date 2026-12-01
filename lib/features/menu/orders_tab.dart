@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/money.dart';
+import '../../core/services/kbi_order_bridge.dart';
 import '../../core/theme/angkor_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../menu/business_ledger.dart';
@@ -277,7 +278,9 @@ Future<void> advanceOrder(
   final sync = context.syncRead;
   onBusyChanged?.call(true);
   try {
-    if (order.isRemote && sync != null) {
+    if (KbiOrderBridge.isKbiOrder(order) && KbiOrderBridge.instance.isConnected) {
+      await KbiOrderBridge.instance.updateOrderStatus(order, to);
+    } else if (order.isRemote && sync != null) {
       await sync.setStatus(order, to);
     } else {
       context.menuRead.setStatus(order.id, to);
@@ -286,6 +289,8 @@ Future<void> advanceOrder(
     if (context.mounted) showSnack(context, ms.error(e));
   } on RemoteError catch (e) {
     if (context.mounted) showSnack(context, ms.remoteError(e));
+  } on KbiBridgeException catch (e) {
+    if (context.mounted) showSnack(context, e.message);
   } finally {
     onBusyChanged?.call(false);
   }
@@ -599,9 +604,11 @@ class _IncomingOrderBanner extends StatelessWidget {
                               size: 14, color: AngkorTheme.dark),
                           const SizedBox(width: 4),
                           Text(
-                            order.source == OrderSource.tableQr
-                                ? ms.newQrOrderBanner
-                                : ms.newOnlineOrderBanner,
+                            order.source == OrderSource.telegram
+                                ? ms.newTelegramOrderBanner
+                                : order.source == OrderSource.tableQr
+                                    ? ms.newQrOrderBanner
+                                    : ms.newOnlineOrderBanner,
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,

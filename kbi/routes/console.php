@@ -175,8 +175,11 @@ Artisan::command('kbi:telegram-setup {--delete-webhook : Remove webhooks instead
             $api->setChatMenuButton($displayToken, 'Open Shops', $launchUrl);
             $this->info("Display bot menu button linked to: {$launchUrl}");
         }
-        if (! $displayHasMainApp && ! TelegramMiniApp::isEphemeralHost()) {
-            $this->warn("To make https://t.me/{$displayUsername}?startapp=shop_<slug> open the Mini App immediately (1 tap, no welcome chat), enable Main Mini App in @BotFather: /mybots → @{$displayUsername} → Bot Settings → Configure Mini App → Enable Mini App → URL: {$launchUrl}");
+        if (! $displayHasMainApp) {
+            $this->warn("ACTION NEEDED (once in @BotFather) for 1-tap direct Telegram Mini App links (https://t.me/{$displayUsername}?startapp=shop_<slug>):");
+            $this->line("  /mybots → @{$displayUsername} → Bot Settings → Configure Mini App → Enable Mini App → URL: {$launchUrl}");
+        } elseif (TelegramMiniApp::isEphemeralHost()) {
+            $this->warn("Quick tunnel URL changed — update @{$displayUsername} Main Mini App URL in @BotFather to: {$launchUrl}");
         }
     }
 

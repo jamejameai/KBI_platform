@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../core/services/order_alert_service.dart';
 import 'menu_models.dart';
 import 'menu_photos.dart';
 import 'menu_store.dart';
@@ -111,8 +112,11 @@ class MenuSync extends ChangeNotifier {
       _publishedFingerprint != null && _publishedFingerprint == _fingerprint();
 
   static void _defaultAlert(int count) {
-    SystemSound.play(SystemSoundType.alert);
     HapticFeedback.heavyImpact();
+    final ring = OrderAlertService.instance;
+    if (ring.soundOn.value) {
+      unawaited(ring.playChime());
+    }
   }
 
   // ----------------------------------------------------------------- auth
