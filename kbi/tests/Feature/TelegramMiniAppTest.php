@@ -694,4 +694,81 @@ class TelegramMiniAppTest extends TestCase
             ->assertJsonPath('products.0.price_minor', 325)
             ->assertJsonPath('products.0.is_available', false);
     }
+
+    public function test_ephemeral_quick_tunnel_uses_live_webhook_link_and_refreshes_existing_chat_buttons_on_restart(): void
+    {
+        Http::fake([
+            'https://api.telegram.org/bot'.self::MAIN_TOKEN.'/getMe' => Http::response([
+                'ok' => true, 'result' => ['id' => 123456, 'is_bot' => true, 'first_name' => 'KBI', 'username' => 'KbiMainBot'],
+            ]),
+            'https://api.telegram.org/bot'.self::DISPLAY_TOKEN.'/getMe' => Http::response([
+                'ok' => true, 'result' => ['id' => 654321, 'is_bot' => true, 'first_name' => 'KBI Shops', 'username' => 'KbiShopDisplayBot'],
+            ]),
+            'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 77]]),
+        ]);
+
+        [$business, $owner] = $this->makeBusiness();
+        $this->clearTenant();
+        $miniApp = app(TelegramMiniAppService::class)->setPublished($business, $owner, true);
+        app(TelegramMiniAppService::class)->linkTelegramUser($owner, ['id' => 66100, 'first_name' => 'Owner', 'language_code' => 'en'], 66100, $business);
+
+        // On an ephemeral *.trycloudflare.com host, direct ?startapp= is automatically disabled
+        // and primaryShareUrl() uses the live non-fixed direct shop URL so customers still
+        // open the shop directly without clicking Start while testing.
+        config(['app.url' => 'https://old-random-tunnel.trycloudflare.com']);
+        URL::forceRootUrl('https://old-random-tunnel.trycloudflare.com');
+        $this->assertTrue(TelegramMiniApp::isEphemeralHost());
+        $this->assertNull($miniApp->directMiniAppUrl($business));
+        $this->assertSame('https://old-random-tunnel.trycloudflare.com/tg/shop/'.$business->slug, $miniApp->primaryShareUrl($business));
+
+        // Customer opens Display Bot & Owner opens KBI Official Bot -> both messages are tracked
+        $this->postJson(route('telegram.webhook.display'), [
+            'update_id' => 801,
+            'message' => [
+                'message_id' => 1,
+                'from' => ['id' => 66200, 'first_name' => 'Buyer', 'language_code' => 'en'],
+                'chat' => ['id' => 66200, 'type' => 'private'],
+                'text' => '/start shop_'.$business->slug,
+            ],
+        ], ['X-Telegram-Bot-Api-Secret-Token' => self::DISPLAY_SECRET])->assertOk();
+
+        $this->postJson(route('telegram.webhook.main'), [
+            'update_id' => 802,
+            'message' => [
+                'message_id' => 2,
+                'from' => ['id' => 66100, 'first_name' => 'Owner', 'language_code' => 'en'],
+                'chat' => ['id' => 66100, 'type' => 'private'],
+                'text' => '/start',
+            ],
+        ], ['X-Telegram-Bot-Api-Secret-Token' => self::MAIN_SECRET])->assertOk();
+
+        $this->assertDatabaseHas('telegram_display_sessions', ['chat_id' => 66200, 'message_id' => 77, 'slug' => $business->slug]);
+        $this->assertDatabaseHas('telegram_accounts', ['telegram_user_id' => 66100, 'last_menu_message_id' => 77]);
+
+        // Simulate restarting ./host.sh with a BRAND NEW Cloudflare tunnel URL
+        config(['app.url' => 'https://brand-new-tunnel.trycloudflare.com']);
+        URL::forceRootUrl('https://brand-new-tunnel.trycloudflare.com');
+
+        $this->artisan('kbi:telegram-setup')
+            ->expectsOutputToContain('Refreshed existing chat buttons in place (owners: 1, shoppers: 1).')
+            ->assertExitCode(0);
+
+        // Both previously sent messages must be edited in place with the BRAND NEW tunnel URL!
+        Http::assertSent(fn (HttpClientRequest $req) => str_contains($req->url(), self::DISPLAY_TOKEN.'/editMessageText')
+            && ($req->data()['chat_id'] ?? null) === 66200
+            && ($req->data()['message_id'] ?? null) === 77
+            && (($req->data()['reply_markup']['inline_keyboard'][0][0]['web_app']['url'] ?? '') === 'https://brand-new-tunnel.trycloudflare.com/tg/shop/'.$business->slug));
+
+        Http::assertSent(fn (HttpClientRequest $req) => str_contains($req->url(), self::MAIN_TOKEN.'/editMessageText')
+            && ($req->data()['chat_id'] ?? null) === 66100
+            && ($req->data()['message_id'] ?? null) === 77
+            && str_contains((string) ($req->data()['text'] ?? ''), 'https://brand-new-tunnel.trycloudflare.com/tg/shop/'.$business->slug)
+            && (($req->data()['reply_markup']['inline_keyboard'][0][0]['web_app']['url'] ?? '') === 'https://brand-new-tunnel.trycloudflare.com/tg/connect'));
+
+        // On a permanent custom domain, 1-tap ?startapp= automatically re-enables
+        config(['app.url' => 'https://kbi.example.com']);
+        URL::forceRootUrl('https://kbi.example.com');
+        $this->assertFalse(TelegramMiniApp::isEphemeralHost());
+        $this->assertSame('https://t.me/KbiShopDisplayBot?startapp=shop_'.$business->slug, $miniApp->primaryShareUrl($business));
+    }
 }

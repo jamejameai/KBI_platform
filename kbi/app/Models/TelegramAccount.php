@@ -14,6 +14,7 @@ class TelegramAccount extends Model
         return [
             'telegram_user_id' => 'integer',
             'chat_id' => 'integer',
+            'last_menu_message_id' => 'integer',
             'linked_at' => 'datetime',
         ];
     }

@@ -202,7 +202,7 @@
                         <section class="bg-white rounded-2xl border border-line p-4 space-y-3">
                             <div class="flex items-center justify-between gap-2">
                                 <p class="font-semibold text-[15px]">{{ __('Customer Shop Link') }}</p>
-                                <span class="text-xs text-muted" x-text="activeBusiness.host_bot"></span>
+                                <span class="text-xs text-muted" x-text="!activeBusiness.mini_app.has_custom_bot && activeBusiness.is_ephemeral_host ? @js(__('Live test link')) : activeBusiness.host_bot"></span>
                             </div>
                             <div class="rounded-xl bg-mist px-3 py-2.5 text-xs font-medium break-all select-all" x-text="activeBusiness.links.primary"></div>
                             <div class="grid grid-cols-2 gap-2">

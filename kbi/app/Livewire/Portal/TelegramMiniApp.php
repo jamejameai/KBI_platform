@@ -157,6 +157,7 @@ class TelegramMiniApp extends Component
             'sharedBotUrl' => $miniApp->sharedBotLink($b),
             'customBotUrl' => $miniApp->customBotLink(),
             'shopWebUrl' => route('telegram.shop', $b->slug),
+            'isEphemeralHost' => \App\Models\TelegramMiniApp::isEphemeralHost(),
             'qr' => TableQrController::svgFor($primaryUrl, 220),
             'connectQr' => $this->connectLink ? TableQrController::svgFor($this->connectLink, 180) : null,
         ]);

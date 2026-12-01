@@ -224,31 +224,56 @@ if [[ "$READY" -ne 1 ]]; then
     exit 1
 fi
 
-# If using HTTPS tunnel, wait briefly for tunnel edge routing to come online
+# If using HTTPS tunnel, wait until public DNS/edge routing actually returns 200
 if [[ "$PUBLIC_URL" == https://* ]]; then
-    for _ in $(seq 1 20); do
+    echo "• Waiting for HTTPS edge routing (${PUBLIC_URL})..."
+    TUNNEL_READY=0
+    for _ in $(seq 1 60); do
         if curl -fsS "${PUBLIC_URL}/up" >/dev/null 2>&1; then
+            TUNNEL_READY=1
             break
         fi
         sleep 0.5
     done
+    if [[ "$TUNNEL_READY" -ne 1 ]]; then
+        echo "⚠️  Tunnel URL took longer than expected to propagate — Telegram webhook sync may retry."
+    fi
 fi
 
-# 7. Sync Telegram Bots (Owner Bot + Customer Display Bot + Custom Shop Bots)
+# 7. Sync Telegram Bots (Owner Bot + Customer Display Bot + Custom Shop Bots + In-Place Button Refresh)
 BOT_USER=$(grep -E '^TELEGRAM_BOT_USERNAME=' .env | cut -d= -f2- | tr -d '\r' || true)
 DISPLAY_USER=$(grep -E '^TELEGRAM_DISPLAY_BOT_USERNAME=' .env | cut -d= -f2- | tr -d '\r' || true)
 BOT_TOKEN=$(grep -E '^TELEGRAM_BOT_TOKEN=' .env | cut -d= -f2- | tr -d '\r' || true)
 
 if [[ -n "$BOT_TOKEN" ]]; then
-    echo "• Syncing Telegram bots, webhooks & menu buttons..."
-    if [[ "$PING_ADMIN" -eq 1 ]]; then
-        php artisan kbi:telegram-setup --ping-admin || true
-    else
-        php artisan kbi:telegram-setup || true
+    echo "• Syncing Telegram bots, webhooks, menu buttons & chat links..."
+    SYNC_OK=0
+    for attempt in 1 2; do
+        if [[ "$PING_ADMIN" -eq 1 && "$attempt" -eq 1 ]]; then
+            if php artisan kbi:telegram-setup --ping-admin; then
+                SYNC_OK=1
+                break
+            fi
+        else
+            if php artisan kbi:telegram-setup; then
+                SYNC_OK=1
+                break
+            fi
+        fi
+        echo "  Retrying Telegram webhook sync in 3s..."
+        sleep 3
+    done
+    if [[ "$SYNC_OK" -ne 1 ]]; then
+        echo "⚠️  Telegram sync reported an error — check network connectivity."
     fi
 fi
 
 # 8. Clean live summary
+IS_EPHEMERAL=0
+if [[ "$PUBLIC_URL" == https://*.trycloudflare.com || "$PUBLIC_URL" == http://127.0.0.1* || "$PUBLIC_URL" == http://localhost* ]]; then
+    IS_EPHEMERAL=1
+fi
+
 echo ""
 echo "════════════════════════════════════════════════════════"
 echo "✅ KBI Platform is LIVE"
@@ -263,7 +288,13 @@ if [[ -n "$BOT_USER" ]]; then
 fi
 if [[ -n "$DISPLAY_USER" ]]; then
     echo "  Customer Shop Bot:  https://t.me/${DISPLAY_USER}"
-    echo "  Demo 1-Tap Shop:    https://t.me/${DISPLAY_USER}?startapp=shop_sokha-cafe"
+    if [[ "$IS_EPHEMERAL" -eq 1 && "$PUBLIC_URL" == https://* ]]; then
+        echo "  Direct Shop Link:   ${PUBLIC_URL}/tg/shop/sokha-cafe"
+    elif [[ "$IS_EPHEMERAL" -eq 1 ]]; then
+        echo "  Demo Shop Link:     https://t.me/${DISPLAY_USER}?start=shop_sokha-cafe"
+    else
+        echo "  Direct Shop Link:   https://t.me/${DISPLAY_USER}?startapp=shop_sokha-cafe"
+    fi
 fi
 if [[ "$WITH_DOCKER" -eq 1 ]]; then
     echo "  Docker AI Studio:   http://localhost:8765"
@@ -276,9 +307,13 @@ echo "          $QUEUE_LOG"
 if [[ "$PUBLIC_URL" == https://*.trycloudflare.com ]]; then
     echo "          $TUNNEL_LOG"
     echo ""
-    echo "  Tip: If you use 1-tap ?startapp= links, paste this URL in"
-    echo "       @BotFather → /mybots → @${DISPLAY_USER:-your_display_bot} → Configure Mini App:"
-    echo "       ${PUBLIC_URL}/tg/launch"
+    echo "  Quick Tunnel Testing Mode (Non-Fixed Direct Link):"
+    echo "    • Shop links use the live tunnel URL (${PUBLIC_URL}/tg/shop/<slug>)"
+    echo "      so customers open directly in 1 tap (no Start click) during testing."
+    echo "    • Both bot webhooks, bottom Menu Buttons, and open chat links/buttons"
+    echo "      auto-refresh to the new tunnel URL on every ./host.sh restart."
+    echo "    • When you move to a permanent domain (--url https://yourdomain.com),"
+    echo "      shop links automatically become fixed: https://t.me/${DISPLAY_USER}?startapp=shop_<slug>"
 fi
 echo ""
 echo "  Press Ctrl+C to stop all services cleanly."

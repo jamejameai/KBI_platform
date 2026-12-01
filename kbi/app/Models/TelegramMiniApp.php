@@ -90,8 +90,27 @@ class TelegramMiniApp extends TenantModel
     }
 
     /**
+     * True when APP_URL is a temporary tunnel (e.g. *.trycloudflare.com) or local address
+     * whose hostname changes on every restart. On ephemeral hosts, @BotFather's static
+     * `?startapp=` Main Mini App URL would point to a stale dead tunnel after restart,
+     * so we automatically use the live webhook deep link (`?start=shop_<slug>`) instead.
+     */
+    public static function isEphemeralHost(?string $url = null): bool
+    {
+        $host = strtolower((string) parse_url($url ?? (string) config('app.url'), PHP_URL_HOST));
+        if ($host === '' || $host === 'localhost' || str_starts_with($host, '127.')) {
+            return true;
+        }
+
+        return str_ends_with($host, '.trycloudflare.com');
+    }
+
+    /**
      * Direct Telegram Mini App URL that opens the shop Mini App immediately on click
      * (no bot chat welcome screen, no extra tap).
+     *
+     * Automatically disabled on ephemeral `*.trycloudflare.com` quick tunnels so
+     * links never break after restarting `./host.sh`.
      *
      * Supports both:
      *  - Named Mini App (`/newapp` short name): https://t.me/<bot>/<short>?startapp=shop_<slug>
@@ -99,6 +118,10 @@ class TelegramMiniApp extends TenantModel
      */
     public function directMiniAppUrl(?Business $business = null): ?string
     {
+        if (self::isEphemeralHost()) {
+            return null;
+        }
+
         $bot = self::hostBotUsername();
         $slug = ($business ?? $this->business)?->slug;
         if ($bot === '' || ! $slug) {
@@ -139,13 +162,32 @@ class TelegramMiniApp extends TenantModel
         return 'https://t.me/'.ltrim((string) $this->custom_bot_username, '@');
     }
 
-    /** Primary Telegram link to share with customers (prefers custom bot, then direct Mini App, then shared bot link). */
+    /**
+     * Primary link to share with customers:
+     *  1. Owner's own white-label @BotFather bot, if connected.
+     *  2. On an ephemeral HTTPS quick tunnel (`*.trycloudflare.com`): the live non-fixed
+     *     direct shop URL (`https://<tunnel>/tg/shop/<slug>`) so customers open the shop
+     *     directly in 1 tap without clicking Start while testing (auto-updates on restart).
+     *  3. On a permanent domain: the fixed 1-tap Telegram Mini App link (`?startapp=shop_<slug>`)
+     *     that opens directly inside the Display Bot without clicking Start.
+     *  4. Fallback: shared Display Bot link (`?start=shop_<slug>`) or web shop URL.
+     */
     public function primaryShareUrl(?Business $business = null): string
     {
         $b = $business ?? $this->business;
 
-        return $this->customBotLink()
-            ?? $this->directMiniAppUrl($b)
+        if ($custom = $this->customBotLink()) {
+            return $custom;
+        }
+
+        if (self::isEphemeralHost()) {
+            $liveShopUrl = route('telegram.shop', $b->slug);
+            if (str_starts_with($liveShopUrl, 'https://')) {
+                return $liveShopUrl;
+            }
+        }
+
+        return $this->directMiniAppUrl($b)
             ?? $this->sharedBotLink($b)
             ?? route('telegram.shop', $b->slug);
     }

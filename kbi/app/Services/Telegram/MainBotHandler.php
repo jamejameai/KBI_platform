@@ -666,9 +666,98 @@ class MainBotHandler
         $footerRow[] = ['text' => $locale === 'km' ? 'ផ្តាច់' : 'Disconnect', 'callback_data' => 'acct:unlink_confirm'];
         $rows[] = $footerRow;
 
-        $this->sendOrEdit($token, $chatId, $messageId, implode("\n", $lines), [
+        $sentId = $this->sendOrEdit($token, $chatId, $messageId, implode("\n", $lines), [
             'reply_markup' => ['inline_keyboard' => $rows],
         ]);
+        if ($sentId !== null && (int) $account->last_menu_message_id !== $sentId) {
+            $account->forceFill(['last_menu_message_id' => $sentId])->save();
+        }
+    }
+
+    /**
+     * Silently refresh every linked owner's last dashboard message in place so
+     * inline WebApp buttons immediately point to the current APP_URL after restart.
+     */
+    public function refreshAllDashboards(): int
+    {
+        $token = (string) config('services.telegram.bot_token');
+        if ($token === '') {
+            return 0;
+        }
+
+        $refreshed = 0;
+        $accounts = TelegramAccount::query()
+            ->with('user')
+            ->whereNotNull('last_menu_message_id')
+            ->get();
+
+        foreach ($accounts as $account) {
+            if (! $account->user || ! $account->user->isActive()) {
+                continue;
+            }
+            $business = $this->service->resolveActiveBusiness($account);
+            if (! $business) {
+                continue;
+            }
+            $locale = $account->preferredLocale();
+            $miniApp = $this->service->forBusiness($business);
+            $productCount = $this->service->visibleProductCount($business, $miniApp);
+            $title = ($locale === 'km' && $business->name_km) ? $business->name_km : $business->name;
+            $status = $miniApp->is_enabled
+                ? ($locale === 'km' ? '● កំពុងបើក' : '● Live')
+                : ($locale === 'km' ? '○ បានផ្អាក' : '○ Paused');
+            $prodLabel = $locale === 'km' ? "{$productCount} ផលិតផល" : "{$productCount} products";
+
+            $lines = ['<b>'.e($title).'</b>', "{$status} · {$prodLabel}"];
+            if ($miniApp->is_enabled) {
+                $lines[] = '';
+                $lines[] = '<code>'.e($miniApp->primaryShareUrl($business)).'</code>';
+            }
+
+            $businesses = $this->service->manageableBusinesses($account->user);
+            $rows = [];
+            if ($manageBtn = $this->webAppOrUrlButton($locale === 'km' ? 'គ្រប់គ្រងហាង និងផលិតផល' : 'Manage Shop & Products', route('telegram.connect'))) {
+                $rows[] = [$manageBtn];
+            }
+            $secondRow = [];
+            if ($previewBtn = $this->webAppOrUrlButton($locale === 'km' ? 'សាកល្បងហាង' : 'Preview Shop', route('telegram.shop', $business->slug))) {
+                $secondRow[] = $previewBtn;
+            }
+            if ($miniApp->is_enabled) {
+                $secondRow[] = ['text' => $locale === 'km' ? 'តំណចែករំលែក' : 'Share Link', 'callback_data' => 'app:share'];
+            }
+            if ($secondRow) {
+                $rows[] = $secondRow;
+            }
+            $rows[] = [
+                $miniApp->is_enabled
+                    ? ['text' => $locale === 'km' ? 'ផ្អាកហាង' : 'Pause', 'callback_data' => 'app:unpublish']
+                    : ['text' => $locale === 'km' ? 'បើកហាង' : 'Publish', 'callback_data' => 'app:publish'],
+                $miniApp->hasCustomBot()
+                    ? ['text' => '@'.$miniApp->custom_bot_username, 'callback_data' => 'bot:manage']
+                    : ['text' => $locale === 'km' ? 'Bot ផ្ទាល់ខ្លួន' : 'Own Bot', 'callback_data' => 'bot:setup'],
+            ];
+            $footerRow = [];
+            if ($businesses->count() > 1) {
+                $footerRow[] = ['text' => $locale === 'km' ? 'ប្តូរហាង' : 'Switch Shop', 'callback_data' => 'biz:list'];
+            }
+            $footerRow[] = ['text' => $locale === 'km' ? 'English' : 'ខ្មែរ', 'callback_data' => $locale === 'km' ? 'lang:en' : 'lang:km'];
+            $footerRow[] = ['text' => $locale === 'km' ? 'ផ្តាច់' : 'Disconnect', 'callback_data' => 'acct:unlink_confirm'];
+            $rows[] = $footerRow;
+
+            $res = $this->api->editMessageText(
+                $token,
+                (int) $account->chat_id,
+                (int) $account->last_menu_message_id,
+                implode("\n", $lines),
+                ['reply_markup' => ['inline_keyboard' => $rows]],
+            );
+            if ($res['ok'] ?? false) {
+                $refreshed++;
+            }
+        }
+
+        return $refreshed;
     }
 
     private function sendBusinessSwitcher(string $token, int $chatId, TelegramAccount $account, string $locale, ?int $messageId = null): void
@@ -696,8 +785,8 @@ class MainBotHandler
             '<code>'.e($miniApp->primaryShareUrl($business)).'</code>',
             '',
             $locale === 'km'
-                ? 'ផ្ញើតំណនេះទៅអតិថិជន ដើម្បីបើកហាងរបស់អ្នកក្នុង Telegram។'
-                : 'Send this link to customers so they can open your shop in Telegram.',
+                ? 'ផ្ញើតំណនេះទៅអតិថិជន ដើម្បីបើកហាងរបស់អ្នកផ្ទាល់ (មិនបាច់ចុច Start)។'
+                : 'Send this link to customers to open your shop directly (no Start needed).',
         ];
 
         $rows = [];
@@ -734,15 +823,17 @@ class MainBotHandler
     }
 
     /** @param array<string, mixed> $extra */
-    private function sendOrEdit(string $token, int $chatId, ?int $messageId, string $text, array $extra = []): void
+    private function sendOrEdit(string $token, int $chatId, ?int $messageId, string $text, array $extra = []): ?int
     {
         if ($messageId !== null) {
             $res = $this->api->editMessageText($token, $chatId, $messageId, $text, $extra);
             if ($res['ok'] ?? false) {
-                return;
+                return $messageId;
             }
         }
-        $this->api->sendMessage($token, $chatId, $text, $extra);
+        $res = $this->api->sendMessage($token, $chatId, $text, $extra);
+
+        return isset($res['result']['message_id']) ? (int) $res['result']['message_id'] : null;
     }
 
     /** @return array<string, mixed>|null */

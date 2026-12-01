@@ -176,6 +176,12 @@
                                 <p class="font-medium break-all">{{ $directMiniAppUrl }}</p>
                                 <button type="button" class="text-xs underline underline-offset-4" @click="navigator.clipboard.writeText(@js($directMiniAppUrl)); copied = 'd'" x-text="copied === 'd' ? @js(__('Copied')) : @js(__('Copy link'))"></button>
                             </div>
+                        @elseif ($isEphemeralHost)
+                            <div>
+                                <p class="text-xs text-muted">{{ __('Direct shop link (live test)') }}</p>
+                                <p class="font-medium break-all">{{ $shopWebUrl }}</p>
+                                <button type="button" class="text-xs underline underline-offset-4" @click="navigator.clipboard.writeText(@js($shopWebUrl)); copied = 'w'" x-text="copied === 'w' ? @js(__('Copied')) : @js(__('Copy link'))"></button>
+                            </div>
                         @endif
                         @if ($sharedBotUrl)
                             <div>
@@ -184,11 +190,13 @@
                                 <button type="button" class="text-xs underline underline-offset-4" @click="navigator.clipboard.writeText(@js($sharedBotUrl)); copied = 's'" x-text="copied === 's' ? @js(__('Copied')) : @js(__('Copy link'))"></button>
                             </div>
                         @endif
-                        <div>
-                            <p class="text-xs text-muted">{{ __('Mini App URL') }}</p>
-                            <p class="font-medium break-all">{{ $shopWebUrl }}</p>
-                            <button type="button" class="text-xs underline underline-offset-4" @click="navigator.clipboard.writeText(@js($shopWebUrl)); copied = 'w'" x-text="copied === 'w' ? @js(__('Copied')) : @js(__('Copy link'))"></button>
-                        </div>
+                        @if (! $isEphemeralHost || $directMiniAppUrl)
+                            <div>
+                                <p class="text-xs text-muted">{{ __('Mini App URL') }}</p>
+                                <p class="font-medium break-all">{{ $shopWebUrl }}</p>
+                                <button type="button" class="text-xs underline underline-offset-4" @click="navigator.clipboard.writeText(@js($shopWebUrl)); copied = 'w'" x-text="copied === 'w' ? @js(__('Copied')) : @js(__('Copy link'))"></button>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </section>

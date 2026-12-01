@@ -4,6 +4,7 @@ use App\Models\TelegramMiniApp;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\SubscriptionService;
+use App\Services\Telegram\DisplayBotHandler;
 use App\Services\Telegram\MainBotHandler;
 use App\Services\Telegram\TelegramApiClient;
 use App\Services\Telegram\TelegramMiniAppService;
@@ -174,9 +175,17 @@ Artisan::command('kbi:telegram-setup {--delete-webhook : Remove webhooks instead
             $api->setChatMenuButton($displayToken, 'Open Shops', $launchUrl);
             $this->info("Display bot menu button linked to: {$launchUrl}");
         }
-        if (! $displayHasMainApp) {
+        if (! $displayHasMainApp && ! TelegramMiniApp::isEphemeralHost()) {
             $this->warn("To make https://t.me/{$displayUsername}?startapp=shop_<slug> open the Mini App immediately (1 tap, no welcome chat), enable Main Mini App in @BotFather: /mybots → @{$displayUsername} → Bot Settings → Configure Mini App → Enable Mini App → URL: {$launchUrl}");
         }
+    }
+
+    // Silently refresh existing Telegram chat buttons in place so no already-open
+    // chat message points at a previous ephemeral Cloudflare tunnel URL.
+    $refreshedOwners = app(MainBotHandler::class)->refreshAllDashboards();
+    $refreshedDisplay = app(DisplayBotHandler::class)->refreshRecentSessions();
+    if ($refreshedOwners > 0 || $refreshedDisplay > 0) {
+        $this->info("Refreshed existing chat buttons in place (owners: {$refreshedOwners}, shoppers: {$refreshedDisplay}).");
     }
 
     // Re-sync any connected custom @BotFather shop bots so their webhooks & menu buttons match APP_URL.

@@ -561,6 +561,7 @@ class OwnerMiniAppController extends Controller
                     'product_count' => $service->visibleProductCount($b, $miniApp),
                     'total_products' => $b->products()->withoutGlobalScopes()->where('business_id', $b->id)->whereNull('archived_at')->count(),
                     'host_bot' => $miniApp->hasCustomBot() ? '@'.$miniApp->custom_bot_username : ('@'.TelegramMiniApp::hostBotUsername()),
+                    'is_ephemeral_host' => TelegramMiniApp::isEphemeralHost(),
                     'mini_app' => [
                         'is_enabled' => $miniApp->is_enabled,
                         'mode' => $miniApp->mode,
