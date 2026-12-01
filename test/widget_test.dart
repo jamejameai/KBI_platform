@@ -10,11 +10,10 @@ import 'package:angkor_business/core/theme/angkor_theme.dart';
 import 'package:angkor_business/core/widgets/common.dart';
 import 'package:angkor_business/data/models.dart';
 import 'package:angkor_business/data/store.dart';
+import 'package:angkor_business/features/home/home_screen.dart';
 import 'package:angkor_business/features/menu/menu_screen.dart';
 import 'package:angkor_business/features/more/plans_screen.dart';
 import 'package:angkor_business/features/onboarding/onboarding_screen.dart';
-import 'package:angkor_business/features/shell/options_launcher.dart';
-import 'package:angkor_business/features/shell/shell.dart';
 import 'package:angkor_business/menu/menu_store.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,19 +35,67 @@ Future<BusinessStore> pumpApp(WidgetTester tester,
   return store;
 }
 
-Finder tab(String label) => find.descendant(
-    of: find.byType(KbiBottomBar), matching: find.text(label));
+Finder aiNavButton() => find.byKey(const Key('nav-ai-btn'));
 
-Finder recordNavButton() => find.byKey(const Key('nav-record-btn'));
+Finder shopSettingsToggle() => find.byKey(const Key('shop-settings-toggle'));
 
-/// Opens a feature from the Options launcher (bottom bar → Options → box).
-Future<void> openOption(WidgetTester tester, String label,
-    {String options = 'Options'}) async {
-  await tester.tap(tab(options));
+/// Expands the collapsible Shop & settings section on Home if currently hidden.
+Future<void> expandShopSettings(WidgetTester tester) async {
+  if (find.byKey(const Key('feature-box-settings')).evaluate().isNotEmpty) {
+    return;
+  }
+  final homeScroll = find.descendant(
+    of: find.byType(HomeScreen),
+    matching: find.byType(Scrollable),
+  );
+  final toggle = shopSettingsToggle();
+  if (homeScroll.evaluate().isNotEmpty) {
+    await tester.scrollUntilVisible(toggle, 200, scrollable: homeScroll.first);
+  }
+  await tester.ensureVisible(toggle);
   await tester.pumpAndSettle();
-  expect(find.byType(OptionsLauncher), findsOneWidget);
-  await tester.tap(find.descendant(
-      of: find.byType(OptionsLauncher), matching: find.text(label)));
+  await tester.tap(toggle);
+  await tester.pumpAndSettle();
+}
+
+/// Opens the Record sheet via the Records screen FAB.
+Future<void> openRecordSheetFromHome(WidgetTester tester,
+    {String recordsLabel = 'Records'}) async {
+  if (find.byType(FloatingActionButton).evaluate().isEmpty) {
+    await openHomeFeature(tester, recordsLabel);
+  }
+  await tester.tap(find.byType(FloatingActionButton));
+  await tester.pumpAndSettle();
+}
+
+/// Opens a feature directly from a feature box on Home (auto-expanding
+/// Shop & settings when needed).
+Future<void> openHomeFeature(
+  WidgetTester tester,
+  String label, {
+  bool inShopSection = false,
+}) async {
+  if (inShopSection) {
+    await expandShopSettings(tester);
+  }
+  final homeScroll = find.descendant(
+    of: find.byType(HomeScreen),
+    matching: find.byType(Scrollable),
+  );
+  final target = find.descendant(
+    of: find.byType(HomeScreen),
+    matching: find.text(label),
+  );
+  if (homeScroll.evaluate().isNotEmpty) {
+    await tester.scrollUntilVisible(
+      target,
+      200,
+      scrollable: homeScroll.first,
+    );
+  }
+  await tester.ensureVisible(target.first);
+  await tester.pumpAndSettle();
+  await tester.tap(target.first);
   await tester.pumpAndSettle();
 }
 
@@ -86,9 +133,12 @@ void main() {
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
     expect(store.settings.onboarded, isTrue);
-    expect(find.text('Welcome, Dara Shop'), findsOneWidget);
-    expect(find.text('KBI'), findsOneWidget);
-    expect(find.text("Today's profit"), findsOneWidget);
+    expect(find.text('KBI Platform'), findsOneWidget);
+    // Owner business name is not repeated in the navbar; Shop info is inside collapsible Shop & settings.
+    expect(find.text('Dara Shop'), findsNothing);
+    expect(find.text('Welcome, Dara Shop'), findsNothing);
+    expect(find.byKey(const Key('feature-box-report')), findsOneWidget);
+    expect(find.text('NEW'), findsNothing);
   });
 
   testWidgets(
@@ -98,8 +148,7 @@ void main() {
     store.completeOnboarding(businessName: 'Shop', languageCode: 'en');
     await tester.pumpAndSettle();
 
-    await tester.tap(recordNavButton());
-    await tester.pumpAndSettle();
+    await openRecordSheetFromHome(tester);
     // Voice switch is removed: only the form with a single note field is shown.
     expect(find.text('Speak or type'), findsNothing);
     await tester.tap(find.text('Manual amount'));
@@ -113,8 +162,7 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Collect money'));
     await tester.pumpAndSettle();
 
-    await tester.tap(recordNavButton());
-    await tester.pumpAndSettle();
+    await openRecordSheetFromHome(tester);
     await tester.tap(find.text('Expense'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextFormField, 'Note (optional)'), findsOneWidget);
@@ -131,71 +179,96 @@ void main() {
     expect(store.txns.where((t) => t.isSale).single.note, 'Morning sales');
     expect(store.txns.where((t) => !t.isSale).single.amountCents, 8000);
     expect(store.txns.where((t) => !t.isSale).single.note, 'Stock restock');
-    // Dashboard updated: today's profit is $170.
-    expect(find.text('\$170.00'), findsWidgets);
+    // Return to Home: Report box updated with today's net profit +$170.00.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('+\$170.00'), findsOneWidget);
   });
 
-  testWidgets('bottom bar has Home, AI and Options', (tester) async {
+  testWidgets('footer is removed, navbar has AI button, and Shop & settings starts collapsed',
+      (tester) async {
     await pumpApp(tester, sample: true);
-    expect(find.byType(KbiBottomBar), findsOneWidget);
-    for (final label in ['Home', 'AI', 'Options']) {
-      expect(tab(label), findsOneWidget);
-    }
-    expect(recordNavButton(), findsOneWidget);
-    // No settings gear on Home any more: everything is in Options.
+    // No bottom bar footer anywhere.
+    expect(find.byType(BottomNavigationBar), findsNothing);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byKey(const Key('nav-tab-home')), findsNothing);
+    expect(find.byKey(const Key('nav-record-btn')), findsNothing);
+
+    // Navbar has KBI Platform + AI button (no business name subtitle).
+    expect(find.text('KBI Platform'), findsOneWidget);
+    expect(find.text('Sokha Grocery'), findsNothing);
+    expect(aiNavButton(), findsOneWidget);
+
+    // Report card has no NEW badge.
+    expect(find.byKey(const Key('feature-box-report')), findsOneWidget);
+    expect(find.text('NEW'), findsNothing);
+
+    // Shop & settings starts hidden until arrow toggle is tapped.
+    expect(shopSettingsToggle(), findsOneWidget);
+    expect(find.byKey(const Key('feature-box-settings')), findsNothing);
     expect(find.byIcon(LucideIcons.settings), findsNothing);
+
+    await expandShopSettings(tester);
+    expect(find.byKey(const Key('feature-box-settings')), findsOneWidget);
+    expect(find.byIcon(LucideIcons.settings), findsOneWidget);
+
+    // Tapping the toggle again collapses it cleanly.
+    await tester.tap(shopSettingsToggle());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('feature-box-settings')), findsNothing);
   });
 
-  testWidgets('every feature opens from Options without errors (sample data)',
+  testWidgets('every feature opens directly from Home feature boxes without errors (sample data)',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     await pumpApp(tester, sample: true);
     for (final label in [
+      'Report',
       'Records',
       'Stock',
       'Debts',
       'Menu & orders',
-      'Daily report',
+      'Analytics',
       'Suppliers',
+    ]) {
+      await openHomeFeature(tester, label);
+      expect(tester.takeException(), isNull, reason: label);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget, reason: label);
+    }
+
+    for (final label in [
       'Shop info',
       'AI settings',
       'Plans',
       'Settings',
     ]) {
-      await openOption(tester, label);
+      await openHomeFeature(tester, label, inShopSection: true);
       expect(tester.takeException(), isNull, reason: label);
-      expect(find.byType(OptionsLauncher), findsNothing, reason: label);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text("Today's profit"), findsOneWidget, reason: label);
+      expect(find.byType(HomeScreen), findsOneWidget, reason: label);
     }
 
-    // The close button and the backdrop both dismiss the launcher.
-    await tester.tap(tab('Options'));
+    await tester.tap(aiNavButton());
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Close'));
-    await tester.pumpAndSettle();
-    expect(find.byType(OptionsLauncher), findsNothing);
-
-    await tester.tap(tab('AI'));
-    await tester.pumpAndSettle();
-    expect(find.byType(KbiBottomBar), findsNothing);
     expect(find.byKey(const Key('back-to-home-floating-btn')), findsNothing);
     await tester.tap(find.byKey(const Key('assistant-back-btn')));
     await tester.pumpAndSettle();
-    expect(find.byType(KbiBottomBar), findsOneWidget);
+    expect(aiNavButton(), findsOneWidget);
   });
 
-  testWidgets('Options changes language and exchange rate in place',
+  testWidgets('Home feature boxes change language and exchange rate in place',
       (tester) async {
     final store = await pumpApp(tester, sample: true);
-    await openOption(tester, 'Language');
+    await openHomeFeature(tester, 'Language', inShopSection: true);
     await tester.tap(find.text('ភាសាខ្មែរ'));
     await tester.pumpAndSettle();
     expect(store.settings.languageCode, 'km');
-    expect(find.text('ចំណេញថ្ងៃនេះ'), findsOneWidget);
+    expect(find.text('ភាសា'), findsOneWidget);
 
-    await openOption(tester, 'អត្រាប្តូរប្រាក់', options: 'ជម្រើស');
+    await openHomeFeature(tester, 'អត្រាប្តូរប្រាក់', inShopSection: true);
     await tester.enterText(find.byType(TextFormField), '4050');
     await tester.tap(find.text('រក្សាទុក'));
     await tester.pumpAndSettle();
@@ -213,7 +286,7 @@ void main() {
         type: TxnType.expense, originalMinor: 8000, currency: Currency.usd);
     await tester.pumpAndSettle();
 
-    await tester.tap(tab('AI'));
+    await tester.tap(aiNavButton());
     await tester.pumpAndSettle();
     await tester.tap(find.text('How much profit this month?'));
     await tester.pumpAndSettle();
@@ -232,7 +305,7 @@ void main() {
         priceCents: 50,
         costCents: 30);
     await tester.pumpAndSettle();
-    await openOption(tester, 'Stock');
+    await openHomeFeature(tester, 'Stock');
     await tester.tap(find.text('Water'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ElevatedButton, 'Sell'));
@@ -246,20 +319,20 @@ void main() {
     expect(store.txns.single.amountCents, 150);
   });
 
-  testWidgets('Options → Menu & orders opens the Digital Menu',
+  testWidgets('Home → Menu & orders opens the Digital Menu',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     await pumpApp(tester, sample: true);
-    await openOption(tester, 'Menu & orders');
+    await openHomeFeature(tester, 'Menu & orders');
     expect(find.byType(MenuScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Khmer UI renders Home, Options and the daily report',
+  testWidgets('Khmer UI renders Home feature boxes and the full Report',
       (tester) async {
     await pumpApp(tester, sample: true, lang: 'km');
-    expect(find.text('ចំណេញថ្ងៃនេះ'), findsOneWidget);
-    await openOption(tester, 'របាយការណ៍ប្រចាំថ្ងៃ', options: 'ជម្រើស');
+    expect(find.text('របាយការណ៍'), findsOneWidget);
+    await openHomeFeature(tester, 'របាយការណ៍');
     // The share button is at the bottom of the report: scroll to it.
     await tester.scrollUntilVisible(find.text('ចែករំលែកទៅ Telegram'), 300,
         scrollable: find.byType(Scrollable).last);
@@ -289,8 +362,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Open Record modal -> lands directly on Stock-connected Sale form.
-    await tester.tap(recordNavButton());
-    await tester.pumpAndSettle();
+    await openRecordSheetFromHome(tester);
     expect(find.text('Select sold items'), findsOneWidget);
 
     // Tap Water twice (qty = 2 -> $1.00) and Rice once (qty = 1 -> $1.20).
@@ -331,8 +403,7 @@ void main() {
     store.completeOnboarding(businessName: 'Shop', languageCode: 'en');
     await tester.pumpAndSettle();
 
-    await tester.tap(recordNavButton());
-    await tester.pumpAndSettle();
+    await openRecordSheetFromHome(tester);
     expect(find.text('Add products to Stock first'), findsOneWidget);
     expect(find.text('Manual amount'), findsOneWidget);
   });
@@ -386,7 +457,7 @@ void main() {
     store.completeOnboarding(businessName: 'Shop', languageCode: 'en');
     await tester.pumpAndSettle();
 
-    await openOption(tester, 'Stock');
+    await openHomeFeature(tester, 'Stock');
     await tester.tap(find.byTooltip('Add product'));
     await tester.pumpAndSettle();
 
@@ -506,7 +577,7 @@ void main() {
     store.updateSettings(plan: SubscriptionPlan.advanced);
     await tester.pumpAndSettle();
 
-    await openOption(tester, 'Stock');
+    await openHomeFeature(tester, 'Stock');
     await tester.tap(find.byTooltip('Add product'));
     await tester.pumpAndSettle();
 
@@ -532,11 +603,11 @@ void main() {
   testWidgets('Khmer UI renders Home header and Stock-connected Collect money',
       (tester) async {
     await pumpApp(tester, sample: true, lang: 'km');
-    expect(find.text('KBI'), findsOneWidget);
-    expect(find.text('សូមស្វាគមន៍, សុខា'), findsOneWidget);
+    expect(find.text('KBI Platform'), findsOneWidget);
+    expect(find.text('សូមស្វាគមន៍, សុខា'), findsNothing);
+    expect(find.text('ថ្មី'), findsNothing);
 
-    await tester.tap(recordNavButton());
-    await tester.pumpAndSettle();
+    await openRecordSheetFromHome(tester, recordsLabel: 'កំណត់ត្រា');
     expect(find.text('ជ្រើសរើសទំនិញដែលបានលក់'), findsOneWidget);
 
     await tester.tap(find.text('ទឹកសុទ្ធ'));
@@ -636,7 +707,9 @@ void main() {
     expect(store.settings.ownerName, 'Dara');
     expect(store.settings.businessType, 'Mini-mart');
     expect(store.settings.shopHours, '07:00 - 21:00');
-    expect(find.text('Welcome, Dara'), findsOneWidget);
+    expect(find.text('KBI Platform'), findsOneWidget);
+    expect(find.text('JJ Shop'), findsNothing);
+    expect(find.text('Welcome, Dara'), findsNothing);
     expect(find.text('Owner : JJ Shop'), findsNothing);
     expect(find.text('Dara · Mini-mart · 07:00 - 21:00'), findsNothing);
   });
@@ -675,7 +748,7 @@ void main() {
     await tester.pumpWidget(AngkorBusinessApp(store: store, showSplash: false));
     await tester.pumpAndSettle();
 
-    await openOption(tester, 'Debts');
+    await openHomeFeature(tester, 'Debts');
 
     expect(find.text('?'), findsOneWidget);
     expect(find.text('\$5.00'), findsWidgets);

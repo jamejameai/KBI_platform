@@ -87,8 +87,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       bottomPadding: 64,
       actions: [
         IconButton(
-          tooltip: s.dailyReport,
-          icon: const Icon(LucideIcons.share, size: 20),
+          tooltip: s.reportTitle,
+          icon: const Icon(LucideIcons.fileChartColumn, size: 20),
           onPressed: () => openFeature(context, Feature.report),
         ),
       ],

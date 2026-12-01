@@ -13,12 +13,11 @@ import 'package:angkor_business/app_scope.dart';
 import 'package:angkor_business/core/i18n/strings.dart';
 import 'package:angkor_business/core/theme/angkor_theme.dart';
 import 'package:angkor_business/data/store.dart';
+import 'package:angkor_business/features/home/home_screen.dart';
 import 'package:angkor_business/features/menu/menu_widgets.dart';
 import 'package:angkor_business/features/menu/order_menu_screen.dart';
 import 'package:angkor_business/features/notifications/notifications_screen.dart';
 import 'package:angkor_business/features/onboarding/onboarding_screen.dart';
-import 'package:angkor_business/features/shell/options_launcher.dart';
-import 'package:angkor_business/features/shell/shell.dart';
 import 'package:angkor_business/features/splash/splash_screen.dart';
 import 'package:angkor_business/menu/menu_models.dart';
 import 'package:angkor_business/menu/menu_store.dart';
@@ -105,49 +104,106 @@ Future<void> _renderMainSuite(
     await tester.pumpWidget(
       RepaintBoundary(
         key: const ValueKey('shot'),
-        child: AngkorBusinessApp(store: store, showSplash: false),
+        child: AngkorBusinessApp(
+          key: ValueKey('$prefix$lang'),
+          store: store,
+          showSplash: false,
+        ),
       ),
     );
     await tester.pumpAndSettle();
     await _shot(tester, '$prefix${lang}_1_home');
 
     final st = S(lang == 'km');
-    Finder navTab(String label) => find.descendant(
-          of: find.byType(KbiBottomBar),
-          matching: find.text(label),
-        );
 
-    var first = true;
-    Future<void> option(String label, String name) async {
-      await tester.tap(navTab(st.navOptions));
+    Future<void> ensureShopExpanded() async {
+      if (find.byKey(const Key('feature-box-settings')).evaluate().isNotEmpty) {
+        return;
+      }
+      final homeScroll = find.descendant(
+        of: find.byType(HomeScreen),
+        matching: find.byType(Scrollable),
+      );
+      final toggle = find.byKey(const Key('shop-settings-toggle'));
+      if (homeScroll.evaluate().isNotEmpty) {
+        await tester.scrollUntilVisible(toggle, 200, scrollable: homeScroll.first);
+      }
+      await tester.ensureVisible(toggle);
       await tester.pumpAndSettle();
-      if (first) await _shot(tester, '$prefix${lang}_1b_options');
-      first = false;
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openBox(
+      String label,
+      String name, {
+      bool inShop = false,
+    }) async {
+      if (inShop) await ensureShopExpanded();
+      final homeScroll = find.descendant(
+        of: find.byType(HomeScreen),
+        matching: find.byType(Scrollable),
+      );
+      if (homeScroll.evaluate().isNotEmpty) {
+        final scrollable = tester.state<ScrollableState>(homeScroll.first);
+        scrollable.position.jumpTo(0);
+        await tester.pumpAndSettle();
+      }
       final tile = find.descendant(
-        of: find.byType(OptionsLauncher),
+        of: find.byType(HomeScreen),
         matching: find.text(label),
       );
-      await tester.ensureVisible(tile);
+      if (homeScroll.evaluate().isNotEmpty) {
+        await tester.scrollUntilVisible(
+          tile,
+          200,
+          scrollable: homeScroll.first,
+        );
+      }
+      await tester.ensureVisible(tile.first);
       await tester.pumpAndSettle();
-      await tester.tap(tile);
+      await tester.tap(tile.first);
       await _shot(tester, '$prefix${lang}_$name');
       await tester.pageBack();
       await tester.pumpAndSettle();
     }
 
-    await option(st.navAnalytics, '1c_analytics');
-    await option(st.navRecords, '2_records');
-    await tester.tap(navTab(st.navAi));
+    await openBox(st.reportTitle, '1b_report');
+    // Also capture the scrolled Report screen showing the Rounded Donut chart + clean-text P&L.
+    {
+      final homeScroll = find.descendant(
+        of: find.byType(HomeScreen),
+        matching: find.byType(Scrollable),
+      );
+      if (homeScroll.evaluate().isNotEmpty) {
+        tester.state<ScrollableState>(homeScroll.first).position.jumpTo(0);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const Key('feature-box-report')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('report-period-thisMonth')));
+      await tester.pumpAndSettle();
+      final reportScroll = find.byType(Scrollable).last;
+      tester.state<ScrollableState>(reportScroll).position.jumpTo(520);
+      await _shot(tester, '$prefix${lang}_1b2_report_donut');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+    await openBox(st.navAnalytics, '1c_analytics');
+    await openBox(st.navRecords, '2_records');
+    await tester.tap(find.byKey(const Key('nav-ai-btn')));
     await _shot(tester, '$prefix${lang}_3_assistant');
     await tester.tap(find.byType(ActionChip).first);
     await _shot(tester, '$prefix${lang}_3b_assistant_answer');
     await tester.tap(find.byKey(const Key('assistant-back-btn')));
     await tester.pumpAndSettle();
-    await option(st.navStock, '4_stock');
-    await option(st.navDebts, '5_debts');
+    await openBox(st.navStock, '4_stock');
+    await openBox(st.navDebts, '5_debts');
 
-    // Record sheet: form-only with single optional note field
-    await tester.tap(find.byKey(const Key('nav-record-btn')));
+    // Record sheet via Records FAB
+    await tester.tap(find.byKey(const Key('feature-box-records')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     await _shot(tester, '$prefix${lang}_6_record_sheet');
     await tester.tap(find.text(st.expense).last);
@@ -155,13 +211,17 @@ Future<void> _renderMainSuite(
     await _shot(tester, '$prefix${lang}_6b_record_expense');
     Navigator.of(tester.element(find.text(st.newRecord))).pop();
     await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
-    await option(st.settingsTitle, '7_settings');
-    await option(st.dailyReport, '8_report');
-    await option(st.suppliers, '9_suppliers');
-    await option(st.shopInfoShort, '10_shop_info');
-    await option(st.aiSettingsShort, '11_ai_settings');
-    await option(st.plans, '12_plans');
+    // Expand Shop & settings and capture expanded Home view + shop screens
+    await ensureShopExpanded();
+    await _shot(tester, '$prefix${lang}_1a_home_shop_expanded');
+    await openBox(st.settingsTitle, '7_settings', inShop: true);
+    await openBox(st.suppliers, '9_suppliers');
+    await openBox(st.shopInfoShort, '10_shop_info', inShop: true);
+    await openBox(st.aiSettingsShort, '11_ai_settings', inShop: true);
+    await openBox(st.plans, '12_plans', inShop: true);
   }
 }
 

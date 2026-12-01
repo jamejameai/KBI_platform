@@ -229,20 +229,17 @@ void main() {
     });
 
     testWidgets(
-        'Home hero toggles Today/This month and Record sheet quick presets fill amount',
+        'Home feature grid shows Report & Record sheet quick presets fill amount',
         (tester) async {
       await pumpSample(tester);
 
-      expect(find.text('KBI'), findsOneWidget);
-      expect(find.text("Today's profit"), findsOneWidget);
+      expect(find.text('KBI Platform'), findsOneWidget);
+      expect(find.byKey(const Key('feature-box-report')), findsOneWidget);
 
-      // Toggle hero period pill to This month.
-      await tester.tap(find.text('This month').first);
+      // Open Records -> FAB opens Record sheet; switch to Expense and tap $25 quick preset.
+      await tester.tap(find.byKey(const Key('feature-box-records')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('This month · '), findsOneWidget);
-
-      // Center "+" opens Record sheet; switch to Expense and tap $25 quick preset.
-      await tester.tap(find.byKey(const Key('nav-record-btn')));
+      await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Expense'));
       await tester.pumpAndSettle();
@@ -255,7 +252,7 @@ void main() {
     testWidgets('Khmer Home & Analytics render cleanly without overflow',
         (tester) async {
       await pumpSample(tester, lang: 'km');
-      expect(find.text('ចំណេញថ្ងៃនេះ'), findsOneWidget);
+      expect(find.text('របាយការណ៍'), findsOneWidget);
 
       await tester.ensureVisible(find.text('វិភាគ').first);
       await tester.pumpAndSettle();

@@ -39,16 +39,18 @@ enum Feature {
   settings,
 }
 
-const _daily = [
+/// Daily operational features shown on Home.
+const dailyFeatures = [
   Feature.records,
   Feature.stock,
   Feature.debts,
   Feature.menu,
   Feature.analytics,
-  Feature.report,
   Feature.suppliers,
 ];
-const _shop = [
+
+/// Shop configuration and account features shown on Home.
+const shopFeatures = [
   Feature.shopInfo,
   Feature.language,
   Feature.exchangeRate,
@@ -56,6 +58,12 @@ const _shop = [
   Feature.plans,
   Feature.settings,
 ];
+
+const _daily = [
+  Feature.report,
+  ...dailyFeatures,
+];
+const _shop = shopFeatures;
 
 /// Opens [f]: pushes its screen, or shows its small editor.
 Future<void> openFeature(
@@ -383,8 +391,12 @@ class _FeatureBoxState extends State<_FeatureBox> {
           null,
         ),
       Feature.report => (
-          const Icon(LucideIcons.fileText, size: 20, color: AngkorTheme.dark),
-          s.dailyReport,
+          const Icon(
+            LucideIcons.fileChartColumn,
+            size: 20,
+            color: AngkorTheme.dark,
+          ),
+          s.reportTitle,
           null,
         ),
       Feature.suppliers => (

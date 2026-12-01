@@ -13,6 +13,7 @@ class S {
   // Brand
   static const appName = 'KBI';
   static const brand = 'KBI';
+  static const platformName = 'KBI Platform';
   static const fullAppName = 'Kampuchea Business Intelligence';
   static const tagline = 'KHMER BUSINESS INTELLIGENCE';
 
@@ -454,6 +455,60 @@ class S {
   String get clearCustomKey => _t('លុប key ផ្ទាល់ខ្លួន', 'Clear custom key');
 
   // Report
+  String get reportTitle => _t('របាយការណ៍', 'Report');
+  String get reportSubtitle => _t(
+      'ប្រាក់ចំណូល ចំណាយ ចំណេញ និងការនាំចេញ',
+      'Revenue, expenses, P&L & export');
+  String get newBadge => _t('ថ្មី', 'NEW');
+  String get reportPeriodToday => _t('ថ្ងៃនេះ', 'Today');
+  String get reportPeriod7d => _t('៧ថ្ងៃ', '7D');
+  String get reportPeriodMonth => _t('ខែនេះ', 'Month');
+  String get reportPeriodCustom => _t('កំណត់ថ្ងៃ', 'Custom');
+  String get selectDateRange => _t('ជ្រើសរើសកាលបរិច្ឆេទ', 'Select date range');
+  String get periodSummary => _t('សង្ខេបរយៈពេល', 'Period summary');
+  String get profitAndLoss => _t('ចំណូល និងចំណាយ (P&L)', 'Profit & loss');
+  String get grossSales => _t('ការលក់សរុប', 'Gross sales');
+  String get estCostOfGoods =>
+      _t('ថ្លៃដើមទំនិញ (ប៉ាន់ស្មាន)', 'Cost of goods (est.)');
+  String get grossProfitEst =>
+      _t('ចំណេញដុល (ប៉ាន់ស្មាន)', 'Gross profit (est.)');
+  String get netProfit => _t('ចំណេញសុទ្ធ', 'Net profit');
+  String get netLoss => _t('ខាតសុទ្ធ', 'Net loss');
+  String get cogsEstimateNote => _t(
+      'គណនាពីតម្លៃដើមទំនិញក្នុងស្តុកដែលបានកត់ត្រា។',
+      'Estimated from recorded stock item costs.');
+  String get revenueTrend => _t('និន្នាការចំណូល និងចំណាយ', 'Revenue & expense trend');
+  String get lineAnalysisTitle => _t('ការវិភាគក្រាហ្វបន្ទាត់', 'Trend analysis');
+  String get roundedChartTitle => _t('ក្រាហ្វរង្វង់របាយការណ៍', 'Breakdown chart');
+  String get reportDetailsTitle => _t('ព័ត៌មានលម្អិតរបាយការណ៍', 'Report details');
+  String get salesMix => _t('ការលក់', 'Sales mix');
+  String get expenseMix => _t('ចំណាយ', 'Expense mix');
+  String get currencyMix => _t('ការបែងចែករូបិយប័ណ្ណ', 'Currency mix');
+  String get usdRecords => _t('ដុល្លារ (USD)', 'US Dollar (USD)');
+  String get khrRecords => _t('រៀល (KHR)', 'Khmer Riel (KHR)');
+  String get rankBySales => _t('ការលក់', 'Sales');
+  String get rankByQty => _t('ចំនួន', 'Qty');
+  String get rankByProfit => _t('ចំណេញ', 'Profit');
+  String get expensesByCategory => _t('ចំណាយតាមប្រភេទ', 'Expenses by category');
+  String get noExpensesInPeriod =>
+      _t('គ្មានចំណាយក្នុងរយៈពេលនេះទេ', 'No expenses in this period');
+  String get noProductSalesInPeriod => _t(
+      'គ្មានការលក់ទំនិញពីស្តុកក្នុងរយៈពេលនេះទេ',
+      'No product sales in this period');
+  String get inventoryAndDebts => _t('ស្តុក និងបំណុល', 'Inventory & receivables');
+  String get exportAndShare => _t('នាំចេញ និងចែករំលែក', 'Export & share');
+  String get exportCsv => _t('នាំចេញ CSV', 'Export CSV');
+  String get copyCsv => _t('ចម្លង CSV', 'Copy CSV');
+  String get csvCopied => _t('បានចម្លងទិន្នន័យ CSV', 'CSV copied to clipboard');
+  String csvSaved(String name) => _t('បានរក្សាទុក $name', 'Saved $name');
+  String get csvPreviewTitle => _t('ទិន្នន័យ CSV របាយការណ៍', 'Report CSV export');
+  String suppliersCount(int n) =>
+      _t('$n អ្នកផ្គត់ផ្គង់', '$n ${n == 1 ? 'supplier' : 'suppliers'}');
+  String openOrdersCount(int n) => _t('$n កំពុងបើក', '$n open');
+  String get noOpenOrders => _t('ម៉ឺនុយ QR', 'QR Menu');
+  String get customizeShop => _t('ព័ត៌មាន & កំណត់ចំណាំ', 'Profile & notes');
+  String get configureAi => _t('ម៉ូដែល & API', 'Model & API');
+  String get appPreferences => _t('ទិន្នន័យ & ប្រព័ន្ធ', 'Data & system');
   String get shareTelegram => _t('ចែករំលែកទៅ Telegram', 'Share to Telegram');
   String get copyText => _t('ចម្លងអត្ថបទ', 'Copy text');
   String get copied => _t('បានចម្លង', 'Copied');

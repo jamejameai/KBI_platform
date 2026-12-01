@@ -263,7 +263,7 @@ class AngkorAiAvatar extends StatelessWidget {
   }
 }
 
-/// Borderless, shadowless white rounded surface on the `#F3F5F3` grouped background.
+/// Soft quiet-luxury white surface with an ultra-thin 0.75px mist hairline.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -271,7 +271,9 @@ class AppCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.color = AngkorTheme.white,
     this.onTap,
-    this.borderColor = Colors.transparent,
+    this.borderColor = AngkorTheme.boxBorder,
+    this.borderWidth = AngkorTheme.cardBorderWidth,
+    this.borderRadius,
     this.elevated = false,
   });
 
@@ -279,15 +281,20 @@ class AppCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final Color color;
   final Color borderColor;
+  final double borderWidth;
+  final double? borderRadius;
   final VoidCallback? onTap;
   final bool elevated;
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AngkorTheme.radiusMedium);
+    final radius = BorderRadius.circular(borderRadius ?? AngkorTheme.radiusMedium);
+    final side = borderWidth > 0 && borderColor != Colors.transparent
+        ? BorderSide(color: borderColor, width: borderWidth)
+        : BorderSide.none;
     return Material(
       color: color,
-      borderRadius: radius,
+      shape: RoundedRectangleBorder(borderRadius: radius, side: side),
       clipBehavior: Clip.antiAlias,
       child: onTap == null
           ? Padding(padding: padding, child: child)
@@ -808,7 +815,7 @@ class _LargeTitleScaffoldState extends State<LargeTitleScaffold> {
     final showBrand = widget.brandHeader != null && !_compact;
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: widget.brandHeader != null ? 52 : 48,
+        toolbarHeight: widget.brandHeader != null ? 54 : 48,
         centerTitle: !showBrand,
         titleSpacing: showBrand ? 16 : null,
         title: AnimatedSwitcher(

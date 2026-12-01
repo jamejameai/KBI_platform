@@ -1,15 +1,16 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-/// KBI design tokens — clean, modern, minimal, quietly luxurious.
+/// KBI Platform design tokens — Soft Quiet Luxury (via UI/UX Pro Max).
 ///
 /// Rules:
-///  * Neutral first: grouped light-gray background (#F3F5F3), white surfaces,
-///    deep ink text and icons (#171A18).
+///  * Neutral first: grouped light-gray canvas (#F3F5F3), pure white surfaces,
+///    deep ink typography & Lucide icons (#171A18), ultra-thin 0.75px soft mist
+///    outer hairlines ([boxBorder]) and zero inner borders on icon tiles.
 ///  * One meaning per colour: [success] = money in / profit, [error] = loss /
-///    destructive, [warning] = low-stock dot only.
-///  * No box borders, no coloured icon bubbles, no card shadows. Separation
-///    comes from whitespace, grouping, and hairline dividers inside groups.
+///    destructive, [warning] = low-stock / unread order indicator only.
+///  * Calm hierarchy: clarity comes from generous spacing, typography, soft
+///    tonal icon fills, and whisper-thin outer edges.
 class AngkorTheme {
   // Neutrals
   static const Color white = Color(0xFFFFFFFF);
@@ -19,7 +20,14 @@ class AngkorTheme {
   /// Tertiary: placeholders, disabled, subtle chevrons (non-text ≥ 3:1).
   static const Color gray = Color(0xFF858C87);
   static const Color lightGray = Color(0xFFF3F5F3); // grouped background
-  static const Color border = Color(0xFFE5E9E5); // hairline separators only
+  static const Color surfaceSubtle = Color(0xFFF3F6F3); // borderless soft icon tint
+  static const Color border = Color(0xFFE7ECE8); // internal hairline dividers
+  /// Soft mist outer hairline for cards and feature boxes (0.75px).
+  static const Color boxBorder = Color(0xFFE4E9E5);
+  /// Gentle emphasis hairline for featured card & pressed highlight.
+  static const Color boxBorderStrong = Color(0xFFD2DBD4);
+  /// Default card border width — balanced quiet-luxury hairline.
+  static const double cardBorderWidth = 0.75;
 
   // Meaning colours (used sparingly)
   static const Color success = Color(0xFF2E7D32);
@@ -50,6 +58,20 @@ class AngkorTheme {
       color: dark.withValues(alpha: 0.16),
       blurRadius: 16,
       offset: const Offset(0, 6),
+    ),
+  ];
+
+  /// Soft ambient elevation for the borderless floating capsule footer.
+  static final List<BoxShadow> floatingBarShadow = [
+    BoxShadow(
+      color: dark.withValues(alpha: 0.09),
+      blurRadius: 24,
+      offset: const Offset(0, 8),
+    ),
+    BoxShadow(
+      color: dark.withValues(alpha: 0.04),
+      blurRadius: 6,
+      offset: const Offset(0, 2),
     ),
   ];
 
@@ -194,8 +216,8 @@ class AngkorTheme {
         surfaceTint: Colors.transparent,
         error: error,
         onError: white,
-        outline: Colors.transparent,
-        outlineVariant: Colors.transparent,
+        outline: boxBorder,
+        outlineVariant: border,
       ),
       cupertinoOverrideTheme: const CupertinoThemeData(
         primaryColor: dark,
@@ -238,10 +260,11 @@ class AngkorTheme {
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        // Borderless soft-filled secondary button.
+        // Soft quiet-luxury secondary button.
         style: OutlinedButton.styleFrom(
-          backgroundColor: dark.withValues(alpha: 0.06),
+          backgroundColor: white,
           foregroundColor: dark,
+          side: const BorderSide(color: boxBorder, width: cardBorderWidth),
           elevation: 0,
           minimumSize: const Size(48, 50),
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -282,7 +305,9 @@ class AngkorTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusMedium)),
+          borderRadius: BorderRadius.circular(radiusMedium),
+          side: const BorderSide(color: boxBorder, width: cardBorderWidth),
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
