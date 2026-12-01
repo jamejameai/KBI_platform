@@ -1,22 +1,39 @@
-<div class="card card-pad sm:p-8">
-    <h1 class="text-2xl font-bold">{{ __('Welcome back') }}</h1>
-    <p class="mt-1 text-muted">{{ __('Log in to manage your business.') }}</p>
-    <form wire:submit="login" class="mt-6 space-y-4" novalidate>
-        <x-field :label="__('Email')" for="email" error="email">
-            <input id="email" type="email" wire:model="email" class="input" autocomplete="email" autofocus required
-                   @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
-        </x-field>
-        <x-field :label="__('Password')" for="password" error="password">
-            <input id="password" type="password" wire:model="password" class="input" autocomplete="current-password" required>
-        </x-field>
-        <div class="flex items-center justify-between text-sm">
-            <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" wire:model="remember" class="checkbox"> {{ __('Remember me') }}</label>
-            <a href="{{ route('password.request') }}" class="font-medium underline underline-offset-4">{{ __('Forgot password?') }}</a>
+<x-auth.card>
+    <x-slot:media><x-auth.media :slides="$slides" /></x-slot:media>
+
+    <div class="auth-panel is-centered">
+        <div class="auth-head">
+            @if ($modal)
+                <h2 id="login-title" class="auth-title">{{ __('Welcome back') }}</h2>
+            @else
+                <h1 id="login-title" class="auth-title">{{ __('Welcome back') }}</h1>
+            @endif
+            <p class="auth-sub">{{ __('Log in to manage your business.') }}</p>
         </div>
-        <button type="submit" class="btn btn-primary btn-lg w-full" wire:loading.attr="disabled">
-            <span wire:loading.remove wire:target="login">{{ __('Log in') }}</span>
-            <span wire:loading wire:target="login" class="inline-flex items-center gap-2">{{ icon_svg('loader-circle', 'h-4 w-4 animate-spin') }} {{ __('Checking…') }}</span>
-        </button>
-    </form>
-    <p class="mt-6 text-center text-sm text-muted">{{ __('New to KBI?') }} <a href="{{ route('register') }}" class="font-semibold text-ink underline underline-offset-4">{{ __('Create your business') }}</a></p>
-</div>
+
+        <form wire:submit="login" class="auth-form" novalidate>
+            <x-field :label="__('Email')" for="login-email" error="email">
+                <input id="login-email" type="email" wire:model="email" class="input" autocomplete="email" inputmode="email" required
+                       @unless ($modal) autofocus @endunless
+                       @error('email') aria-invalid="true" aria-describedby="login-email-error" @enderror>
+            </x-field>
+            <div>
+                <div class="flex items-baseline justify-between gap-3">
+                    <label for="login-password" class="label">{{ __('Password') }}</label>
+                    <a href="{{ route('password.request') }}" class="auth-link text-[13px]">{{ __('Forgot password?') }}</a>
+                </div>
+                <x-auth.password id="login-password" model="password" autocomplete="current-password" />
+                @error('password')<p class="error" id="login-password-error">{{ $message }}</p>@enderror
+            </div>
+            <label class="inline-flex items-center gap-2.5 text-sm cursor-pointer select-none">
+                <input type="checkbox" wire:model="remember" class="checkbox"> {{ __('Remember me') }}
+            </label>
+            <button type="submit" class="btn btn-primary btn-lg w-full mt-2" wire:loading.attr="disabled" wire:target="login">
+                <span wire:loading.remove wire:target="login">{{ __('Log in') }}</span>
+                <span wire:loading wire:target="login" class="inline-flex items-center gap-2">{{ icon_svg('loader-circle', 'h-4 w-4 animate-spin') }} {{ __('Checking…') }}</span>
+            </button>
+        </form>
+
+        <p class="auth-foot">{{ __('New to KBI?') }} <a href="{{ route('register') }}" class="auth-link font-semibold">{{ __('Create your business') }}</a></p>
+    </div>
+</x-auth.card>

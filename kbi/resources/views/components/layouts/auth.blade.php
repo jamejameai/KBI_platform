@@ -1,4 +1,4 @@
-@props(['title' => null])
+@props(['title' => null, 'wide' => false])
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>@include('partials.head', ['title' => $title])</head>
@@ -9,7 +9,7 @@
         <x-lang-switch />
     </header>
     <main class="flex-1 grid place-items-center px-4 py-10">
-        <div class="w-full max-w-md animate-[fade-up_var(--duration-slow)_var(--ease-out)_both]">{{ $slot }}</div>
+        <div class="w-full {{ $wide ? 'max-w-[920px] auth-page' : 'max-w-md animate-[fade-up_var(--duration-slow)_var(--ease-out)_both]' }}">{{ $slot }}</div>
     </main>
 </div>
 <x-toasts />

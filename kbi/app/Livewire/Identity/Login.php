@@ -8,10 +8,12 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-#[Layout('components.layouts.auth')]
+/** Log-in card, used as the /login page and inside the pop-up on public site pages (`modal`). */
+#[Layout('components.layouts.auth', ['wide' => true])]
 #[Title('Log in')]
 class Login extends Component
 {
@@ -20,6 +22,14 @@ class Login extends Component
     public string $password = '';
 
     public bool $remember = false;
+
+    #[Locked]
+    public bool $modal = false;
+
+    public function mount(bool $modal = false): void
+    {
+        $this->modal = $modal;
+    }
 
     public function login()
     {
@@ -51,6 +61,9 @@ class Login extends Component
 
     public function render()
     {
-        return view('livewire.identity.login');
+        return view('livewire.identity.login', ['slides' => [
+            ['video' => 'story-login', 'pos' => '50% 50%',
+                'title' => __('Pick up where you left off'), 'sub' => __("Today's sales and orders, ready when you log in.")],
+        ]]);
     }
 }

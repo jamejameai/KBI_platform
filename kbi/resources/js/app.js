@@ -12,6 +12,8 @@ import './jj/jj.js';   // registers Alpine "kbiJJ" (home "Ask JJ" section and /d
 import './solutions/solutions.js';   // registers Alpine "kbiSolutions" (home "All solutions" panel)
 import './pricing/plan-path.js';   // registers Alpine "kbiPlanPath" (home pricing growth path)
 import './demo/try-it.js';   // registers Alpine "kbiTryIt", "kbiLedger", "kbiMenu", "kbiDashboard" (home "Try it")
+import './auth/modal.js';   // registers Alpine "kbiAuthModal" (log-in / sign-up pop-up on site pages)
+import './auth/media.js';   // registers Alpine "kbiAuthMedia" (video panel of the log-in / sign-up card)
 
 document.documentElement.classList.add('js');
 

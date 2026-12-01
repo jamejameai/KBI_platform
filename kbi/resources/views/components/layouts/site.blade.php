@@ -8,7 +8,7 @@
 <body class="min-h-screen flex flex-col">
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 btn btn-primary">{{ __('Skip to content') }}</a>
 
-<header x-data="kbiNav" class="site-nav" :class="{ 'is-scrolled': scrolled, 'is-hidden': hidden, 'is-open': open }" @keydown.escape.window="open = false">
+<header x-data="kbiNav" class="site-nav" :class="{ 'is-scrolled': scrolled, 'is-hidden': hidden, 'is-open': open }" @keydown.escape.window="open = false" @kbi-auth-open.window="open = false">
     @php($links = [['features', __('Features')], ['solutions', __('Solutions')], ['pricing', __('Pricing')], ['demo', __('AI demo')], ['about', __('About')]])
     <div class="site-nav-bar">
         <nav class="site-nav-inner" aria-label="{{ __('Main') }}">
@@ -94,6 +94,9 @@
     </div>
     <div class="mx-auto max-w-6xl px-5 pb-10 text-[13px] text-muted">© {{ date('Y') }} KBI — Khmer Business Intelligence</div>
 </footer>
+@guest
+    <x-auth.modal />
+@endguest
 <x-toasts />
 @livewireScripts
 </body>
