@@ -1,52 +1,53 @@
-<div class="grid lg:grid-cols-[1fr_380px] gap-4 lg:h-[calc(100vh-4rem)] items-start">
-    {{-- Catalogue --}}
-    <section class="min-w-0" aria-labelledby="pos-title">
-        <div class="flex items-center gap-3 mb-4">
-            <h1 id="pos-title" class="page-title !text-[24px] mr-auto">{{ __('Point of sale') }}</h1>
-            @if ($branches->count() > 1)
-                <select wire:model.live="branchId" class="input !h-10 w-auto" aria-label="{{ __('Branch') }}">
-                    @foreach ($branches as $br)<option value="{{ $br->id }}">{{ $br->name }}</option>@endforeach
-                </select>
-            @endif
+<div>
+    {{-- Full-width POS Header so both Menu and Current Sale cards align symmetrically below --}}
+    <div class="flex items-center justify-between gap-3 mb-5">
+        <div>
+            <h1 id="pos-title" class="text-[24px] sm:text-[26px] font-bold tracking-[-0.025em] text-[#202522] leading-tight">{{ __('Point of sale') }}</h1>
         </div>
-        @unless ($cashOpen)
-            <p class="mb-3 text-[13px] text-muted flex items-center gap-2"><span class="dot bg-caution"></span>{{ __('No cash drawer session is open for this branch.') }}
-                @if ($this->can('cash.manage'))<a href="{{ route('app.cash') }}" wire:navigate class="font-medium text-ink underline underline-offset-4">{{ __('Open drawer') }}</a>@endif</p>
-        @endunless
+        @if ($branches->count() > 1)
+            <select wire:model.live="branchId" class="input !h-10 w-auto" aria-label="{{ __('Branch') }}">
+                @foreach ($branches as $br)<option value="{{ $br->id }}">{{ $br->name }}</option>@endforeach
+            </select>
+        @endif
+    </div>
+
+    <div class="grid lg:grid-cols-[1fr_380px] gap-5 items-stretch">
+    {{-- Catalogue / Menu Card --}}
+    <section class="card p-5 min-w-0 flex flex-col border border-[#E5E9E6] rounded-[16px]" aria-labelledby="pos-title">
         <label class="relative block">
             <span class="sr-only">{{ __('Search or scan') }}</span>
-            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted">{{ icon_svg('scan-barcode', 'h-4 w-4') }}</span>
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#747E78]">{{ icon_svg('scan-barcode', 'h-4 w-4') }}</span>
             <input type="search" wire:model.live.debounce.250ms="search" class="input pl-10" placeholder="{{ __('Search or scan a barcode') }}" autofocus>
         </label>
         <div class="mt-3 flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" role="tablist" aria-label="{{ __('Categories') }}">
             <button type="button" role="tab" wire:click="$set('category', '')" aria-selected="{{ $category === '' ? 'true' : 'false' }}"
-                    class="h-9 px-4 rounded-full text-sm font-medium whitespace-nowrap transition-colors {{ $category === '' ? 'bg-ink text-white' : 'bg-white text-ink hover:bg-white/70' }}">{{ __('All') }}</button>
+                    class="h-9 px-4 rounded-full text-sm font-medium whitespace-nowrap transition-colors {{ $category === '' ? 'bg-[#168653] text-white' : 'bg-[#F3F5F4] text-[#202522] hover:bg-[#E5F1E9]' }}">{{ __('All') }}</button>
             @foreach ($categories as $c)
                 <button type="button" role="tab" wire:click="$set('category', '{{ $c->id }}')" aria-selected="{{ $category === (string) $c->id ? 'true' : 'false' }}"
-                        class="h-9 px-4 rounded-full text-sm font-medium whitespace-nowrap transition-colors {{ $category === (string) $c->id ? 'bg-ink text-white' : 'bg-white text-ink hover:bg-white/70' }}">{{ loc($c) }}</button>
+                        class="h-9 px-4 rounded-full text-sm font-medium whitespace-nowrap transition-colors {{ $category === (string) $c->id ? 'bg-[#168653] text-white' : 'bg-[#F3F5F4] text-[#202522] hover:bg-[#E5F1E9]' }}">{{ loc($c) }}</button>
             @endforeach
         </div>
 
-        <div class="mt-4 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3" wire:loading.class="opacity-60" wire:target="search,category">
+        <div class="mt-4 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 flex-1 content-start" wire:loading.class="opacity-60" wire:target="search,category">
             @forelse ($products as $p)
                 <button type="button" wire:key="pp-{{ $p->id }}" wire:click="tapProduct({{ $p->id }})"
-                        class="card text-left overflow-hidden transition-transform duration-[var(--duration-fast)] hover:-translate-y-0.5 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ink">
+                        class="rounded-[14px] bg-white border border-[#E5E9E6] text-left overflow-hidden transition-all duration-[var(--duration-fast)] hover:border-[#168653] hover:-translate-y-0.5 active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[#168653]">
                     @if ($p->imageUrl())
-                        <img src="{{ $p->imageUrl() }}" alt="" loading="lazy" class="aspect-[4/3] w-full object-cover bg-mist">
+                        <img src="{{ $p->imageUrl() }}" alt="" loading="lazy" class="aspect-[4/3] w-full object-cover bg-[#F3F5F4]">
                     @endif
                     <span class="block p-3">
-                        <span class="block text-[15px] font-semibold leading-snug line-clamp-2">{{ $p->name() }}</span>
-                        <span class="mt-1 block text-[15px] tabular-nums text-muted">{{ money($p->defaultVariant?->price_minor ?? 0) }}{{ $p->variants->count() > 1 ? '+' : '' }}</span>
+                        <span class="block text-[14.5px] font-semibold text-[#202522] leading-snug line-clamp-2">{{ $p->name() }}</span>
+                        <span class="mt-1 block text-[14px] font-medium tabular-nums text-[#168653]">{{ money($p->defaultVariant?->price_minor ?? 0) }}{{ $p->variants->count() > 1 ? '+' : '' }}</span>
                     </span>
                 </button>
             @empty
-                <div class="col-span-full card"><x-empty icon="package" :title="__('No products found')" :text="__('Add products first, or use a custom amount.')" /></div>
+                <div class="col-span-full rounded-[14px] bg-[#F3F5F4] border border-dashed border-[#E5E9E6]"><x-empty icon="package" :title="__('No products found')" :text="__('Add products first, or use a custom amount.')" /></div>
             @endforelse
         </div>
     </section>
 
-    {{-- Cart --}}
-    <aside class="card flex flex-col lg:sticky lg:top-8 lg:max-h-[calc(100vh-4rem)]" aria-labelledby="cart-title">
+    {{-- Cart / Current Sale Card (symmetrical height & alignment with Menu card) --}}
+    <aside class="card flex flex-col border border-[#E5E9E6] rounded-[16px] lg:sticky lg:top-20 lg:min-h-[calc(100vh-11rem)] lg:max-h-[calc(100vh-6rem)]" aria-labelledby="cart-title">
         <div class="px-5 pt-5 pb-3 flex items-center justify-between">
             <h2 id="cart-title" class="section-title">{{ __('Current sale') }}</h2>
             <div class="flex gap-1">
@@ -116,9 +117,10 @@
                     <div class="flex justify-between text-[13px] text-muted"><dt>{{ __('In riel') }}</dt><dd class="tabular-nums">{{ money($totalKhr, 'KHR') }}</dd></div>
                 @endif
             </dl>
-            <button type="button" wire:click="openCheckout" class="btn btn-primary btn-lg w-full" @disabled(! $cart)>{{ __('Charge') }} {{ $cart ? money($total) : '' }}</button>
+            <button type="button" wire:click="openCheckout" class="btn btn-lg w-full bg-[#168653] text-white hover:bg-[#126B42]" @disabled(! $cart)>{{ __('Charge') }} {{ $cart ? money($total) : '' }}</button>
         </div>
     </aside>
+    </div>
 
     {{-- Option picker --}}
     <x-modal wire:model="pickProductId" :title="$pick ? $pick->name() : ''">

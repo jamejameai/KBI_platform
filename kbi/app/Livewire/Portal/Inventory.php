@@ -30,6 +30,9 @@ class Inventory extends Component
     #[Url(except: '')]
     public string $search = '';
 
+    #[Url(except: 'all')]
+    public string $statusFilter = 'all';
+
     public ?int $branchId = null;
 
     // adjust
@@ -78,6 +81,54 @@ class Inventory extends Component
     public function updatingSearch(): void
     {
         $this->resetPage();
+    }
+
+    public function updatingStatusFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function toggleLowStockFilter(): void
+    {
+        $this->tab = 'stock';
+        $this->statusFilter = $this->statusFilter === 'low' ? 'all' : 'low';
+        $this->resetPage();
+    }
+
+    public function exportCsv()
+    {
+        $b = $this->business();
+        $cur = $b->base_currency;
+        $branchId = $this->assertBranch($this->branchId);
+        $variants = ProductVariant::query()->where('is_active', true)
+            ->whereHas('product', fn ($q) => $q->whereNull('archived_at')->where('track_stock', true)->where('type', 'goods'))
+            ->with('product')
+            ->withSum(['stockLevels as stock' => fn ($q) => $q->where('branch_id', $branchId)], 'quantity')
+            ->orderBy('product_id')
+            ->get();
+
+        $filename = 'inventory-'.$b->slug.'-'.now()->format('Ymd').'.csv';
+
+        return response()->streamDownload(function () use ($variants, $cur) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Product', 'SKU', 'In Stock', 'Alert At', 'Unit Cost', 'Total Value', 'Status']);
+            foreach ($variants as $v) {
+                $qty = (int) $v->stock;
+                $alert = $v->low_stock_threshold;
+                $status = $qty <= 0 ? 'Out of Stock' : ($alert !== null && $qty <= $alert ? 'Low Stock' : 'In Stock');
+                fputcsv($out, [
+                    $v->label(),
+                    $v->sku ?: '',
+                    $qty,
+                    $alert ?? '',
+                    Money::toDecimalString($v->cost_minor, $cur),
+                    Money::toDecimalString(max(0, $qty) * $v->cost_minor, $cur),
+                    $status,
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function startAdjust(int $variantId): void
@@ -186,17 +237,51 @@ class Inventory extends Component
         $data = ['branches' => $this->branches(), 'canManage' => $this->can('inventory.manage'), 'symbol' => config("kbi.currencies.{$b->base_currency}.symbol")];
 
         if ($this->tab === 'stock') {
-            $data['variants'] = ProductVariant::query()->where('is_active', true)
-                ->whereHas('product', fn ($q) => $q->whereNull('archived_at')->where('track_stock', true)->where('type', 'goods')
-                    ->when($s !== '', fn ($q) => $q->where(fn ($q) => $q->where('name_en', 'like', $like)->orWhere('name_km', 'like', $like))))
+            $allTracked = ProductVariant::query()->where('is_active', true)
+                ->whereHas('product', fn ($q) => $q->whereNull('archived_at')->where('track_stock', true)->where('type', 'goods'))
                 ->with('product')
                 ->withSum(['stockLevels as stock' => fn ($q) => $q->where('branch_id', $this->branchId)], 'quantity')
-                ->orderBy('product_id')->paginate(40);
-            $value = ProductVariant::query()->where('is_active', true)
-                ->withSum(['stockLevels as stock' => fn ($q) => $q->when($this->branchIds(), fn ($q, $ids) => $q->whereIn('branch_id', $ids))], 'quantity')
-                ->get()->sum(fn ($v) => max(0, (int) $v->stock) * $v->cost_minor);
-            $data['valuation'] = $value;
-            $data['lowCount'] = $inv->lowStock($b, $this->branchIds())->count();
+                ->orderBy('product_id')
+                ->get();
+
+            $data['totalSkus'] = $allTracked->count();
+            $data['valuation'] = $allTracked->sum(fn ($v) => max(0, (int) $v->stock) * $v->cost_minor);
+            $data['lowCount'] = $allTracked->filter(fn ($v) => (int) $v->stock <= 0 || ($v->low_stock_threshold !== null && (int) $v->stock <= $v->low_stock_threshold))->count();
+
+            $filtered = $allTracked->filter(function ($v) use ($s) {
+                if ($s !== '') {
+                    $needle = mb_strtolower($s);
+                    $hay = mb_strtolower(implode(' ', array_filter([
+                        $v->product?->name_en,
+                        $v->product?->name_km,
+                        $v->name_en,
+                        $v->sku,
+                    ])));
+                    if (! str_contains($hay, $needle)) {
+                        return false;
+                    }
+                }
+                $qty = (int) $v->stock;
+                $isOut = $qty <= 0;
+                $isLow = ! $isOut && $v->low_stock_threshold !== null && $qty <= $v->low_stock_threshold;
+
+                return match ($this->statusFilter) {
+                    'in' => ! $isOut && ! $isLow,
+                    'low' => $isLow || $isOut,
+                    'out' => $isOut,
+                    default => true,
+                };
+            })->values();
+
+            $perPage = 40;
+            $page = $this->getPage();
+            $data['variants'] = new \Illuminate\Pagination\LengthAwarePaginator(
+                $filtered->forPage($page, $perPage)->values(),
+                $filtered->count(),
+                $perPage,
+                $page,
+                ['path' => request()->url(), 'query' => request()->query()]
+            );
         } elseif ($this->tab === 'movements') {
             $data['movements'] = InventoryMovement::query()->with(['variant.product', 'branch', 'user'])
                 ->when($this->branchIds(), fn ($q, $ids) => $q->whereIn('branch_id', $ids))

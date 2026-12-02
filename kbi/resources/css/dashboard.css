@@ -1,0 +1,290 @@
+/*
+ * KBI POS Dashboard — Green Edition (Strict Green, Gray, and White palette).
+ *
+ * Palette:
+ *   Primary Green: #168653
+ *   Dark Green:    #126B42
+ *   Soft Green:    #E5F1E9
+ *   Light Green:   #F0F7F2
+ *   Dark Gray:     #202522
+ *   Medium Gray:   #747E78
+ *   Light Gray:    #F3F5F4
+ *   Border Gray:   #E5E9E6
+ *   White:         #FFFFFF
+ */
+
+/* Dark Gray Portal Sidebar Navigation */
+.portal-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #C7D0CB;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.portal-nav-link:hover {
+    background: #2A312D;
+    color: #FFFFFF;
+}
+
+.portal-nav-link.is-active {
+    background: #168653;
+    color: #FFFFFF;
+    font-weight: 600;
+    box-shadow: 0 2px 8px -2px rgb(22 134 83 / 0.45);
+}
+
+/* Dashboard Root & Cards */
+.kbi-dash {
+    --g-primary: #168653;
+    --g-dark: #126B42;
+    --g-soft: #E5F1E9;
+    --g-light: #F0F7F2;
+    --n-dark: #202522;
+    --n-mid: #747E78;
+    --n-light: #F3F5F4;
+    --n-border: #E5E9E6;
+    --n-white: #FFFFFF;
+
+    color: var(--n-dark);
+}
+
+.dash-card {
+    background: var(--n-white);
+    border: 1px solid var(--n-border);
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgb(32 37 34 / 0.03), 0 6px 20px -10px rgb(32 37 34 / 0.06);
+    transition: border-color 160ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.dash-card--interactive:hover {
+    border-color: #CFD8D3;
+    box-shadow: 0 2px 6px rgb(32 37 34 / 0.05), 0 12px 26px -10px rgb(32 37 34 / 0.10);
+    transform: translateY(-1px);
+}
+
+/* Bold icon strokes across all portal features (sidebar, topbar, and pages) */
+aside svg[stroke="currentColor"],
+header svg[stroke="currentColor"],
+main svg[stroke="currentColor"] {
+    stroke-width: 2.35;
+}
+
+.dash-kpi-icon {
+    width: auto;
+    height: auto;
+    background: transparent;
+    color: var(--g-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.dash-kpi-icon--gray {
+    background: transparent;
+    color: var(--n-dark);
+}
+
+.dash-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    background: transparent;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-delta--positive {
+    background: transparent;
+    color: var(--g-primary);
+}
+
+.dash-delta--neutral {
+    background: transparent;
+    color: var(--n-mid);
+}
+
+.dash-delta--negative {
+    background: transparent;
+    color: var(--n-dark);
+}
+
+.dash-filter-bar {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--n-white);
+    border: 1px solid var(--n-border);
+}
+
+.dash-filter-btn {
+    padding: 6px 12px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--n-mid);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.dash-filter-btn:hover {
+    color: var(--n-dark);
+    background: var(--n-light);
+}
+
+.dash-filter-btn[aria-selected='true'] {
+    background: var(--g-primary);
+    color: var(--n-white);
+    font-weight: 600;
+}
+
+.dash-subtab {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--n-light);
+    border: 1px solid var(--n-border);
+}
+
+.dash-subtab button {
+    padding: 4px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--n-mid);
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.dash-subtab button:hover {
+    color: var(--n-dark);
+}
+
+.dash-subtab button[aria-selected='true'] {
+    background: var(--n-white);
+    color: var(--g-primary);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(32 37 34 / 0.06);
+}
+
+.dash-tooltip {
+    position: absolute;
+    top: 8px;
+    transform: translateX(-50%);
+    z-index: 20;
+    pointer-events: none;
+    min-width: 162px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #202522;
+    color: #FFFFFF;
+    font-size: 12px;
+    box-shadow: 0 12px 28px -8px rgb(32 37 34 / 0.35);
+    transition: left 80ms linear;
+}
+
+.dash-chart-line {
+    stroke-dasharray: 2400;
+    stroke-dashoffset: 0;
+    animation: dash-draw 720ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes dash-draw {
+    from {
+        stroke-dashoffset: 2400;
+        opacity: 0.4;
+    }
+
+    to {
+        stroke-dashoffset: 0;
+        opacity: 1;
+    }
+}
+
+.dash-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+
+.dash-table thead th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--n-mid);
+    background: #F8FAF9;
+    border-top: 1px solid var(--n-border);
+    border-bottom: 1px solid var(--n-border);
+    white-space: nowrap;
+}
+
+.dash-table tbody td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #EEF1EF;
+    vertical-align: middle;
+    color: var(--n-dark);
+}
+
+.dash-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.dash-table tbody tr {
+    transition: background-color 120ms ease;
+}
+
+.dash-table tbody tr:hover {
+    background: var(--g-light);
+}
+
+/* Status pills — strictly Green, Gray, and White */
+.dash-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.dash-pill--green {
+    background: var(--g-soft);
+    color: var(--g-primary);
+}
+
+.dash-pill--dark {
+    background: var(--n-dark);
+    color: var(--n-white);
+}
+
+.dash-pill--gray {
+    background: var(--n-light);
+    color: var(--n-mid);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dash-chart-line {
+        animation: none;
+    }
+}

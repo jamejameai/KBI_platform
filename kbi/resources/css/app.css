@@ -12,6 +12,8 @@
 @import './cta.css';
 @import './try-it.css';
 @import './auth.css';
+@import './dashboard.css';
+@import './reports.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../views/**/*.blade.php';

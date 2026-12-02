@@ -59,17 +59,15 @@ class PagesTest extends TestCase
         $this->get(route('app.reports.export', ['period' => 'last_90_days']))->assertOk();
         $this->get(route('app.reports', ['period' => 'custom', 'from' => now()->subDays(3)->toDateString(), 'to' => now()->toDateString()]))->assertOk();
 
-        // Upgraded owner dashboard: period filters, smooth line analyst chart, scalable/collapsible sidebar, bold stroke icons.
+        // Upgraded owner dashboard: period filters, server-side SVG analytics charts, scalable/collapsible sidebar, bold stroke icons.
         foreach (['today', 'this_week', 'this_month', 'last_30_days', 'last_90_days', 'this_year'] as $p) {
             $this->get(route('app.dashboard', ['period' => $p]))->assertOk()
                 ->assertSee('x-data="kbiPortalSidebar"', false)
                 ->assertSee('portal-sidebar-resizer', false)
-                ->assertSee('x-data="kbiPortalChart"', false)
-                ->assertSee('stroke-width="2.4"', false)
-                ->assertSee('Money sources');
+                ->assertSee('stroke-width="2.4"', false);
         }
         $this->get(route('app.dashboard', ['period' => 'custom', 'from' => now()->subDays(5)->toDateString(), 'to' => now()->toDateString()]))->assertOk();
-        $this->withSession(['locale' => 'km'])->get(route('app.dashboard'))->assertOk()->assertSee('ផ្ទាំងគ្រប់គ្រង')->assertSee('ការវិភាគចំណូល');
+        $this->withSession(['locale' => 'km'])->get(route('app.dashboard'))->assertOk()->assertSee('ផ្ទាំងគ្រប់គ្រង');
     }
 
     public function test_appointments_module_only_exists_for_service_businesses(): void

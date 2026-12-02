@@ -16,6 +16,7 @@ import './auth/modal.js';   // registers Alpine "kbiAuthModal" (log-in / sign-up
 import './auth/media.js';   // registers Alpine "kbiAuthMedia" (video panel of the log-in / sign-up card)
 import './portal/sidebar.js';   // registers Alpine "kbiPortalSidebar" (collapsible & scalable owner sidebar)
 import './portal/chart.js';     // registers Alpine "kbiPortalChart" (rounded line analytics chart)
+import './dashboard/charts.js';   // registers Alpine "kbiLineChart", "kbiBarChart", "kbiDonutChart" (portal dashboard)
 
 document.documentElement.classList.add('js');
 
