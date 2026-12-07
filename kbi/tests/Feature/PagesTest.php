@@ -109,20 +109,49 @@ class PagesTest extends TestCase
         $this->get(route('home'))->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
     }
 
-    /** The 3D hero: canvas host, still-image fallback (also without JavaScript), word-by-word headline and drag hint. */
-    public function test_home_hero_has_3d_stage_poster_fallback_and_hint(): void
+    /** The shophouse hero: a still house without JavaScript, five rooms to open by click or keyboard, and a short text for each. */
+    public function test_home_hero_shows_the_shop_and_its_rooms_in_both_languages(): void
+    {
+        $page = $this->get(route('home'))->assertOk()
+            ->assertSee('x-data="kbiHero"', false)->assertSee('hero--under-nav', false)
+            ->assertSee('Run your whole business in one place.')->assertSee('whole business')
+            ->assertSee('href="#ask-jj"', false)->assertDontSee('Drag to')->assertDontSee('Tap to step back')->assertDontSee('Tap a room')
+            ->assertSee('aria-label="Turn left"', false)->assertSee('aria-label="Turn right"', false)->assertSee('images/shop/turn-', false)
+            ->assertDontSee('images/hero/angkor', false);
+        foreach (['orders' => 'Orders', 'sales' => 'Sales', 'stock' => 'Stock', 'finance' => 'Finance', 'ai' => 'AI'] as $room => $name) {
+            $page->assertSee('data-room="'.$room.'"', false)->assertSee('aria-label="Look inside: '.$name.'"', false);
+            $this->assertFileExists(public_path("images/shop/room-{$room}-1920.webp"));
+            $this->assertFileExists(public_path("images/shop/room-{$room}-1080.webp"));
+        }
+        foreach (['base', 'ground', 'street', 'first', 'second', 'roof', 'ai', 'line'] as $layer) {
+            $this->assertFileExists(public_path("images/shop/{$layer}-1800.webp"));
+            $this->assertFileExists(public_path("images/shop/{$layer}-960.webp"));
+        }
+        $this->withSession(['locale' => 'km'])->get(route('home'))->assertSee(trans('Turn the shop', [], 'km'))->assertDontSee('Turn the shop');
+    }
+
+    /** Clicking "See it work" breaks the 3D shophouse apart step by step and opens the clean borderless project review video. */
+    public function test_home_hero_see_it_work_opens_clean_video_review_in_both_languages(): void
     {
         $this->get(route('home'))->assertOk()
-            ->assertSee('x-data="kbiAngkor"', false)->assertSee('x-ref="stage"', false)->assertSee('x-ref="ctas"', false)
-            ->assertSee('images/hero/angkor-wide.webp', false)->assertSee('images/hero/angkor-tall.webp', false)
-            ->assertSee('<noscript>', false)->assertSee('hero--under-nav', false)
-            ->assertSee('class="hero-word"', false)->assertSee('Drag to look around')
-            ->assertSee('<p class="hero-hint" x-ref="hint" aria-hidden="true"><svg', false)
-            ->assertSee('Run your whole business in one place.')
-            ->assertDontSee('ak-rise', false);
-        $this->withSession(['locale' => 'km'])->get(route('home'))->assertSee('អូសដើម្បីមើលជុំវិញ');
-        $this->assertFileExists(public_path('images/hero/angkor-wide.webp'));
-        $this->assertFileExists(public_path('images/hero/angkor-tall.webp'));
+            ->assertSee('@click.prevent="openReview()"', false)
+            ->assertSee('aria-controls="hero-review"', false)
+            ->assertSee('id="hero-review"', false)
+            ->assertSee('videos/kbi-hero-1080.webm', false)
+            ->assertSee('videos/kbi-hero-1080.mp4', false)
+            ->assertSee('videos/kbi-hero-720.mp4', false)
+            ->assertSee('videos/kbi-hero-poster.jpg', false)
+            ->assertSee('aria-label="Close video"', false)
+            ->assertDontSee('KBI · See it work')
+            ->assertDontSee('hero-review-controls', false)
+            ->assertDontSee('hero-review-time', false);
+
+        foreach (['kbi-hero-1080.webm', 'kbi-hero-1080.mp4', 'kbi-hero-720.mp4', 'kbi-hero-poster.jpg'] as $file) {
+            $this->assertFileExists(public_path("videos/{$file}"));
+        }
+
+        $this->withSession(['locale' => 'km'])->get(route('home'))->assertOk()
+            ->assertSee('aria-label="បិទវីដេអូ"', false);
     }
 
     /** With an announcement bar on top, the hero must not slide up under it. */
@@ -130,7 +159,7 @@ class PagesTest extends TestCase
     {
         Announcement::create(['title_en' => 'Maintenance tonight', 'audience' => 'public', 'is_published' => true]);
         $this->get(route('home'))->assertSee('Maintenance tonight')
-            ->assertSee('x-data="kbiAngkor"', false)->assertDontSee('hero--under-nav', false);
+            ->assertSee('x-data="kbiHero"', false)->assertDontSee('hero--under-nav', false);
     }
 
     /** The scroll-driven "See it work" section replaces the pinned film and renders all four steps in English and Khmer. */

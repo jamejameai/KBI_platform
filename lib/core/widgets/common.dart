@@ -1260,7 +1260,69 @@ class ShopBannerImage extends StatelessWidget {
   }
 }
 
-/// Shared picker for Shop Brand Logo & Banner used in Onboarding and Shop Info.
+/// Asks for camera, gallery or remove, then reports the new shop photo.
+/// Shared by sign-up (logo) and Shop info (logo and banner).
+Future<void> pickShopPhoto(
+  BuildContext context, {
+  required bool isLogo,
+  required String? current,
+  required ValueChanged<String?> onChanged,
+  ValueChanged<String>? onTempFileCreated,
+}) async {
+  final s = context.sRead;
+  final choice = await showModalBottomSheet<String>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(LucideIcons.camera, size: 20),
+            title: Text(s.takeProductPhoto),
+            onTap: () => Navigator.pop(ctx, 'camera'),
+          ),
+          ListTile(
+            leading: const Icon(LucideIcons.image, size: 20),
+            title: Text(s.chooseFromGallery),
+            onTap: () => Navigator.pop(ctx, 'gallery'),
+          ),
+          if (current != null)
+            ListTile(
+              leading: const Icon(LucideIcons.trash2, size: 20),
+              title: Text(
+                s.removePhoto,
+                style: const TextStyle(color: AngkorTheme.error),
+              ),
+              onTap: () => Navigator.pop(ctx, 'remove'),
+            ),
+        ],
+      ),
+    ),
+  );
+  if (choice == null || !context.mounted) return;
+  if (choice == 'remove') {
+    onChanged(null);
+    return;
+  }
+  try {
+    final name = await ShopPhotos.pick(
+      camera: choice == 'camera',
+      prefix: isLogo ? 'shop_logo' : 'shop_banner',
+      maxWidth: isLogo ? 800 : 1600,
+    );
+    if (name == null) return;
+    if (!context.mounted) {
+      await ShopPhotos.delete(name);
+      return;
+    }
+    onTempFileCreated?.call(name);
+    onChanged(name);
+  } catch (_) {
+    if (context.mounted) showSnack(context, s.photoFailed);
+  }
+}
+
+/// Picker for the shop logo and banner in Shop info.
 class ShopBrandMediaPicker extends StatefulWidget {
   const ShopBrandMediaPicker({
     super.key,
@@ -1292,61 +1354,15 @@ class _ShopBrandMediaPickerState extends State<ShopBrandMediaPicker> {
     required ValueChanged<String?> onChanged,
   }) async {
     if (_picking) return;
-    final s = context.sRead;
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(LucideIcons.camera, size: 20),
-              title: Text(s.takeProductPhoto),
-              onTap: () => Navigator.pop(ctx, 'camera'),
-            ),
-            ListTile(
-              leading: const Icon(LucideIcons.image, size: 20),
-              title: Text(s.chooseFromGallery),
-              onTap: () => Navigator.pop(ctx, 'gallery'),
-            ),
-            if (current != null)
-              ListTile(
-                leading: const Icon(LucideIcons.trash2, size: 20),
-                title: Text(
-                  s.removePhoto,
-                  style: const TextStyle(color: AngkorTheme.error),
-                ),
-                onTap: () => Navigator.pop(ctx, 'remove'),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (choice == null || !mounted) return;
-    if (choice == 'remove') {
-      onChanged(null);
-      return;
-    }
-
     setState(() => _picking = true);
-    try {
-      final name = await ShopPhotos.pick(
-        camera: choice == 'camera',
-        prefix: isLogo ? 'shop_logo' : 'shop_banner',
-        maxWidth: isLogo ? 800 : 1600,
-      );
-      if (name == null) return;
-      if (!mounted) {
-        await ShopPhotos.delete(name);
-        return;
-      }
-      widget.onTempFileCreated?.call(name);
-      onChanged(name);
-    } catch (_) {
-      if (mounted) showSnack(context, s.photoFailed);
-    } finally {
-      if (mounted) setState(() => _picking = false);
-    }
+    await pickShopPhoto(
+      context,
+      isLogo: isLogo,
+      current: current,
+      onChanged: onChanged,
+      onTempFileCreated: widget.onTempFileCreated,
+    );
+    if (mounted) setState(() => _picking = false);
   }
 
   @override

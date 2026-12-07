@@ -12,8 +12,10 @@ import 'package:angkor_business/data/models.dart';
 import 'package:angkor_business/data/store.dart';
 import 'package:angkor_business/features/home/home_screen.dart';
 import 'package:angkor_business/features/menu/menu_screen.dart';
+import 'package:angkor_business/app_scope.dart';
+import 'package:angkor_business/features/auth/auth_screen.dart';
 import 'package:angkor_business/features/more/plans_screen.dart';
-import 'package:angkor_business/features/onboarding/onboarding_screen.dart';
+import 'package:angkor_business/features/more/shop_info_screen.dart';
 import 'package:angkor_business/menu/menu_store.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -116,22 +118,28 @@ void main() {
     expect(find.byType(AngkorLogo), findsOneWidget);
     expect(find.text('KBI'), findsNothing);
     expect(find.text('KHMER BUSINESS INTELLIGENCE'), findsNothing);
-    expect(find.byType(OnboardingScreen), findsNothing);
+    expect(find.byType(AuthScreen), findsNothing);
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    expect(find.byType(OnboardingScreen), findsOneWidget);
+    expect(find.byType(AuthScreen), findsOneWidget);
   });
 
-  testWidgets('onboarding requires a name, then opens Home', (tester) async {
+  testWidgets('a new shop set up on this phone opens Home', (tester) async {
     final store = await pumpApp(tester);
-    await tester.tap(find.text('Get started'));
-    await tester.pumpAndSettle();
-    expect(find.text('Required'), findsOneWidget);
-    expect(store.settings.onboarded, isFalse);
+    Future<void> tapKey(String key) async {
+      await tester.ensureVisible(find.byKey(ValueKey(key)));
+      await tester.tap(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+    }
 
-    await tester.enterText(find.byType(TextFormField), 'Dara Shop');
-    await tester.tap(find.text('Get started'));
-    await tester.pumpAndSettle();
+    await tapKey('auth_switch');
+    await tester.enterText(
+        find.byKey(const ValueKey('auth_business')), 'Dara Shop');
+    await tapKey('type_grocery');
+    await tapKey('auth_submit');
+    await tester.enterText(find.byKey(const ValueKey('auth_name')), 'Dara');
+    await tapKey('auth_submit');
+    await tapKey('auth_skip');
     expect(store.settings.onboarded, isTrue);
     expect(find.text('KBI Platform'), findsOneWidget);
     // Owner business name is not repeated in the navbar; Shop info is inside collapsible Shop & settings.
@@ -621,7 +629,7 @@ void main() {
   });
 
   testWidgets(
-      'onboarding customizes brand logo, banner, details and renders Owner : Shop hero card on Home',
+      'Shop info saves the brand logo, banner and details',
       (tester) async {
     final tempDir = Directory.systemTemp.createTempSync('kbi_shop_photos_test');
     addTearDown(() {
@@ -653,8 +661,15 @@ void main() {
       return name;
     };
 
-    final store = await pumpApp(tester);
-    await tester.enterText(find.byType(TextFormField), 'JJ Shop');
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final store = await BusinessStore.load(MemoryStorage(), clock: () => now);
+    store.completeOnboarding(businessName: 'JJ Shop', languageCode: 'en');
+    await tester.pumpWidget(AppScope(
+      store: store,
+      child: const MaterialApp(home: ShopInfoScreen()),
+    ));
     await tester.pumpAndSettle();
 
     // Pick shop brand logo.
@@ -683,19 +698,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Change banner'), findsOneWidget);
 
-    // Expand More shop details and fill optional owner, type & hours.
-    await tester.tap(find.byKey(const ValueKey('onboarding_more_details_toggle')));
-    await tester.pumpAndSettle();
+    // Fill optional owner, type & hours.
     await tester.enterText(find.byType(TextFormField).at(1), 'Dara');
     await tester.enterText(find.byType(TextFormField).at(2), 'Mini-mart');
     await tester.enterText(find.byType(TextFormField).at(5), '07:00 - 21:00');
 
-    final startBtn = find.widgetWithText(ElevatedButton, 'Get started');
-    await tester.scrollUntilVisible(
-      startBtn,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    final startBtn = find.widgetWithText(ElevatedButton, 'Save');
     await tester.ensureVisible(startBtn);
     await tester.pumpAndSettle();
     await tester.tap(startBtn);
@@ -707,11 +715,6 @@ void main() {
     expect(store.settings.ownerName, 'Dara');
     expect(store.settings.businessType, 'Mini-mart');
     expect(store.settings.shopHours, '07:00 - 21:00');
-    expect(find.text('KBI Platform'), findsOneWidget);
-    expect(find.text('JJ Shop'), findsNothing);
-    expect(find.text('Welcome, Dara'), findsNothing);
-    expect(find.text('Owner : JJ Shop'), findsNothing);
-    expect(find.text('Dara · Mini-mart · 07:00 - 21:00'), findsNothing);
   });
 
   testWidgets('debts tab safely renders empty customer name as question mark',

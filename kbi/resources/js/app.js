@@ -1,13 +1,13 @@
 /*
  * KBI client runtime. Alpine is provided by Livewire 3 — do not import it.
- * Motion: CSS transitions + Alpine x-transition; no animation library (the home hero's 3D scene loads on demand).
+ * Motion: CSS transitions + Alpine x-transition; no animation library.
  */
-import { chooseMode, shouldPlayBuild, posterDelay, posterLayout, POSTER_TIP_FRAC } from './angkor/motion.js';
 import {
     STEP_DURATIONS, HOLD_SECONDS, advancePlayback, viewportFraction, scrollParallax, stepBadge,
     phoneState, kitchenState, dashboardState, aiState,
     smoothValue, isSettled, splitGraphemes, formatMoney,
 } from './story/motion.js';
+import './hero/hero.js';   // registers Alpine "kbiHero" (home hero shophouse)
 import './jj/jj.js';   // registers Alpine "kbiJJ" (home "Ask JJ" section and /demo)
 import './solutions/solutions.js';   // registers Alpine "kbiSolutions" (home "All solutions" panel)
 import './pricing/plan-path.js';   // registers Alpine "kbiPlanPath" (home pricing growth path)
@@ -21,18 +21,6 @@ import './dashboard/charts.js';   // registers Alpine "kbiLineChart", "kbiBarCha
 document.documentElement.classList.add('js');
 
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** True when this browser can draw WebGL. The probe context is released straight away. */
-const hasWebGL = () => {
-    try {
-        const probe = document.createElement('canvas');
-        const gl = probe.getContext('webgl2') || probe.getContext('webgl');
-        gl?.getExtension('WEBGL_lose_context')?.loseContext();
-        return !!gl;
-    } catch {
-        return false;
-    }
-};
 
 document.addEventListener('alpine:init', () => {
     const Alpine = window.Alpine;
@@ -81,79 +69,6 @@ document.addEventListener('alpine:init', () => {
         window.addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
         update();
     });
-
-    /*
-     * Home hero: 3D Angkor Wat. three.js and the scene load only here, on demand. The still image takes
-     * its place when WebGL is missing, Save-Data is on, the scene is not ready within the load budget,
-     * loading fails, or the WebGL context is lost.
-     */
-    Alpine.data('kbiAngkor', () => ({
-        scene: null,
-        poster: false,
-        deadline: 0,
-        posterObserver: null,
-        async init() {
-            const saveData = !!navigator.connection?.saveData;
-            if (chooseMode({ webgl: hasWebGL(), saveData, elapsedMs: 0 }) === 'poster') {
-                this.showPoster();
-                return;
-            }
-            // The still image is due when the load budget runs out, even if three.js is still downloading.
-            this.deadline = setTimeout(() => this.showPoster(), posterDelay(performance.now()));
-            try {
-                const { mountAngkor } = await import('./angkor/scene.js');
-                if (this.poster) return;   // too late: the still image is already showing, so skip building the scene
-                this.scene = mountAngkor(this.$refs.stage, {
-                    ctas: this.$refs.ctas,
-                    hint: this.$refs.hint,
-                    playBuild: shouldPlayBuild(),
-                    onContextLost: () => this.showPoster(),
-                });
-            } catch {
-                this.showPoster();
-                return;
-            }
-            clearTimeout(this.deadline);
-            if (chooseMode({ webgl: true, saveData: false, elapsedMs: performance.now() }) === 'poster') {
-                this.showPoster();
-                return;
-            }
-        },
-        showPoster() {
-            clearTimeout(this.deadline);
-            this.scene?.dispose();
-            this.scene = null;
-            if (this.poster) return;
-            this.poster = true;
-            this.$refs.stage.appendChild(this.$refs.poster.content.cloneNode(true));
-            const img = this.$refs.stage.querySelector('.hero-poster img');
-            img.addEventListener('load', () => this.layoutPoster());
-            this.posterObserver = new ResizeObserver(() => this.layoutPoster());
-            this.posterObserver.observe(this.$refs.stage);
-            this.layoutPoster();
-        },
-        /* Place the still image like the 3D: the tower tip just under the buttons, the hero fully covered. */
-        layoutPoster() {
-            const stage = this.$refs.stage;
-            const img = stage.querySelector('.hero-poster img');
-            if (!img?.naturalWidth) return;
-            const ctas = this.$refs.ctas;
-            const textBottom = (this.$refs.copy.offsetTop + ctas.offsetTop + ctas.offsetHeight) / Math.max(1, stage.clientHeight);
-            const tall = img.naturalHeight > img.naturalWidth;
-            const p = posterLayout({
-                width: stage.clientWidth, height: stage.clientHeight, textBottom,
-                natWidth: img.naturalWidth, natHeight: img.naturalHeight, tipFrac: tall ? POSTER_TIP_FRAC.tall : POSTER_TIP_FRAC.wide,
-            });
-            Object.assign(img.style, {   // max-width: the base styles cap images at 100%, which would leave a gap
-                inset: 'auto', maxWidth: 'none', left: `${p.left}px`, top: `${p.top}px`, width: `${p.width}px`, height: `${p.height}px`,
-            });
-        },
-        destroy() {
-            clearTimeout(this.deadline);
-            this.posterObserver?.disconnect();
-            this.scene?.dispose();
-        },
-    }));
 
     /*
      * Home "See it work" live product showcase: normal website scroll with calm auto-play on view.

@@ -57,6 +57,20 @@ class ShopPhotos {
     return name;
   }
 
+  /// Saves downloaded image bytes; returns the file name, or null on failure.
+  static Future<String?> saveBytes(List<int> bytes, {String prefix = 'shop'}) async {
+    try {
+      final dir = await ensureReady();
+      if (dir == null) return null;
+      final name = '${prefix}_${DateTime.now().microsecondsSinceEpoch}.jpg';
+      await File('${dir.path}/$name').writeAsBytes(bytes, flush: true);
+      return name;
+    } catch (e) {
+      debugPrint('Shop photo save: $e');
+      return null;
+    }
+  }
+
   static Future<void> delete(String? name) async {
     final f = file(name);
     try {

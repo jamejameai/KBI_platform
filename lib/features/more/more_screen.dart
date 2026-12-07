@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../app_scope.dart';
 import '../../core/constants/developer_profile.dart';
 import '../../core/money.dart';
+import '../../core/services/kbi_order_bridge.dart';
 import '../../core/theme/angkor_theme.dart';
 import '../../core/widgets/common.dart';
+import '../auth/auth_screen.dart';
 import 'ai_settings_screen.dart';
 import 'plans_screen.dart';
 import 'shop_info_screen.dart';
@@ -66,6 +70,7 @@ class MoreScreen extends StatelessWidget {
           header: s.businessSection,
           dividerIndent: 50,
           children: [
+            const _AccountRow(),
             RowTile(
               icon: LucideIcons.store,
               title: s.businessName,
@@ -163,6 +168,9 @@ class MoreScreen extends StatelessWidget {
                 );
                 if (!ok) return;
                 navigator.pop();
+                // A cleared phone must not stay signed in to the old shop.
+                final bridge = KbiOrderBridge.instance;
+                if (bridge.isConnected) unawaited(bridge.disconnect());
                 store.resetAll();
               },
             ),
@@ -182,6 +190,39 @@ class MoreScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Log in / sign up, or the signed-in email with log out.
+class _AccountRow extends StatelessWidget {
+  const _AccountRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final bridge = KbiOrderBridge.instance;
+    return ListenableBuilder(
+      listenable: bridge,
+      builder: (context, _) => RowTile(
+        icon: LucideIcons.user,
+        title: s.authAccount,
+        subtitle: bridge.isConnected ? bridge.email : null,
+        value: bridge.isConnected ? s.authLogOut : s.authLogIn,
+        onTap: () async {
+          if (!bridge.isConnected) {
+            await showAuthSheet(context);
+            return;
+          }
+          final ok = await confirmAction(
+            context,
+            title: s.authLogOut,
+            body: s.authLogOutBody,
+            confirmLabel: s.authLogOut,
+          );
+          if (ok) await bridge.disconnect();
+        },
+      ),
     );
   }
 }

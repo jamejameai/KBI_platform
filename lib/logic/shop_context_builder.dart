@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../core/business_types.dart';
 import '../core/constants/developer_profile.dart';
 import '../core/money.dart';
 import '../data/models.dart';
@@ -44,7 +45,7 @@ class ShopContextBuilder {
     // 1. Account & Shop Info
     b.writeln('SHOP:');
     b.writeln(
-      'name=${_orNone(settings.businessName)} | owner=${_orNone(settings.ownerName)} | type=${_orNone(settings.businessType)} | lang=${km ? 'km' : 'en'} | plan=${settings.plan.name}',
+      'name=${_orNone(settings.businessName)} | owner=${_orNone(settings.ownerName)} | type=${_orNone(BusinessType.display(settings.businessType, isKm: km))} | lang=${km ? 'km' : 'en'} | plan=${settings.plan.name}',
     );
     if (settings.shopPhone.isNotEmpty ||
         settings.shopAddress.isNotEmpty ||

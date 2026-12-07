@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app_scope.dart';
+import '../../core/business_types.dart';
 import '../../core/services/shop_photos.dart';
 import '../../core/widgets/common.dart';
 
@@ -38,7 +39,10 @@ class _ShopInfoScreenState extends State<ShopInfoScreen> {
     final settings = context.storeRead.settings;
     _businessName.text = settings.businessName;
     _ownerName.text = settings.ownerName;
-    _businessType.text = settings.businessType;
+    _businessType.text = BusinessType.display(
+      settings.businessType,
+      isKm: settings.isKhmer,
+    );
     _shopPhone.text = settings.shopPhone;
     _shopAddress.text = settings.shopAddress;
     _shopHours.text = settings.shopHours;
@@ -76,7 +80,7 @@ class _ShopInfoScreenState extends State<ShopInfoScreen> {
     context.storeRead.updateSettings(
       businessName: _businessName.text,
       ownerName: _ownerName.text,
-      businessType: _businessType.text,
+      businessType: BusinessType.toSaved(_businessType.text),
       shopPhone: _shopPhone.text,
       shopAddress: _shopAddress.text,
       shopHours: _shopHours.text,

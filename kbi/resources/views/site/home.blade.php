@@ -7,39 +7,7 @@
         <div class="bg-mist text-center text-[14px] py-2.5 px-4"><span class="font-medium">{{ loc($announcement, 'title') }}</span> <span class="text-muted">{{ \Illuminate\Support\Str::limit(loc($announcement, 'body'), 120) }}</span></div>
     @endif
 
-    {{--
-        Hero: a 3D Angkor Wat (three.js, resources/js/angkor) opens directly on the finished sunrise
-        temple behind a centred headline (no GPU-heavy build-up). Still image without JS or WebGL.
-    --}}
-    @php
-        $heroTitle = $t('hero', 'title', __('Run your whole business in one place.'));
-        $after = 120 + count(preg_split('/\s+/u', trim($heroTitle))) * 70;
-        $poster = '<picture class="hero-poster"><source media="(max-aspect-ratio: 3/4)" srcset="'.asset('images/hero/angkor-tall.webp').'" type="image/webp">'
-            .'<img src="'.asset('images/hero/angkor-wide.webp').'" alt="" width="1920" height="1080" decoding="async"></picture>';
-    @endphp
-    <section class="hero {{ $announcement ? '' : 'hero--under-nav' }}" x-data="kbiAngkor" x-parallax aria-labelledby="hero-title">
-        <div class="hero-stage" x-ref="stage" aria-hidden="true">
-            <template x-ref="poster">{!! $poster !!}</template>
-            <noscript>{!! $poster !!}</noscript>
-        </div>
-
-        <div class="hero-copy" x-ref="copy">
-            <a href="#ask-jj" class="hero-announce hero-rise" style="--d: 0">
-                <x-ai-avatar :size="26" />
-                <span class="hero-announce-new">{{ __('New') }}</span><span class="hero-announce-dot" aria-hidden="true"></span>
-                <span class="hero-announce-text">{{ __('Your AI assistant speaks Khmer and English') }}</span>
-                <span class="hero-announce-arrow" aria-hidden="true">→</span>
-            </a>
-            <h1 id="hero-title" class="hero-title"><span class="sr-only">{{ $heroTitle }}</span><x-hero-words :text="$heroTitle" /></h1>
-            <p class="hero-lead"><span class="hero-rise" style="--d: {{ $after + 140 }}">{{ __('Sales, stock, orders and profit — in Khmer and English.') }}</span></p>
-            <div class="hero-ctas" x-ref="ctas">
-                <a href="{{ route('register') }}" class="btn btn-primary btn-lg hero-rise group" style="--d: {{ $after + 240 }}">{{ __('Start free') }} <span class="hero-cta-arrow" aria-hidden="true">→</span></a>
-                <a href="#see-it-work" class="btn btn-glass btn-lg hero-rise group" style="--d: {{ $after + 300 }}">{{ __('See it work') }} <span class="hero-cta-arrow-down" aria-hidden="true">↓</span></a>
-            </div>
-        </div>
-
-        <p class="hero-hint" x-ref="hint" aria-hidden="true">{{ icon_svg('move-horizontal', 'h-4 w-4') }}<span>{{ __('Drag to look around') }}</span></p>
-    </section>
+    @include('site.partials.hero', ['heroTitle' => $t('hero', 'title', __('Run your whole business in one place.'))])
 
     @include('site.partials.story')
 

@@ -102,11 +102,9 @@ class S {
       'Connect your KBI account to hear instant alerts from Telegram Mini App & QR orders.');
   String get connectKbiServer => _t('ភ្ជាប់គណនី KBI', 'Connect KBI');
   String get kbiServerUrl => _t('តំណម៉ាស៊ីនមេ KBI (HTTPS)', 'KBI Server URL');
-  String get kbiEmail => _t('អ៊ីមែលគណនី KBI', 'KBI Email');
   String get kbiPassword => _t('ពាក្យសម្ងាត់', 'Password');
   String get kbiDisconnect => _t('ផ្តាច់', 'Disconnect');
   String get kbiLiveActive => _t('កំពុងភ្ជាប់ផ្ទាល់', 'Live alerts active');
-  String get kbiConnecting => _t('កំពុងភ្ជាប់…', 'Connecting…');
   String get acceptNow => _t('ទទួលភ្លាម', 'Accept');
   String get shopInfoShort => _t('ព័ត៌មានហាង', 'Shop info');
   String get aiSettingsShort => _t('ការកំណត់ AI', 'AI settings');
@@ -143,17 +141,58 @@ class S {
   String get cannotUndo =>
       _t('សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។', 'This cannot be undone.');
 
-  // Onboarding
-  String get welcomeTitle =>
-      _t('ជំនួយការអាជីវកម្មរបស់អ្នក', 'Your business assistant');
-  String get welcomeBody => _t(
-      'កត់ត្រាការលក់ និងចំណាយដោយសំឡេង ដឹងប្រាក់ចំណេញភ្លាមៗ គ្រប់គ្រងស្តុក និងបំណុលអតិថិជន — ងាយស្រួលបំផុត។',
-      'Record sales and expenses by voice, see your profit instantly, and keep track of stock and customer debts — simply.');
   String get chooseLanguage => _t('ជ្រើសរើសភាសា', 'Choose language');
+
+  // Log in & sign up (same wording as the website)
+  String get authWelcomeBack => _t('សូមស្វាគមន៍', 'Welcome back');
+  String get authLogIn => _t('ចូល', 'Log in');
+  String get authLogOut => _t('ចាកចេញ', 'Log out');
+  String get authLogOutBody => _t(
+      'ទិន្នន័យហាងនៅលើទូរសព្ទនេះដដែល។ ការកុម្ម៉ង់ថ្មីនឹងឈប់មកដល់ទូរសព្ទនេះ។',
+      'Your shop data stays on this phone. New online orders will stop arriving here.');
+  String get authAccount => _t('គណនី KBI', 'KBI account');
+  String get authForgot => _t('ភ្លេចពាក្យសម្ងាត់?', 'Forgot password?');
+  String get authNewBusiness =>
+      _t('បង្កើតអាជីវកម្មរបស់អ្នក', 'Create your business');
+  String get authHaveAccount =>
+      _t('មានគណនីរួចហើយ? ចូល', 'Already have an account? Log in');
+  String get authChooseType =>
+      _t('សូមជ្រើសរើសប្រភេទអាជីវកម្ម', 'Choose your business type');
+  String get authAboutYou => _t('អំពីអ្នក', 'About you');
+  String get authYourName => _t('ឈ្មោះរបស់អ្នក', 'Your name');
+  String get authCreateAccount =>
+      _t('បង្កើតគណនីរបស់អ្នក', 'Create your account');
+  String get authCreateBusiness => _t('បង្កើតអាជីវកម្ម', 'Create business');
+  String get authSkip =>
+      _t('ប្រើលើទូរសព្ទនេះសិន', 'Use on this phone for now');
+  String get authEmail => _t('អ៊ីមែល', 'Email');
+  String get authPasswordHint => _t(
+      'យ៉ាងតិច ១០ តួអក្សរ មានទាំងអក្សរ និងលេខ។',
+      'At least 10 characters with letters and numbers.');
+  String get authShowPassword => _t('បង្ហាញពាក្យសម្ងាត់', 'Show password');
+  String get authHidePassword => _t('លាក់ពាក្យសម្ងាត់', 'Hide password');
+  String get authBack => _t('ថយក្រោយ', 'Back');
+  String authStep(int n, int total) =>
+      _t('ជំហានទី $n នៃ $total', 'Step $n of $total');
+  String get authWrong => _t('អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។',
+      'Wrong email or password.');
+  String get authEmailTaken => _t('អ៊ីមែលនេះមានគណនីរួចហើយ។ សូមចូល។',
+      'This email already has an account. Log in instead.');
+  String get authEmailInvalid =>
+      _t('អ៊ីមែលមិនត្រឹមត្រូវ។', 'Enter a valid email.');
+  String get authPasswordWeak => _t('សូមជ្រើសរើសពាក្យសម្ងាត់ដែលពិបាកទាយជាងនេះ។',
+      'Choose a stronger password.');
+  String get authNoBusiness => _t('គណនីនេះមិនទាន់មានអាជីវកម្មទេ។',
+      'This account has no business yet.');
+  String get authTooMany => _t('ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំបន្តិច។',
+      'Too many tries. Please wait a little.');
+  String get authOffline => _t('មិនអាចភ្ជាប់ទៅ KBI បានទេ។ សូមពិនិត្យអ៊ីនធឺណិត។',
+      "Can't reach KBI. Check your internet.");
+  String get authFailed => _t('មានបញ្ហា។ សូមព្យាយាមម្តងទៀត។',
+      'Something went wrong. Please try again.');
   String get businessName => _t('ឈ្មោះអាជីវកម្ម', 'Business name');
   String get businessNameHint =>
       _t('ឧ. ហាងលក់ចាប់ហួយ សុខា', 'e.g. Sokha Grocery');
-  String get start => _t('ចាប់ផ្តើម', 'Get started');
   String get trySample =>
       _t('សាកល្បងជាមួយទិន្នន័យគំរូ', 'Try with sample data');
   String get dataStaysOnPhone => _t(
@@ -174,8 +213,6 @@ class S {
   String get changeBanner => _t('ប្តូរផ្ទាំងបដា', 'Change banner');
   String get shopBrandOptional =>
       _t('រូបសញ្ញា និងផ្ទាំងបដាហាង (មិនចាំបាច់)', 'Shop brand logo & banner (optional)');
-  String get moreShopDetails =>
-      _t('បន្ថែមព័ត៌មានលម្អិតហាង (មិនចាំបាច់)', 'More shop details (optional)');
   String get editShop => _t('កែព័ត៌មានហាង', 'Edit shop');
 
   // Home

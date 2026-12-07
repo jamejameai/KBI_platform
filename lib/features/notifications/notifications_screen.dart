@@ -12,9 +12,9 @@ import '../../core/services/order_alert_service.dart';
 import '../../core/theme/angkor_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../menu/menu_models.dart';
-import '../../menu/menu_store.dart';
 import '../../menu/menu_strings.dart';
 import '../../menu/order_alerts.dart';
+import '../auth/auth_screen.dart';
 import '../menu/menu_widgets.dart';
 import '../menu/orders_tab.dart';
 
@@ -289,128 +289,12 @@ class _KbiLiveOrdersCard extends StatelessWidget {
     );
   }
 
-  Future<void> _openConnectSheet(BuildContext context) {
-    final menu = context.menuRead;
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _KbiConnectSheet(menu: menu),
-    );
-  }
-}
-
-class _KbiConnectSheet extends StatefulWidget {
-  const _KbiConnectSheet({required this.menu});
-  final MenuStore menu;
-
-  @override
-  State<_KbiConnectSheet> createState() => _KbiConnectSheetState();
-}
-
-class _KbiConnectSheetState extends State<_KbiConnectSheet> {
-  late final _url = TextEditingController(
-    text: KbiOrderBridge.instance.serverUrl.isNotEmpty
-        ? KbiOrderBridge.instance.serverUrl
-        : KbiOrderBridge.defaultServerUrl,
-  );
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  bool _busy = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _url.dispose();
-    _email.dispose();
-    _password.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_busy) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final bridge = KbiOrderBridge.instance;
-      await bridge.attach(widget.menu);
-      await bridge.connect(
-        serverUrl: _url.text,
-        email: _email.text,
-        password: _password.text,
-      );
+  Future<void> _openConnectSheet(BuildContext context) async {
+    await KbiOrderBridge.instance.attach(context.menuRead);
+    if (!context.mounted) return;
+    if (await showAuthSheet(context)) {
       await OrderAlertService.instance.requestPermission();
-      if (mounted) Navigator.of(context).pop();
-    } on KbiBridgeException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (e) {
-      if (mounted) setState(() => _error = '$e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.s;
-    final tt = Theme.of(context).textTheme;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        20,
-        20,
-        MediaQuery.of(context).viewInsets.bottom + 24,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(s.connectKbiServer, style: tt.titleLarge),
-          const SizedBox(height: 4),
-          Text(s.kbiLiveOrdersHint, style: tt.bodySmall),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _url,
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            decoration: InputDecoration(
-              labelText: s.kbiServerUrl,
-              hintText: 'https://your-kbi-domain.com',
-            ),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            autocorrect: false,
-            decoration: InputDecoration(
-              labelText: s.kbiEmail,
-              hintText: 'owner@demo.kbi.test',
-            ),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _password,
-            obscureText: true,
-            decoration: InputDecoration(labelText: s.kbiPassword),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              _error!,
-              style: tt.bodySmall?.copyWith(color: AngkorTheme.error),
-            ),
-          ],
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: _busy ? null : _submit,
-            child: Text(_busy ? s.kbiConnecting : s.connectKbiServer),
-          ),
-        ],
-      ),
-    );
   }
 }
 

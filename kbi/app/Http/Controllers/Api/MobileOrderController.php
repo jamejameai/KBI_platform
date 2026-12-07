@@ -5,17 +5,23 @@ namespace App\Http\Controllers\Api;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Business;
+use App\Models\BusinessType;
 use App\Models\MobileApiToken;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\BusinessRegistrar;
+use App\Services\ImageOptimizer;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Stateless JSON API that connects the KBI Flutter Mobile App (and portal live alert
@@ -39,6 +45,56 @@ class MobileOrderController extends Controller
             ], 422);
         }
 
+        return $this->startSession($user, $data['device_name'] ?? null, $audit);
+    }
+
+    /** Same sign-up as the web page (3 steps there, one request here), plus an optional shop logo. */
+    public function register(Request $request, BusinessRegistrar $registrar, ImageOptimizer $images, AuditLogger $audit): JsonResponse
+    {
+        // Shared with the web form: five new accounts per network per hour.
+        $key = 'register:'.$request->ip();
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return response()->json(['message' => __('Too many sign-ups from this network. Please try again later.')], 429);
+        }
+
+        $data = $request->validate([
+            'business_name' => ['required', 'string', 'max:120'],
+            'business_type' => ['required', 'string', 'exists:business_types,key'],
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'email' => ['required', 'string', 'email:rfc', 'max:190'],
+            'password' => ['required', Password::defaults()],
+            'locale' => ['nullable', 'in:km,en'],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'device_name' => ['nullable', 'string', 'max:120'],
+        ]);
+        if (User::query()->where('email', Str::lower($data['email']))->exists()) {
+            return response()->json(['message' => __('This email already has an account.'), 'code' => 'email_taken'], 422);
+        }
+        RateLimiter::hit($key, 3600);
+
+        $user = $registrar->signUp([
+            ...$data,
+            'business_type_id' => BusinessType::query()->where('key', $data['business_type'])->value('id'),
+            'locale' => $data['locale'] ?? 'km',
+        ]);
+
+        if ($request->hasFile('logo')) {
+            // The account exists by now: a logo that cannot be stored must not fail the sign-up.
+            try {
+                $business = Business::query()->findOrFail($user->current_business_id);
+                $business->logo_path = $images->storePublic($request->file('logo'), "logos/{$business->id}", 400);
+                $business->save();
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $this->startSession($user, $data['device_name'] ?? null, $audit, 201);
+    }
+
+    private function startSession(User $user, ?string $deviceName, AuditLogger $audit, int $status = 200): JsonResponse
+    {
         $businesses = $this->viewableBusinesses($user);
         $activeBusiness = $businesses->firstWhere('id', $user->current_business_id) ?? $businesses->first();
 
@@ -46,13 +102,13 @@ class MobileOrderController extends Controller
         MobileApiToken::query()->create([
             'user_id' => $user->id,
             'business_id' => $activeBusiness?->id,
-            'device_name' => Str::limit(trim((string) ($data['device_name'] ?? 'KBI Mobile')), 120, '') ?: 'KBI Mobile',
+            'device_name' => Str::limit(trim((string) ($deviceName ?? 'KBI Mobile')), 120, '') ?: 'KBI Mobile',
             'token_hash' => hash('sha256', $plain),
             'last_used_at' => now(),
             'expires_at' => now()->addDays(90),
         ]);
 
-        $audit->security('mobile.token_issued', ['device' => $data['device_name'] ?? 'KBI Mobile'], $user->id);
+        $audit->security('mobile.token_issued', ['device' => $deviceName ?? 'KBI Mobile'], $user->id);
 
         return response()->json([
             'ok' => true,
@@ -69,8 +125,11 @@ class MobileOrderController extends Controller
                 'name' => $b->name,
                 'name_km' => $b->name_km,
                 'base_currency' => $b->base_currency,
+                'type' => $b->type?->key,
+                'phone' => $b->phone,
+                'logo_url' => $b->logoUrl(),
             ])->values()->all(),
-        ]);
+        ], $status);
     }
 
     public function logout(Request $request): JsonResponse

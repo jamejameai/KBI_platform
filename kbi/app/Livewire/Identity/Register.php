@@ -4,13 +4,10 @@ namespace App\Livewire\Identity;
 
 use App\Models\BusinessType;
 use App\Models\Plan;
-use App\Models\User;
 use App\Services\BusinessRegistrar;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -133,15 +130,8 @@ class Register extends Component
         }
         RateLimiter::hit($key, 3600);
 
-        $user = DB::transaction(function () use ($data, $registrar) {
-            $user = User::create(['name' => $data['name'], 'email' => Str::lower($data['email']), 'phone' => $data['phone'] ?: null,
-                'password' => $data['password'], 'locale' => app()->getLocale()]);
-            $plan = $this->planSlug ? Plan::query()->where('slug', $this->planSlug)->where('is_active', true)->where('is_public', true)->first() : null;
-            $registrar->create($user, ['name' => $data['business_name'], 'business_type_id' => $data['business_type_id'],
-                'phone' => $data['phone'] ?: null, 'plan_id' => $plan?->id, 'default_locale' => app()->getLocale()]);
-
-            return $user;
-        });
+        $plan = $this->planSlug ? Plan::query()->where('slug', $this->planSlug)->where('is_active', true)->where('is_public', true)->first() : null;
+        $user = $registrar->signUp([...$data, 'plan_id' => $plan?->id, 'locale' => app()->getLocale()]);
 
         Auth::login($user);
         session()->regenerate();

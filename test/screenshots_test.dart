@@ -13,11 +13,11 @@ import 'package:angkor_business/app_scope.dart';
 import 'package:angkor_business/core/i18n/strings.dart';
 import 'package:angkor_business/core/theme/angkor_theme.dart';
 import 'package:angkor_business/data/store.dart';
+import 'package:angkor_business/features/auth/auth_screen.dart';
 import 'package:angkor_business/features/home/home_screen.dart';
 import 'package:angkor_business/features/menu/menu_widgets.dart';
 import 'package:angkor_business/features/menu/order_menu_screen.dart';
 import 'package:angkor_business/features/notifications/notifications_screen.dart';
-import 'package:angkor_business/features/onboarding/onboarding_screen.dart';
 import 'package:angkor_business/features/splash/splash_screen.dart';
 import 'package:angkor_business/menu/menu_models.dart';
 import 'package:angkor_business/menu/menu_store.dart';
@@ -51,6 +51,9 @@ Future<void> _loadFonts() async {
   ]);
   await family('Lucide', [
     'packages/lucide_icons_flutter/assets/lucide.ttf',
+  ]);
+  await family('packages/lucide_icons_flutter/Lucide600', [
+    'packages/lucide_icons_flutter/assets/build_font/LucideVariable-w600.ttf',
   ]);
   final root =
       Platform.environment['FLUTTER_ROOT'] ?? '/opt/homebrew/share/flutter';
@@ -244,10 +247,6 @@ void main() {
       // Splash & Onboarding previews
       tester.view.physicalSize = const Size(390 * 2, 844 * 2);
       tester.view.devicePixelRatio = 2;
-      final freshStore = await BusinessStore.load(
-        MemoryStorage(),
-        clock: () => DateTime(2026, 11, 17, 15, 0),
-      );
       await tester.pumpWidget(
         RepaintBoundary(
           key: const ValueKey('shot'),
@@ -261,22 +260,65 @@ void main() {
       await tester.pump(const Duration(milliseconds: 950));
       await _shot(tester, 'preview_splash');
 
-      for (final lang in ['en', 'km']) {
-        freshStore.updateSettings(languageCode: lang);
-        await tester.pumpWidget(
-          RepaintBoundary(
-            key: const ValueKey('shot'),
-            child: AppScope(
-              store: freshStore,
-              child: MaterialApp(
-                debugShowCheckedModeBanner: false,
-                theme: AngkorTheme.themeFor(isKm: lang == 'km'),
-                home: const OnboardingScreen(),
+    },
+    skip: !_enabled,
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+    'render log in and sign-up',
+    (tester) async {
+      await tester.runAsync(_loadFonts);
+      addTearDown(tester.view.reset);
+      Finder k(String key) => find.byKey(ValueKey(key));
+      for (final (prefix, size) in [
+        ('', const Size(390, 844)),
+        ('se_', const Size(375, 667)),
+      ]) {
+        tester.view.physicalSize = size * 2;
+        tester.view.devicePixelRatio = 2;
+        for (final lang in ['en', 'km']) {
+          final store = await BusinessStore.load(MemoryStorage());
+          store.updateSettings(languageCode: lang);
+          await tester.pumpWidget(
+            RepaintBoundary(
+              key: const ValueKey('shot'),
+              child: AppScope(
+                store: store,
+                child: MaterialApp(
+                  key: ValueKey('$prefix$lang'),
+                  debugShowCheckedModeBanner: false,
+                  theme: AngkorTheme.themeFor(isKm: lang == 'km'),
+                  home: const AuthScreen(),
+                ),
               ),
             ),
-          ),
-        );
-        await _shot(tester, '${lang}_0_onboarding');
+          );
+          await tester.runAsync(
+            () => precacheImage(
+              const AssetImage('assets/images/app_logo.png'),
+              tester.element(find.byType(AuthScreen)),
+            ),
+          );
+          await _shot(tester, 'auth_$prefix${lang}_1_login');
+          await tester.tap(k('auth_switch'));
+          await _shot(tester, 'auth_$prefix${lang}_2_business');
+          await tester.enterText(
+            k('auth_business'),
+            lang == 'km' ? 'ហាងកាហ្វេ សុខា' : 'Sokha Café',
+          );
+          await tester.ensureVisible(k('type_restaurant'));
+          await tester.tap(k('type_restaurant'));
+          FocusManager.instance.primaryFocus?.unfocus();
+          await _shot(tester, 'auth_$prefix${lang}_3_business_chosen');
+          await tester.tap(k('auth_submit'));
+          await tester.pumpAndSettle();
+          await tester.enterText(k('auth_name'), 'Sokha');
+          await _shot(tester, 'auth_$prefix${lang}_4_you');
+          await tester.tap(k('auth_submit'));
+          await _shot(tester, 'auth_$prefix${lang}_5_account');
+          await tester.pumpWidget(const SizedBox());
+        }
       }
     },
     skip: !_enabled,

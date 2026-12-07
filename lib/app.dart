@@ -4,7 +4,7 @@ import 'app_scope.dart';
 import 'core/i18n/strings.dart';
 import 'core/theme/angkor_theme.dart';
 import 'data/store.dart';
-import 'features/onboarding/onboarding_screen.dart';
+import 'features/auth/auth_screen.dart';
 import 'features/shell/shell.dart';
 import 'features/splash/splash_screen.dart';
 
@@ -41,7 +41,7 @@ class _AngkorBusinessAppState extends State<AngkorBusinessApp> {
                   )
                 : settings.onboarded
                     ? const Shell()
-                    : const OnboardingScreen(),
+                    : const AuthScreen(),
           );
         },
       ),

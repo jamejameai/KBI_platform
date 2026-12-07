@@ -1,0 +1,424 @@
+/*
+ * Home hero: text on the left, a cut-open shophouse on the right (below the text under 960px).
+ * Opening (about 5 s, once): floors land one by one, the headline names each part, the green line joins them.
+ * .is-on starts it, .is-done is the resting state, .is-inside means a room is open (resources/js/hero/hero.js).
+ */
+@layer components {
+    .hero {
+        --hero-bg: #f1f2ef; --hero-soft: #6f7671; --ease-cam: cubic-bezier(0.62, 0.02, 0.14, 1);
+        --house-w: min(64.5vw, calc((100svh - 4rem) * 1.16), 1180px); --house-x: max(calc(50% - 283px), calc(100% - var(--house-w) - 70px)); --turned: 0.5455;
+        position: relative; overflow: hidden; overflow: clip; height: calc(100svh - 4rem); min-height: 600px; max-height: 1180px;
+        background: linear-gradient(var(--hero-bg) 82%, #fafbf9);
+    }
+    .hero--under-nav { height: 100svh; margin-top: -4rem; padding-top: 4rem; }
+
+    /* ---------- text ---------- */
+    .hero-text {
+        position: absolute; z-index: 3; top: 4rem; bottom: 0; left: max(28px, calc(50% - 36rem + 12px)); width: min(36vw, 540px);
+        display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding-bottom: 7vh;
+        transition: opacity 450ms var(--ease-out), transform 700ms var(--ease-expo), visibility 0s;
+    }
+    .hero:not(.hero--under-nav) .hero-text { top: 0; }
+    .hero-text { pointer-events: none; }   /* the column overlaps the terrace: only the text itself takes clicks */
+    .hero-text > * { pointer-events: auto; }
+    .hero-news { display: inline-flex; align-items: baseline; gap: 8px; min-height: 28px; font-size: 14px; line-height: 1.45; font-weight: 500; color: #4a514c; }
+    .hero-news-new { font-weight: 700; color: var(--color-positive); }
+    .hero-news-arrow { transition: transform 300ms var(--ease-expo); }
+    .hero-news:hover { color: var(--color-ink); }
+    .hero-news:hover .hero-news-arrow { transform: translateX(3px); }
+    .hero-title { margin-top: clamp(14px, 2.6vh, 26px); font-size: clamp(38px, min(4.4vw, 9svh), 70px); line-height: 1.03; font-weight: 500; letter-spacing: -0.05em; color: var(--hero-soft); }
+    .hero-lines { display: block; }
+    .hero-line-text, .hero-slot { display: block; }
+    .hero-line-text.is-strong { color: var(--color-ink); text-wrap: balance; }
+    .hero-slot { display: grid; justify-items: start; color: var(--color-ink); font-weight: 600; white-space: nowrap; }
+    .hero-slot-word { grid-area: 1 / 1; }
+    .hero-slot-word:not(:last-child) { visibility: hidden; opacity: 0; }
+    html:lang(km) .hero-title { font-size: clamp(30px, min(3.7vw, 6.9svh), 54px); line-height: 1.42; letter-spacing: 0; }
+    .hero-lead { margin-top: clamp(14px, 2.6vh, 26px); max-width: 24em; font-size: 17px; line-height: 1.55; color: #4a514c; text-wrap: balance; }
+    html:lang(km) .hero-lead { line-height: 1.8; }
+    .hero-ctas { margin-top: clamp(20px, 3.6vh, 36px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+    /* Start: a dark pill whose white disc floods it on hover while the words roll over. */
+    .hero-start {
+        position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 18px; height: 56px; padding: 0 6px 0 26px; border-radius: 28px;
+        font-size: 16px; font-weight: 600; white-space: nowrap; color: #fff; background: var(--color-ink); transition: scale 200ms var(--ease-out);
+    }
+    .hero-start::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px var(--color-ink); pointer-events: none; }
+    .hero-roll { display: grid; overflow: hidden; line-height: 1.5; }
+    html:lang(km) .hero-roll { line-height: 2; }
+    .hero-roll > span { grid-area: 1 / 1; transition: translate 450ms var(--ease-expo); }
+    .hero-roll > span + span { translate: 0 100%; color: var(--color-ink); }
+    .hero-start-disc { position: relative; display: grid; place-items: center; width: 44px; height: 44px; overflow: visible; color: var(--color-ink); clip-path: inset(0 round 22px); background: #fff; }
+    .hero-start::before { content: ''; position: absolute; z-index: -1; right: 6px; top: 6px; width: 44px; height: 44px; border-radius: 50%; background: #fff; transition: scale 600ms var(--ease-expo); }
+    .hero-start-disc svg { grid-area: 1 / 1; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: translate 450ms var(--ease-expo); }
+    .hero-start-disc svg:first-child { translate: -36px 0; }
+    .hero-start:active { scale: 0.97; }
+    @media (hover: hover) {
+        .hero-start:hover::before { scale: 12; }
+        .hero-start:hover .hero-roll > span { translate: 0 -100%; }
+        .hero-start:hover .hero-roll > span + span { translate: 0 0; }
+        .hero-start:hover .hero-start-disc svg { translate: 36px 0; }
+        .hero-start:hover .hero-start-disc svg:first-child { translate: 0 0; }
+    }
+    /* See it work: a play ring that draws itself, with a line that runs under the words. */
+    .hero-see { display: inline-flex; align-items: center; gap: 12px; min-height: 56px; font-size: 16px; font-weight: 600; white-space: nowrap; color: var(--color-ink); }
+    .hero-see-ring { width: 44px; height: 44px; flex: none; transition: scale 400ms var(--ease-expo); }
+    .hero-see-ring circle { fill: none; stroke: rgb(23 26 24 / 0.18); stroke-width: 1.5; }
+    .hero-see-ring .is-drawn { stroke: var(--color-ink); stroke-dasharray: 1; stroke-dashoffset: 1; stroke-linecap: round; opacity: 0; rotate: -90deg; transform-origin: center; transition: stroke-dashoffset 700ms var(--ease-expo), opacity 150ms; }
+    .hero-see-ring path { fill: var(--color-ink); transition: scale 400ms var(--ease-expo); transform-origin: center; }
+    .hero-see-text { padding: 4px 0; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; transition: background-size 500ms var(--ease-expo); }
+    .hero-see:active .hero-see-ring { scale: 0.94; }
+    @media (hover: hover) {
+        .hero-see:hover .is-drawn { stroke-dashoffset: 0; opacity: 1; }
+        .hero-see:hover .hero-see-ring path { scale: 1.15; }
+        .hero-see:hover .hero-see-text { background-size: 100% 1.5px; }
+    }
+
+    /* ---------- house ---------- */
+    .hero-house {
+        position: absolute; z-index: 1; width: var(--house-w); aspect-ratio: 200 / 168;
+        left: var(--house-x); top: calc(50% + 2rem - var(--house-w) * 0.42);
+    }
+    .hero:not(.hero--under-nav) .hero-house { top: calc(50% - var(--house-w) * 0.42); }
+    @media (min-width: 1441px) { .hero { --house-x: calc(50% - 283px); } }
+    .hero-cam { --z: 1; position: absolute; inset: 0; transform-origin: 0 0; transition: transform 820ms var(--ease-cam); -webkit-user-select: none; user-select: none; }
+    .hero-cam.is-instant { transition: none; }
+    .hero-cam.is-gliding { transition: transform 520ms var(--ease-expo); }
+    .hero-cam.is-focusing { transition: transform 520ms var(--ease-expo); }
+    .hero-house { cursor: grab; touch-action: pan-y; }   /* sideways turns the shop, up and down still scrolls the page */
+    .is-inside .hero-house { touch-action: none; }
+    .hero.is-inside, .is-inside .hero-house { cursor: zoom-out; }
+    .hero.is-dragging { -webkit-user-select: none; user-select: none; }
+    .hero.is-dragging, .hero.is-dragging * { cursor: grabbing !important; }
+    .hero-turned { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; visibility: hidden; }
+    .is-turned .hero-turned { visibility: visible; }
+    .is-turned .hero-layer, .is-turned .hero-thread { visibility: hidden; }
+    .is-turned .hero-close.is-shown { opacity: 0; transition: none; }   /* close-ups only fit the resting view */
+    .hero-layer, .hero-thread, .hero-areas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .hero-layer, .hero-thread, .hero-close { pointer-events: none; }
+    .hero-layer img { display: block; width: 100%; height: 100%; }
+    .hero-thread path { fill: none; stroke: #fff; stroke-width: 34; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+    .hero-close {
+        position: absolute; max-width: none; opacity: 0; transition: opacity 350ms var(--ease-out);
+        -webkit-mask: linear-gradient(90deg, transparent, #000 5% 95%, transparent), linear-gradient(transparent, #000 5% 95%, transparent); -webkit-mask-composite: source-in;
+        mask: linear-gradient(90deg, transparent, #000 5% 95%, transparent) intersect, linear-gradient(transparent, #000 5% 95%, transparent);
+    }
+    .hero-close.is-shown.is-ready { opacity: 1; transition-delay: 240ms; }
+    .hero-areas { overflow: visible; }
+    .hero-areas [data-room] { fill: transparent; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+    .hero-areas .is-current { pointer-events: none; }
+    .hero-outline { fill: #fff; fill-opacity: 0; stroke: var(--color-positive); stroke-width: 2; stroke-linejoin: round; stroke-opacity: 0; vector-effect: non-scaling-stroke; pointer-events: none; transition: fill-opacity 250ms var(--ease-out), stroke-opacity 250ms var(--ease-out); }
+    .hero-outline.is-near { fill-opacity: 0.16; stroke-opacity: 1; }
+
+    /* ---------- labels: a thin line from each floor to its name ---------- */
+    .hero-label {
+        position: absolute; left: var(--x); top: var(--y); right: calc(100% - var(--col) - 30px); height: 44px; margin-top: -22px; display: flex; align-items: center;
+        font-size: 15px; font-weight: 600; color: var(--color-ink); cursor: zoom-in; transition: opacity 300ms var(--ease-out), visibility 0s;
+    }
+    .hero-label-line { flex: 1; height: 1px; background: rgb(23 26 24 / 0.45); position: relative; transform-origin: 0 50%; }
+    .hero-label-line::before { content: ''; position: absolute; left: -2px; top: -2px; width: 5px; height: 5px; border-radius: 50%; background: var(--color-ink); }
+    .hero-label-name { position: absolute; left: calc(100% + 8px); display: inline-flex; align-items: center; gap: 8px; height: 44px; white-space: nowrap; }
+    .hero-label-name svg { width: 20px; height: 20px; padding: 2px; border-radius: 50%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; box-shadow: inset 0 0 0 1px rgb(23 26 24 / 0.22); transition: background-color 200ms, color 200ms, box-shadow 200ms, rotate 400ms var(--ease-expo); }
+    .hero-label.is-near svg, .hero-label:focus-visible svg { color: #fff; background: var(--color-positive); box-shadow: none; rotate: 90deg; }
+    .hero-label:focus-visible { outline: none; }
+    .hero-label:focus-visible .hero-label-name { outline: 2px solid var(--color-ink); outline-offset: 0; border-radius: 10px; }
+    .hero-label--orders { left: auto; right: calc(100% - var(--x)); width: 40px; }
+    .hero-label--orders .hero-label-line::before { left: auto; right: -2px; }
+    .hero-label--orders .hero-label-name { left: auto; right: calc(100% + 8px); }
+
+    .hero-turn {
+        position: absolute; z-index: 2; left: calc(var(--house-x) + var(--house-w) * 0.5); bottom: 12px; translate: -50% 0; display: flex; align-items: center; gap: 4px; transition: opacity 300ms var(--ease-out), visibility 0s;
+    }
+    .hero-turn button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--color-ink); cursor: pointer; transition: background-color 200ms, scale 160ms; }
+    .hero-turn button:hover { background: rgb(23 26 24 / 0.07); }
+    .hero-turn button:active { scale: 0.92; }
+    .hero-turn-track { position: relative; width: 88px; height: 1px; background: rgb(23 26 24 / 0.25); }
+    .hero-turn-track::after { content: ''; position: absolute; left: calc(var(--turned) * 100%); top: -4px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--color-ink); }
+    .is-inside .hero-turn { opacity: 0; visibility: hidden; transition-delay: 0s, 300ms; }
+    @media (scripting: none) { .hero-turn { display: none; } }
+
+    /* ---------- inside a room ---------- */
+    .hero-tag { position: absolute; z-index: 2; width: 0; height: 0; pointer-events: none; transform: scale(calc(1 / var(--z))); opacity: 0; transition: opacity 250ms var(--ease-out); }
+    .hero-tag span {
+        position: absolute; left: 0; bottom: 14px; translate: -50% 8px; padding: 9px 14px; border-radius: 12px; font-size: 14px; line-height: 1.5; font-weight: 600; white-space: nowrap; color: var(--color-ink); background: #fff;
+        box-shadow: 0 1px 2px rgb(23 26 24 / 0.08), 0 14px 30px -10px rgb(23 26 24 / 0.3); transition: translate 500ms var(--ease-expo);
+    }
+    .hero-tag span::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 2px; rotate: 45deg; background: #fff; }
+    .hero-tag.is-shown { opacity: 1; transition-delay: 600ms; }
+    .hero-tag.is-shown span { translate: -50% 0; transition-delay: 600ms; }
+    .hero-tag--sales span, .hero-tag--finance span { color: var(--color-positive); }
+    .hero-scrim { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity 600ms var(--ease-out); background: linear-gradient(90deg, var(--hero-bg) 26%, rgb(241 242 239 / 0.9) 35%, rgb(241 242 239 / 0) 52%); }
+    .hero--under-nav .hero-scrim { background: linear-gradient(var(--hero-bg) 3.5rem, rgb(241 242 239 / 0) 7.5rem), linear-gradient(90deg, var(--hero-bg) 26%, rgb(241 242 239 / 0.9) 35%, rgb(241 242 239 / 0) 52%); }   /* keeps the see-through menu readable */
+    .hero-detail { visibility: hidden; opacity: 0; transform: translateY(16px); outline: none; }
+    .hero-back { display: inline-flex; align-items: center; gap: 8px; height: 44px; font-size: 14.5px; font-weight: 600; color: #4a514c; cursor: pointer; }
+    .hero-back:hover { color: var(--color-ink); }
+    .hero-back span { transition: transform 300ms var(--ease-expo); }
+    .hero-back:hover span { transform: translateX(-3px); }
+    .hero-detail-stack { display: grid; width: min(100%, 25rem); margin-top: 10px; }
+    .hero-detail-room { grid-area: 1 / 1; opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s 200ms; }
+    .hero-detail-room.is-shown { opacity: 1; visibility: visible; transform: none; transition: opacity 500ms var(--ease-out) 280ms, transform 700ms var(--ease-expo) 280ms, visibility 0s; }
+    .hero-detail-room h2 { font-size: clamp(38px, min(4.4vw, 9svh), 70px); line-height: 1.05; font-weight: 600; letter-spacing: -0.05em; }
+    .hero-detail-room p { margin-top: 16px; max-width: 16.5em; font-size: 18px; line-height: 1.5; color: #4a514c; text-wrap: balance; }
+    html:lang(km) .hero-detail-room h2 { font-size: clamp(32px, min(4vw, 7.5svh), 58px); line-height: 1.4; letter-spacing: 0; }
+    html:lang(km) .hero-detail-room p { line-height: 1.75; }
+    .hero-steps { display: flex; align-items: center; gap: 10px; margin-top: 28px; }
+    .hero-steps button { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: var(--color-ink); background: #fff; cursor: pointer; transition: background-color 200ms, color 200ms, scale 160ms; }
+    .hero-steps button:hover { color: #fff; background: var(--color-ink); }
+    .hero-steps button:active { scale: 0.95; }
+    .is-inside .hero-scrim { opacity: 1; }
+    .is-inside .hero-copy { opacity: 0; visibility: hidden; transform: translateY(-16px); transition-delay: 0s, 0s, 450ms; }
+    .is-inside .hero-detail { opacity: 1; visibility: visible; transform: none; transition-delay: 200ms, 200ms, 0s; }
+    /* the other places stay within reach as small tags; all labels step aside while the camera travels */
+    .is-inside .hero-label { left: var(--ix); right: auto; top: var(--iy); width: auto; margin: 0; translate: -50% -50%; scale: calc(1 / var(--z)); }
+    .is-inside .hero-cam.is-gliding .hero-label { transition: left 650ms var(--ease-expo), top 650ms var(--ease-expo), opacity 300ms var(--ease-out); }
+    .is-inside .hero-label-line { display: none; }
+    .is-inside .hero-label .hero-label-name { position: static; gap: 6px; height: 34px; padding: 0 8px 0 13px; border-radius: 11px; font-size: 14px; background: #fff; box-shadow: 0 1px 2px rgb(23 26 24 / 0.08), 0 10px 24px -10px rgb(23 26 24 / 0.3); }
+    .is-moving .hero-label, .is-inside .hero-label.is-here { opacity: 0; visibility: hidden; transition: none; }
+
+    /* ---------- narrow screens: house under the text, names as small tags on each floor ---------- */
+    @media (max-width: 959px) {
+        .hero, .hero--under-nav { --house-w: min(114vw, 760px); height: auto; min-height: 0; max-height: none; padding-bottom: 76px; }
+        .hero-text, .hero:not(.hero--under-nav) .hero-text { position: relative; top: auto; bottom: auto; left: auto; width: auto; padding: 24px 20px 0; justify-content: flex-start; }
+        .hero-title, .hero-detail-room h2 { font-size: clamp(42px, 12.4vw, 64px); }
+        html:lang(km) .hero-title, html:lang(km) .hero-detail-room h2 { font-size: clamp(30px, 8.6vw, 48px); }
+        .hero-lead { font-size: 16px; }
+        .hero-detail { position: absolute !important; top: 0 !important; left: 0 !important; right: 0; }
+        .hero--under-nav .hero-detail { top: 4rem !important; }
+        .hero-house, .hero:not(.hero--under-nav) .hero-house { position: relative; left: 50%; top: auto; margin: 34px 0 0 calc(var(--house-w) * -0.475); }
+        .hero-scrim, .hero--under-nav .hero-scrim { background: linear-gradient(var(--hero-bg) 36%, rgb(241 242 239 / 0.9) 43%, rgb(241 242 239 / 0) 55%); }
+        .hero-label, .hero-label--orders { left: var(--cx); right: auto; top: var(--cy); width: auto; height: 44px; translate: -50% 0; }
+        .hero-label-line { display: none; }
+        .hero-label-name, .hero-label--orders .hero-label-name { position: static; gap: 5px; height: 28px; padding: 0 6px 0 10px; border-radius: 9px; font-size: 12.5px; background: #fff; box-shadow: 0 1px 2px rgb(23 26 24 / 0.1); }
+        .hero-label-name svg { width: 16px; height: 16px; padding: 1px; }
+        .hero-detail-room p { font-size: 17px; margin-top: 10px; }
+        .hero-steps { margin-top: 16px; }
+        .hero-turn { left: 50%; bottom: 16px; }
+        .hero-start { padding-left: 22px; gap: 14px; }
+        .hero-ctas { column-gap: 18px; }
+    }
+
+    /* a phone on its side: the open room sits beside its text (SHORT_VIEW in camera.js) */
+    @media (max-width: 959px) and (max-height: 500px) and (orientation: landscape) {
+        .hero-scrim, .hero--under-nav .hero-scrim { background: linear-gradient(var(--hero-bg) 3.5rem, rgb(241 242 239 / 0) 7rem), linear-gradient(90deg, var(--hero-bg) 26%, rgb(241 242 239 / 0.9) 35%, rgb(241 242 239 / 0) 52%); }
+        .hero-detail-room h2 { font-size: 44px; }
+    }
+
+    /* ---------- opening (brisk ~2.5s architectural build — energetic, never sluggish) ---------- */
+    @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+        .hero-news, .hero-line-text, .hero-slot, .hero-lead { animation: hero-rise 620ms var(--ease-expo) both; animation-delay: calc(var(--i, 3) * 55ms + 40ms); }
+        .hero-news { --i: 0; }
+        .hero:not(.is-done) .hero-layer, .hero:not(.is-done) .hero-label, .hero:not(.is-done) .hero-turn { animation: hero-show 1ms 5s both; }   /* safety net if the script never starts the opening */
+        .hero.is-on:not(.is-done) .hero-layer { animation: hero-land 540ms var(--ease-expo) var(--at) both; }
+        .hero.is-on:not(.is-done) .hero-layer--base { animation: hero-show 720ms ease-in-out both; }
+        .hero.is-on:not(.is-done) .hero-label { animation: hero-show 340ms var(--ease-out) var(--at) both; }
+        .hero.is-on:not(.is-done) .hero-turn { animation: hero-show 420ms var(--ease-out) 2200ms both; }
+        /* the buttons open up from their round ends, then the play ring draws once */
+        .hero-start { animation: hero-open 680ms var(--ease-expo) 260ms both; }
+        .hero-see-text { animation: hero-rise 560ms var(--ease-expo) 420ms both; }
+        .hero-see-ring { animation: hero-pop 500ms var(--ease-expo) 360ms both; }
+        .hero-see-ring .is-drawn { animation: hero-ring 1000ms var(--ease-expo) 520ms backwards; }
+        .hero:not(.is-done) .hero-thread path { stroke-dashoffset: 1; opacity: 0; }
+        .hero.is-on:not(.is-done) .hero-thread path { animation: hero-draw 880ms cubic-bezier(0.5, 0, 0.2, 1) 1520ms both; }
+        .hero.is-on:not(.is-done) .hero-thread .is-twig { animation-duration: 320ms; animation-delay: calc(1840ms + var(--i) * 90ms); }
+        /* the living word: one per floor, synced to the brisk build, then "whole business" stays */
+        .hero:not(.is-done) .hero-slot-word { visibility: visible; opacity: 0; }
+        .hero:not(.is-done) .hero-slot-word:first-child { opacity: 1; }
+        .hero.is-on:not(.is-done) .hero-slot-word { animation: hero-word-in 300ms var(--ease-expo) calc(40ms + var(--w) * 380ms) both, hero-word-out 200ms var(--ease-in) calc(420ms + var(--w) * 380ms) forwards; }
+        .hero.is-on:not(.is-done) .hero-slot-word:first-child { animation: hero-word-out 200ms var(--ease-in) 420ms forwards; }
+        .hero.is-on:not(.is-done) .hero-slot-word:last-child { animation: hero-word-in 480ms var(--ease-expo) 1560ms both; }
+    }
+
+    /* ---------- "See it work" focus: step-by-step 3D cafe shop break / move-out & reassembly ---------- */
+    .hero-layer { transform-origin: 50% 60%; }
+    .hero-layer--ai     { --out-at: 90ms;  --in-at: 400ms; --break: translate3d(5%, -22%, 0) scale(0.92); }
+    .hero-layer--roof   { --out-at: 170ms; --in-at: 335ms; --break: translate3d(9%, -18%, 0) rotate(1.1deg); }
+    .hero-layer--second { --out-at: 255ms; --in-at: 270ms; --break: translate3d(17%, -9%, 0) rotate(1.4deg); }
+    .hero-layer--first  { --out-at: 340ms; --in-at: 205ms; --break: translate3d(-17%, -4%, 0) rotate(-1.4deg); }
+    .hero-layer--ground { --out-at: 425ms; --in-at: 140ms; --break: translate3d(16%, 7%, 0) rotate(1deg); }
+    .hero-layer--street { --out-at: 500ms; --in-at: 70ms;  --break: translate3d(-15%, 10%, 0) rotate(-1.3deg); }
+    .hero-layer--base   { --out-at: 565ms; --in-at: 0ms;   --break: translate3d(0, 8%, 0) scale(0.96); }
+
+    .hero.is-breaking .hero-copy,
+    .hero.is-review .hero-copy {
+        opacity: 0;
+        transform: translateY(-14px);
+        pointer-events: none;
+        transition: opacity 220ms var(--ease-out), transform 360ms var(--ease-expo);
+    }
+    .hero.is-breaking .hero-label,
+    .hero.is-review .hero-label,
+    .hero.is-breaking .hero-turn,
+    .hero.is-review .hero-turn,
+    .hero.is-breaking .hero-thread,
+    .hero.is-review .hero-thread {
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 180ms var(--ease-out);
+    }
+    .hero.is-breaking .hero-areas,
+    .hero.is-review .hero-areas,
+    .hero.is-breaking .hero-house,
+    .hero.is-review .hero-house {
+        pointer-events: none;
+    }
+    .hero.is-breaking .hero-layer,
+    .hero.is-review .hero-layer {
+        will-change: transform, opacity;
+        transform: var(--break);
+        opacity: 0;
+        transition:
+            transform 500ms cubic-bezier(0.22, 1, 0.36, 1) var(--out-at),
+            opacity 320ms var(--ease-out) calc(var(--out-at) + 115ms);
+    }
+    .hero.is-reassembling .hero-layer {
+        will-change: transform, opacity;
+        transform: none;
+        opacity: 1;
+        transition:
+            transform 480ms var(--ease-expo) var(--in-at),
+            opacity 280ms var(--ease-out) var(--in-at);
+    }
+    .hero.is-reassembling .hero-copy {
+        transition: opacity 380ms var(--ease-out) 260ms, transform 520ms var(--ease-expo) 260ms;
+    }
+    .hero.is-reassembling .hero-label,
+    .hero.is-reassembling .hero-turn,
+    .hero.is-reassembling .hero-thread {
+        transition: opacity 340ms var(--ease-out) 380ms;
+    }
+
+    /* ---------- Borderless full-screen project video review overlay (92-94% viewport, zero clutter) ---------- */
+    .hero-review {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: grid;
+        place-items: center;
+        padding: clamp(12px, 2vw, 24px);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 300ms var(--ease-out), visibility 0s linear 300ms;
+    }
+    .hero-review.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity 320ms var(--ease-out), visibility 0s;
+    }
+    .hero-review-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgb(243 246 243 / 0.96);
+        -webkit-backdrop-filter: blur(18px) saturate(1.08);
+        backdrop-filter: blur(18px) saturate(1.08);
+    }
+    .hero-review-close {
+        position: fixed;
+        top: clamp(14px, 2.2vw, 24px);
+        right: clamp(14px, 2.2vw, 24px);
+        z-index: 3;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-width: 44px;
+        height: 44px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 999px;
+        background: rgb(255 255 255 / 0.88);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        color: var(--color-ink);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 4px 18px -8px rgb(23 26 24 / 0.18);
+        transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out), transform 180ms var(--ease-out);
+    }
+    .hero-review-close:hover {
+        background: var(--color-ink);
+        color: #ffffff;
+    }
+    .hero-review-close:active {
+        transform: scale(0.96);
+    }
+    .hero-review-shell {
+        position: relative;
+        z-index: 1;
+        width: min(94vw, calc(92dvh * 16 / 9));
+        max-height: 92dvh;
+        aspect-ratio: 16 / 9;
+        border-radius: 16px;
+        overflow: hidden;
+        background: transparent;
+        transform: translateY(14px) scale(0.965);
+        transition: transform 480ms var(--ease-expo);
+    }
+    .hero-review.is-open .hero-review-shell {
+        transform: none;
+    }
+    .hero-review-video {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: transparent;
+        cursor: pointer;
+    }
+    .hero-review-replay {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        background: rgb(243 246 243 / 0.42);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+    }
+    .hero-review-replay-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        height: 48px;
+        padding: 0 22px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--color-ink);
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 14px 32px -12px rgb(23 26 24 / 0.42);
+        transition: transform 180ms var(--ease-out), background-color 180ms var(--ease-out);
+    }
+    .hero-review-replay-btn:hover {
+        background: #000000;
+        transform: scale(1.02);
+    }
+    .hero-review-replay-btn:active {
+        transform: scale(0.97);
+    }
+    @media (max-width: 639px) {
+        .hero-review-shell { border-radius: 12px; }
+        .hero-review-close { padding: 0 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .hero.is-breaking .hero-layer,
+        .hero.is-review .hero-layer,
+        .hero.is-reassembling .hero-layer,
+        .hero-review,
+        .hero-review-shell {
+            transition: none !important;
+        }
+    }
+}
+@keyframes hero-rise { from { opacity: 0; transform: translateY(0.35em); } to { opacity: 1; transform: none; } }
+@keyframes hero-open { from { opacity: 0; clip-path: inset(0 calc(100% - 56px) 0 0 round 28px); } 25% { opacity: 1; } to { opacity: 1; clip-path: inset(0 0 0 0 round 28px); } }
+@keyframes hero-pop { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }
+@keyframes hero-ring { from { stroke-dashoffset: 1; opacity: 1; } 70% { stroke-dashoffset: 0; opacity: 1; } to { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes hero-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hero-land { from { opacity: 0; transform: translateY(-9%); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes hero-draw { from { stroke-dashoffset: 1; opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes hero-word-in { from { opacity: 0; transform: translateY(0.4em); } to { opacity: 1; transform: none; } }
+@keyframes hero-word-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-0.4em); } }

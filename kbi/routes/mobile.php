@@ -16,6 +16,9 @@ Route::prefix('api/mobile')->name('mobile.api.')->group(function () {
     Route::post('/login', [MobileOrderController::class, 'login'])
         ->middleware('throttle:15,1')
         ->name('login');
+    Route::post('/register', [MobileOrderController::class, 'register'])
+        ->middleware('throttle:15,1')
+        ->name('register');
     Route::post('/logout', [MobileOrderController::class, 'logout'])
         ->middleware('throttle:30,1')
         ->name('logout');

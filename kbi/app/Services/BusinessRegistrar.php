@@ -17,6 +17,25 @@ class BusinessRegistrar
     public function __construct(private AuditLogger $audit) {}
 
     /**
+     * Sign-up from the web or the phone app: a new user who owns a new business.
+     *
+     * @param  array{name: string, email: string, phone?: ?string, password: string, locale: string,
+     *     business_name: string, business_type_id: int, plan_id?: ?int}  $data
+     */
+    public function signUp(array $data): User
+    {
+        return DB::transaction(function () use ($data) {
+            $phone = ($data['phone'] ?? null) ?: null;
+            $user = User::create(['name' => $data['name'], 'email' => Str::lower($data['email']), 'phone' => $phone,
+                'password' => $data['password'], 'locale' => $data['locale']]);
+            $this->create($user, ['name' => $data['business_name'], 'business_type_id' => $data['business_type_id'],
+                'phone' => $phone, 'plan_id' => $data['plan_id'] ?? null, 'default_locale' => $data['locale']]);
+
+            return $user;
+        });
+    }
+
+    /**
      * Create a business workspace owned by $owner: main branch, owner
      * membership, starter categories and a trial subscription.
      */
